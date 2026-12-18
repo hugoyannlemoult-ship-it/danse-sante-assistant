@@ -1,0 +1,17 @@
+# Systèmes
+.DS_Store
+Thumbs.db
+
+# Éditeurs
+.vscode/
+.idea/
+
+# Secrets (clés d'API, jetons des réseaux sociaux) : ne jamais versionner
+.env
+*.key
+secrets/
+
+# Médias lourds : à stocker hors du dépôt
+*.mp4
+*.mov
+*.wav
