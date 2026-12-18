@@ -8,6 +8,7 @@ Christelle (étape 04).
 
 | Priorité | Élément | Statut |
 |---|---|---|
+| P1 | Créer le tableau GitHub Projects et une issue par élément du backlog | À faire |
 | P1 | Suivre une courte formation gratuite au marketing des réseaux sociaux | À faire |
 | P1 | Définir avec Pierre-Yves public, message, action et indicateur pour chaque activité | À faire |
 | P1 | Étudier Auguste (auguste.io) et lister les fonctions utiles | À faire |

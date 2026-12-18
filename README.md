@@ -43,6 +43,7 @@ Tout ce qu'il faut pour comprendre le projet et le reprendre se trouve dans [`do
 
 | Document | Contenu |
 |---|---|
+| [Méthode de travail](docs/methode.md) | Agile : sprints de 2 semaines, rôles, rituels |
 | [Spécifications générales](docs/specifications-generales.md) | Besoin, acteurs, publics, périmètre, exigences |
 | [Décisions](docs/decisions/README.md) | Chaque choix important et sa justification |
 | [Essais](docs/essais/README.md) | Essais réussis ou abandonnés, avec leurs résultats |

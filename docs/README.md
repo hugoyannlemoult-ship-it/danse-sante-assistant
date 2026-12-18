@@ -9,6 +9,7 @@ Le cahier des besoins exige qu'il soit **tenu à jour** dans GitHub.
 ```
 docs/
 ├── README.md                    ← ce fichier : mode d'emploi du dossier
+├── methode.md                   ← COMMENT ON TRAVAILLE : sprints, rôles, rituels
 ├── specifications-generales.md  ← QUOI : le besoin et le périmètre
 ├── decisions/                   ← POURQUOI : un fichier par décision importante
 │   ├── README.md                   (index + modèle)

@@ -1,4 +1,4 @@
-# 0002 — N'utiliser que des outils gratuits ou open source
+# 0003 — N'utiliser que des outils gratuits ou open source
 
 - **Statut** : Acceptée
 - **Date** : 18/12/2026

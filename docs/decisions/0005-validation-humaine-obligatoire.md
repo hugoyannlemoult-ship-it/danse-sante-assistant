@@ -1,4 +1,4 @@
-# 0004 — Validation humaine obligatoire avant chaque publication
+# 0005 — Validation humaine obligatoire avant chaque publication
 
 - **Statut** : Acceptée
 - **Date** : 18/12/2026

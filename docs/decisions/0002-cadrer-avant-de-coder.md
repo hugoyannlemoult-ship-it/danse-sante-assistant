@@ -1,4 +1,4 @@
-# 0001 — Cadrer et essayer sur un mois réel avant de coder
+# 0002 — Cadrer et essayer sur un mois réel avant de coder
 
 - **Statut** : Acceptée
 - **Date** : 18/12/2026
