@@ -12,7 +12,7 @@ Christelle (étape 04).
 |---|---|---|
 | P1 | Créer le tableau GitHub Projects et une issue par élément du backlog | Fait |
 | P1 | Suivre une courte formation gratuite au marketing des réseaux sociaux | À faire |
-| P1 | Définir public, message, action et indicateur pour chaque activité (validé par Hugo, décision 0006) | En cours |
+| P1 | Définir public, message, action et indicateur pour chaque activité (validé par Hugo, décision 0006) | Fait |
 | P1 | Étudier Auguste (auguste.io) et lister les fonctions utiles | À faire |
 | P1 | Préparer soi-même une publication de bout en bout, chronométrer les tâches les plus longues (décision 0006) | À faire |
 | P1 | Préparer le calendrier de mars 2027 et trois publications d'exemple | À faire |

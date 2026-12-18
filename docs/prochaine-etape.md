@@ -12,14 +12,13 @@ n'est écrite ([décision 0002](decisions/0002-cadrer-avant-de-coder.md)).
 **Fin des étapes 01 et 02, puis étape 03.**
 
 1. Suivre la formation choisie ([cadrage/01-formations-marketing.md](cadrage/01-formations-marketing.md)).
-2. Valider les fiches de cible ([cadrage/01-cibles-par-activite.md](cadrage/01-cibles-par-activite.md))
-   et reporter le tableau dans la section 3 des [spécifications](specifications-generales.md).
-3. Envoyer par message à Christelle ou Pierre-Yves les questions de faits restantes (❓).
+2. ✅ Fiches de cible validées ([cadrage/01-cibles-par-activite.md](cadrage/01-cibles-par-activite.md)).
+3. Fixer les tarifs avec Christelle avant de les annoncer.
 4. Remplir la grille d'Auguste et préparer soi-même une publication en la chronométrant.
 5. Étape 03 : calendrier de mars 2027 et trois publications d'exemple.
 
 ## Ce qui est bloquant ou à obtenir
-- Les réponses aux questions de faits (cours d'essai, conditions d'accès à Danse Santé, zone et tarif de Danse Assise).
+- Les tarifs et la zone d'intervention de Danse Assise.
 - L'accès aux photos et vidéos existantes de Danse Santé.
 
 ## Échéance
