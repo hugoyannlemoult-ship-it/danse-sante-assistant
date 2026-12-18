@@ -1,6 +1,8 @@
 # Entretien avec Pierre-Yves — questions de préparation
 
-- **Statut** : liste de questions à relire et réduire avant l'entretien
+- **Statut** : **entretien annulé** ([décision 0006](../decisions/0006-cadrage-confie-a-hugo.md)).
+  Les questions de faits (⭐) peuvent être envoyées par message ; la grille de chronométrage
+  sert à l'auto-observation d'Hugo préparant lui-même une publication.
 - **Issues** : #3 (cibles par activité) et #5 (observation de la préparation d'une publication)
 - **Date de l'entretien** : _JJ/MM/AAAA_ — **Durée conseillée** : 1 h à 1 h 30, en deux temps
 

@@ -2,7 +2,7 @@
 
 - **Statut** : grille vide, à remplir pendant l'étude d'Auguste
 - **Issue** : #4
-- **Observé le** : _JJ/MM/AAAA_, par _Hugo_ (avec Pierre-Yves s'il l'utilise déjà)
+- **Observé le** : _JJ/MM/AAAA_, par _Hugo_
 
 ## Pourquoi étudier Auguste
 
@@ -95,4 +95,4 @@ Notation de l'utilité pour Danse Santé : **3** = indispensable, **2** = utile,
   4.
   5.
 - **Ce qu'on ne reprendra pas**, et pourquoi (coût, contraire à R1, inutile pour 4 activités…) :
-- **Questions ouvertes** à poser à Pierre-Yves :
+- **Questions ouvertes** :
