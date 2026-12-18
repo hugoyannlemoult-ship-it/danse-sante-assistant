@@ -1,0 +1,39 @@
+# Backlog
+
+Liste priorisée de ce qui reste à faire. Priorités : **P1** indispensable pour mars 2027,
+**P2** utile, **P3** plus tard. Les priorités de la première version seront arbitrées par
+Christelle (étape 04).
+
+## Cadrage (avant le code)
+
+| Priorité | Élément | Statut |
+|---|---|---|
+| P1 | Suivre une courte formation gratuite au marketing des réseaux sociaux | À faire |
+| P1 | Définir avec Pierre-Yves public, message, action et indicateur pour chaque activité | À faire |
+| P1 | Étudier Auguste (auguste.io) et lister les fonctions utiles | À faire |
+| P1 | Observer Pierre-Yves préparer une publication, chronométrer les tâches les plus longues | À faire |
+| P1 | Préparer le calendrier de mars 2027 et trois publications d'exemple | À faire |
+| P1 | Comparer captation, montage et illustration générée (rendu, temps, coût) | À faire |
+| P1 | Proposer à Christelle le contenu de la première version | À faire |
+| P2 | Relever le modèle et les caractéristiques du Raspberry Pi | À faire |
+| P2 | Vérifier les conditions d'accès gratuites aux API Meta et YouTube | À faire |
+
+## Fonctions de l'assistant (à prioriser après l'étape 04)
+
+| Priorité | Élément | Exigence |
+|---|---|---|
+| ? | Proposer un calendrier mensuel à partir des priorités | F1 |
+| ? | Générer les textes par réseau | F2 |
+| ? | Monter automatiquement des vidéos publicitaires courtes à partir des médias existants | F2 |
+| ? | Générer des visuels ou vidéos quand la matière manque | F2 |
+| ? | Signaler les médias manquants | F2 |
+| ? | Écran de validation (modifier, reporter, refuser) | F3, R1, R2 |
+| ? | Publication automatique et signalement des échecs | F3 |
+| ? | Bilan mensuel des statistiques | F4 |
+
+## Hors première version
+
+| Élément | Raison |
+|---|---|
+| Prospection (EHPAD, résidences autonomie…) | Demandé explicitement par le cahier des besoins |
+| Publicité estivale payante (50 €) | Nécessite l'accord de Christelle, hors fonctionnement |

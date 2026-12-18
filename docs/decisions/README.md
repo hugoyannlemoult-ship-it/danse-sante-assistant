@@ -1,0 +1,45 @@
+# Décisions motivées
+
+Chaque décision importante a son fichier : ce qu'on a choisi, **pourquoi**, et ce qu'on a
+écarté. Cela évite de refaire les mêmes débats et permet de justifier ses choix en soutenance.
+
+## Index
+
+| N° | Décision | Statut | Date |
+|---|---|---|---|
+| [0001](0001-cadrer-avant-de-coder.md) | Cadrer et essayer sur un mois réel avant de coder | Acceptée | 18/12/2026 |
+| [0002](0002-budget-zero-outils-gratuits.md) | N'utiliser que des outils gratuits ou open source | Acceptée | 18/12/2026 |
+| [0003](0003-hebergement-raspberry-pi.md) | Héberger l'interface sur le Raspberry Pi | Acceptée | 18/12/2026 |
+| [0004](0004-validation-humaine-obligatoire.md) | Validation humaine obligatoire avant chaque publication | Acceptée | 18/12/2026 |
+
+Statuts possibles : *Proposée*, *Acceptée*, *Remplacée par NNNN*, *Abandonnée*.
+
+## Modèle
+
+Copier ce bloc dans un nouveau fichier `NNNN-titre-court.md` :
+
+```markdown
+# NNNN — Titre de la décision
+
+- **Statut** : Proposée | Acceptée | Remplacée par NNNN | Abandonnée
+- **Date** : JJ/MM/AAAA
+- **Décideurs** : Christelle / Pierre-Yves / Hugo
+
+## Contexte
+Quel problème ou quelle question se pose ?
+
+## Options étudiées
+| Option | Avantages | Inconvénients | Coût |
+|---|---|---|---|
+| A | | | |
+| B | | | |
+
+## Décision
+Ce qu'on a choisi, en une phrase.
+
+## Justification
+Pourquoi cette option plutôt que les autres (lien vers les essais si besoin).
+
+## Conséquences
+Ce que ça implique pour la suite (positif et négatif).
+```
