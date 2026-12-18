@@ -1,5 +1,7 @@
 # Backlog
 
+> Le suivi au jour le jour se fait dans les [issues GitHub](https://github.com/hugoyannlemoult-ship-it/danse-sante-assistant/issues) (une par élément, n° 2 à 19), regroupées dans le tableau [GitHub Projects](https://github.com/users/hugoyannlemoult-ship-it/projects/1). Ce fichier en garde la vue d'ensemble.
+
 Liste priorisée de ce qui reste à faire. Priorités : **P1** indispensable pour mars 2027,
 **P2** utile, **P3** plus tard. Les priorités de la première version seront arbitrées par
 Christelle (étape 04).
@@ -8,7 +10,7 @@ Christelle (étape 04).
 
 | Priorité | Élément | Statut |
 |---|---|---|
-| P1 | Créer le tableau GitHub Projects et une issue par élément du backlog | À faire |
+| P1 | Créer le tableau GitHub Projects et une issue par élément du backlog | Fait |
 | P1 | Suivre une courte formation gratuite au marketing des réseaux sociaux | À faire |
 | P1 | Définir avec Pierre-Yves public, message, action et indicateur pour chaque activité | À faire |
 | P1 | Étudier Auguste (auguste.io) et lister les fonctions utiles | À faire |
