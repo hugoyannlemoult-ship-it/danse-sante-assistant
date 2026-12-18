@@ -14,6 +14,7 @@ docs/
 ├── decisions/                   ← POURQUOI : un fichier par décision importante
 │   ├── README.md                   (index + modèle)
 │   └── 0001-....md
+├── cadrage/                     ← BROUILLONS DU SPRINT 0 : à valider avec Pierre-Yves
 ├── essais/                      ← CE QU'ON A ESSAYÉ : réussis et abandonnés
 │   ├── README.md                   (index + modèle)
 │   └── AAAA-MM-JJ-....md

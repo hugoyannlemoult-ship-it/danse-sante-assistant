@@ -25,7 +25,8 @@ sur Facebook, Instagram et YouTube, pour faire connaître trois nouvelles activi
 | Danse Santé | Personnes vivant avec une maladie chronique | Expliquer le déroulement des séances et les modalités d'accès |
 | Danse Assise | Équipes des EHPAD et résidences autonomie | Présenter l'atelier sur chaise, susciter des demandes d'intervention |
 
-Pour chaque activité, à définir avec Pierre-Yves (étape 01 du cahier des besoins) :
+Pour chaque activité, à définir avec Pierre-Yves (étape 01 du cahier des besoins).
+Un brouillon de travail est dans [cadrage/01-cibles-par-activite.md](cadrage/01-cibles-par-activite.md) :
 
 | Activité | Message clé | Action souhaitée | Indicateur de réussite |
 |---|---|---|---|
