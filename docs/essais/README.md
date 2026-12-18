@@ -8,6 +8,7 @@ abandonné évite à la personne suivante de perdre le même temps.
 | Date | Essai | Résultat | Fichier |
 |---|---|---|---|
 | _à venir_ | Comparer captation courte, montage et illustration générée (étape 03) | — | — |
+| 18/12/2026 | Piste vidéo Lemo-Opuscar : films générés en code | ⚠️ candidate | [2026-12-18-piste-lemo-opuscar.md](2026-12-18-piste-lemo-opuscar.md) |
 
 Résultats possibles : ✅ réussi, ⚠️ partiel, ❌ abandonné.
 
@@ -20,6 +21,7 @@ L'étape 03 du cahier des besoins demande de comparer, sur une même publication
 | Captation | Courte vidéo de Christelle filmée au smartphone | Rendu, temps de préparation, coût |
 | Montage | Assemblage de photos et séquences existantes (texte, musique libre, sous-titres) | Rendu, temps de préparation, coût |
 | Illustration générée | Image ou vidéo produite par un outil de génération gratuit | Rendu, temps, coût, droits d'usage |
+| Film en code | Animation écrite en code avec Lemo-Opuscar ([fiche](2026-12-18-piste-lemo-opuscar.md)) | Rendu, temps, tokens consommés, droits voix et musique |
 
 ## Modèle
 

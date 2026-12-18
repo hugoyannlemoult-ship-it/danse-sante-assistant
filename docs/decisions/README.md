@@ -12,6 +12,7 @@ Chaque décision importante a son fichier : ce qu'on a choisi, **pourquoi**, et 
 | [0003](0003-budget-zero-outils-gratuits.md) | N'utiliser que des outils gratuits ou open source | Acceptée | 18/12/2026 |
 | [0004](0004-hebergement-raspberry-pi.md) | Héberger l'interface sur le Raspberry Pi | Acceptée | 18/12/2026 |
 | [0005](0005-validation-humaine-obligatoire.md) | Validation humaine obligatoire avant chaque publication | Acceptée | 18/12/2026 |
+| [0006](0006-cadrage-confie-a-hugo.md) | Cadrage confié à Hugo, sans entretien avec Pierre-Yves | Acceptée | 18/12/2026 |
 
 Statuts possibles : *Proposée*, *Acceptée*, *Remplacée par NNNN*, *Abandonnée*.
 

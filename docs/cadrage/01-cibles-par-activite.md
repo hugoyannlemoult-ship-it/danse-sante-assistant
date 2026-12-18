@@ -1,6 +1,7 @@
 # Étape 01 — Public, message, action et indicateur par activité
 
-- **Statut** : brouillon d'Hugo, **à valider avec Pierre-Yves** (puis à faire arbitrer par Christelle si besoin)
+- **Statut** : brouillon, **à valider par Hugo** ([décision 0006](../decisions/0006-cadrage-confie-a-hugo.md)) ;
+  les faits marqués ❓ sont à confirmer par message auprès de Christelle ou Pierre-Yves
 - **Issue** : #3
 - **Une fois validé** : reporter le tableau final dans la section 3 des
   [spécifications générales](../specifications-generales.md)
@@ -90,7 +91,7 @@ hors première version, voir le backlog.) Quel tarif et quelle zone d'interventi
 | Danse Santé | Comment se déroule une séance et comment y accéder | Consulter la page dédiée, prendre contact | Clics vers la page, premiers contacts |
 | Danse Assise | Un atelier sur chaise clé en main pour l'équipe d'animation | Demander une intervention | Demandes d'intervention par mois |
 
-## Questions transverses pour Pierre-Yves
+## Questions transverses (à envoyer par message)
 
 - Comment sait-on aujourd'hui d'où vient une inscription ou un contact ? (Sans cette
   information, les indicateurs « inscriptions » ne pourront pas être mesurés : une question
