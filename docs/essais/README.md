@@ -8,7 +8,7 @@ abandonné évite à la personne suivante de perdre le même temps.
 | Date | Essai | Résultat | Fichier |
 |---|---|---|---|
 | _à venir_ | Comparer captation courte, montage et illustration générée (étape 03) | — | — |
-| 18/12/2026 | Piste vidéo Lemo-Opuscar : films générés en code | ⚠️ candidate | [2026-12-18-piste-lemo-opuscar.md](2026-12-18-piste-lemo-opuscar.md) |
+| 18/12/2026 | Piste vidéo Lemo-Opuscar : films générés en code (test n° 1 Bien-être le 19/12) | ⚠️ candidate, rendu très réussi | [2026-12-18-piste-lemo-opuscar.md](2026-12-18-piste-lemo-opuscar.md) |
 
 Résultats possibles : ✅ réussi, ⚠️ partiel, ❌ abandonné.
 
