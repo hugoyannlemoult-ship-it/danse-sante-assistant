@@ -15,3 +15,7 @@ secrets/
 *.mp4
 *.mov
 *.wav
+
+# Vidéos : dépendances et rendus
+videos/styles/node_modules/
+videos/styles/sortie/
