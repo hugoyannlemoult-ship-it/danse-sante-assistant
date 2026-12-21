@@ -34,9 +34,10 @@ flowchart LR
 | `assistant/planification.py` | **F1** : calendrier du mois (sujet, public, objectif, date, réseau) | ✅ v0.1 |
 | `assistant/export.py` | Calendrier en Markdown et CSV (tableur, séparateur `;`) | ✅ v0.1 |
 | `assistant/__main__.py` | Ligne de commande `python -m assistant …` | ✅ v0.1 |
+| `assistant/web.py` | Interface web PC et téléphone (calendrier, filtres, CSV), installable sur l'écran d'accueil | ✅ v0.2 (lecture seule) |
 | `assistant/textes.py` | **F2** : texte de chaque publication adapté au réseau, contrôle des règles | Semaine 1 |
 | `assistant/visuels.py` | **F2** : visuels à partir de modèles, médias manquants signalés | Semaines 2-3 |
-| `assistant/web/` | **F3** : interface de validation (valider, modifier, reporter, refuser) | Semaines 2-3 |
+| `assistant/web.py` (suite) | **F3** : boutons valider, modifier, reporter, refuser | Semaines 2-3 |
 | `assistant/publication.py` | **F3** : publication automatique des contenus validés, échecs signalés | Semaine 4 |
 | `deploiement/` | Installation sur le Raspberry Pi (service, sauvegardes) | Semaine 4 |
 
@@ -60,8 +61,22 @@ Résultat sur les données de test de mars 2027 (poids 3/3/2/2) : 26 publication
 ```bash
 python -m assistant planifier donnees/mars-2027/priorites.toml                         # affiche le calendrier
 python -m assistant planifier donnees/mars-2027/priorites.toml --sortie sorties/mars-2027  # écrit .md et .csv
+python -m assistant serveur donnees/mars-2027/priorites.toml                           # interface web
 python -m pytest -q                                                                     # tests
 ```
+
+## Accès depuis un PC ou un téléphone
+
+Le serveur web est celui de la bibliothèque standard Python (`http.server`) : rien à
+installer, assez léger pour le Raspberry Pi. Lancé sur le Pi, il affiche les adresses à
+ouvrir ; tout appareil **sur le même Wi-Fi** y accède (ex. `http://192.168.1.20:8000`).
+
+- La page s'adapte à l'écran : cartes en grille sur PC, une colonne sur téléphone.
+- Sur Android (Chrome) ou iPhone (Safari), « Ajouter à l'écran d'accueil » l'installe comme une
+  application, grâce au manifeste web.
+- Les fichiers TOML sont relus à chaque visite : une priorité modifiée apparaît sans redémarrer.
+- Accès hors de la maison et mot de passe : à ajouter avec la validation (F3), avant
+  d'ouvrir quoi que ce soit sur Internet.
 
 ## Choix restant à faire
 
@@ -69,5 +84,5 @@ python -m pytest -q                                                             
 |---|---|
 | Génération des textes : modèles à trous (déterministes, 0 €) ou modèle de langue local (Ollama) | Brique textes |
 | Stockage des propositions et de leur statut : SQLite (fichier unique, sauvegarde simple) | Brique validation |
-| Framework web léger pour l'interface (Flask ou bibliothèque standard) | Brique validation |
+| Garder `http.server` ou passer à Flask quand il faudra des formulaires et un mot de passe | Brique validation |
 | Montage vidéo : FFmpeg sur le Pi ou sur l'ordinateur de Pierre-Yves | Brique visuels, après l'essai vidéo |

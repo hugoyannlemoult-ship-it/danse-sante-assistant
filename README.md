@@ -35,9 +35,11 @@ ou génération), sans jamais retirer la décision humaine.
 ## État actuel
 
 Le cadrage se termine et le code a commencé ([décision 0007](docs/decisions/0007-coder-en-parallele-du-cadrage.md)).
-Première brique livrée : la **planification du mois** (F1). Voir [l'architecture](docs/architecture.md).
+Livré : la **planification du mois** (F1) et une **interface web** utilisable sur PC et
+téléphone. Voir [l'architecture](docs/architecture.md).
 
 ```bash
+python -m assistant serveur donnees/mars-2027/priorites.toml   # puis ouvrir l'adresse affichée
 python -m assistant planifier donnees/mars-2027/priorites.toml --sortie sorties/mars-2027
 python -m pytest -q
 ```
