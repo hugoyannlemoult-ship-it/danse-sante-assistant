@@ -27,7 +27,8 @@ Christelle (étape 04).
 |---|---|---|
 | P1 | Proposer un calendrier mensuel à partir des priorités — **fait (v0.1)** | F1 |
 | ? | Générer les textes par réseau | F2 |
-| ? | Monter automatiquement des vidéos publicitaires courtes à partir des médias existants | F2 |
+| P1 | Monter automatiquement des vidéos publicitaires courtes à partir des médias existants — **fait (v0.3)**, à essayer avec de vraies vidéos | F2 |
+| P1 | Mot de passe de l'interface, avant tout dépôt de vraies vidéos | F3 |
 | ? | Générer des visuels ou vidéos quand la matière manque | F2 |
 | ? | Signaler les médias manquants | F2 |
 | ? | Écran de validation (modifier, reporter, refuser) | F3, R1, R2 |
