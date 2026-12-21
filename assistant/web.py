@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import socket
+from pathlib import Path
 from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -40,8 +41,34 @@ MANIFESTE = {
     "display": "standalone",
     "background_color": "#14213d",
     "theme_color": "#14213d",
-    "icons": [{"src": "/icone.svg", "sizes": "any", "type": "image/svg+xml"}],
+    "lang": "fr",
+    "icons": [
+        {"src": "/icone-192.png", "sizes": "192x192", "type": "image/png"},
+        {"src": "/icone-512.png", "sizes": "512x512", "type": "image/png"},
+        {"src": "/icone-masquable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+        {"src": "/icone.svg", "sizes": "any", "type": "image/svg+xml"},
+    ],
 }
+
+STATIQUE = Path(__file__).parent / "statique"
+FICHIERS_STATIQUES = {f"/{f.name}": f for f in STATIQUE.glob("*.png")}
+
+# Service worker : rend l'appli installable et garde la dernière version du calendrier
+# pour la consulter sans réseau. Stratégie « réseau d'abord » : on montre toujours la
+# version à jour quand le Raspberry Pi répond, la copie sinon.
+SERVICE_WORKER = """const CACHE = "danse-sante-v1";
+self.addEventListener("install", e => e.waitUntil(
+  caches.open(CACHE).then(c => c.addAll(["/", "/icone-192.png"])).then(() => self.skipWaiting())));
+self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
+self.addEventListener("fetch", e => {
+  if (e.request.method !== "GET") return;
+  e.respondWith(fetch(e.request).then(r => {
+    const copie = r.clone();
+    if (r.ok) caches.open(CACHE).then(c => c.put(e.request, copie));
+    return r;
+  }).catch(() => caches.match(e.request)));
+});
+"""
 
 
 def _donnees(publications: list[Publication], activites: dict[str, Activite]) -> dict:
@@ -82,7 +109,9 @@ def page_calendrier(
     tete_appli = (
         '<link rel="manifest" href="/manifest.webmanifest">\n'
         '<link rel="icon" href="/icone.svg">\n'
-        '<meta name="theme-color" content="#14213d">'
+        '<link rel="apple-touch-icon" href="/icone-192.png">\n'
+        '<meta name="theme-color" content="#14213d">\n'
+        "<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js')</script>"
         if application
         else ""
     )
@@ -250,10 +279,13 @@ def fabrique_gestionnaire(calculer: Callable[[], tuple[list[Publication], dict[s
     pour qu'une modification des priorités apparaisse sans redémarrer le serveur."""
 
     class Gestionnaire(BaseHTTPRequestHandler):
-        def _envoyer(self, code: int, type_mime: str, corps: str, entetes: dict | None = None):
-            octets = corps.encode("utf-8")
+        def _envoyer(self, code: int, type_mime: str, corps: str | bytes, entetes: dict | None = None):
+            if isinstance(corps, str):
+                octets, type_mime = corps.encode("utf-8"), f"{type_mime}; charset=utf-8"
+            else:
+                octets = corps
             self.send_response(code)
-            self.send_header("Content-Type", f"{type_mime}; charset=utf-8")
+            self.send_header("Content-Type", type_mime)
             self.send_header("Content-Length", str(len(octets)))
             self.send_header("Cache-Control", "no-store")
             for cle, valeur in (entetes or {}).items():
@@ -267,6 +299,10 @@ def fabrique_gestionnaire(calculer: Callable[[], tuple[list[Publication], dict[s
                 return self._envoyer(200, "application/manifest+json", json.dumps(MANIFESTE))
             if chemin == "/icone.svg":
                 return self._envoyer(200, "image/svg+xml", ICONE)
+            if chemin == "/sw.js":
+                return self._envoyer(200, "text/javascript", SERVICE_WORKER)
+            if chemin in FICHIERS_STATIQUES:
+                return self._envoyer(200, "image/png", FICHIERS_STATIQUES[chemin].read_bytes())
             if chemin not in ("/", "/calendrier.csv"):
                 return self._envoyer(404, "text/plain", "Page introuvable")
             try:

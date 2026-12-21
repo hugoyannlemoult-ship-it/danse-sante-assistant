@@ -52,6 +52,20 @@ def test_serveur_pages(serveur):
     assert json.loads(_lire(serveur + "/manifest.webmanifest")[2])["display"] == "standalone"
 
 
+def test_appli_installable(serveur):
+    """Conditions d'installation : manifeste complet, icônes PNG 192 et 512, service worker."""
+    manifeste = json.loads(_lire(serveur + "/manifest.webmanifest")[2])
+    assert {"name", "short_name", "start_url", "display", "icons"} <= manifeste.keys()
+    tailles = {i["sizes"] for i in manifeste["icons"]}
+    assert {"192x192", "512x512"} <= tailles
+    for icone in manifeste["icons"]:
+        with urllib.request.urlopen(serveur + icone["src"]) as r:
+            assert r.status == 200 and r.headers.get_content_type() == icone["type"]
+    statut, type_mime, corps = _lire(serveur + "/sw.js")
+    assert type_mime == "text/javascript" and "fetch" in corps
+    assert "serviceWorker" in _lire(serveur + "/")[2]
+
+
 def test_serveur_404(serveur):
     with pytest.raises(urllib.error.HTTPError) as e:
         urllib.request.urlopen(serveur + "/../secrets")

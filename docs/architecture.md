@@ -34,7 +34,8 @@ flowchart LR
 | `assistant/planification.py` | **F1** : calendrier du mois (sujet, public, objectif, date, réseau) | ✅ v0.1 |
 | `assistant/export.py` | Calendrier en Markdown et CSV (tableur, séparateur `;`) | ✅ v0.1 |
 | `assistant/__main__.py` | Ligne de commande `python -m assistant …` | ✅ v0.1 |
-| `assistant/web.py` | Interface web PC et téléphone (calendrier, filtres, CSV), installable sur l'écran d'accueil | ✅ v0.2 (lecture seule) |
+| `assistant/web.py` | Application web installable PC et téléphone (calendrier, filtres, CSV, hors ligne) | ✅ v0.2 (lecture seule) |
+| `assistant/statique/` | Icônes de l'application | ✅ v0.2 |
 | `assistant/textes.py` | **F2** : texte de chaque publication adapté au réseau, contrôle des règles | Semaine 1 |
 | `assistant/visuels.py` | **F2** : visuels à partir de modèles, médias manquants signalés | Semaines 2-3 |
 | `assistant/web.py` (suite) | **F3** : boutons valider, modifier, reporter, refuser | Semaines 2-3 |
@@ -72,8 +73,16 @@ installer, assez léger pour le Raspberry Pi. Lancé sur le Pi, il affiche les a
 ouvrir ; tout appareil **sur le même Wi-Fi** y accède (ex. `http://192.168.1.20:8000`).
 
 - La page s'adapte à l'écran : cartes en grille sur PC, une colonne sur téléphone.
-- Sur Android (Chrome) ou iPhone (Safari), « Ajouter à l'écran d'accueil » l'installe comme une
-  application, grâce au manifeste web.
+- **Application installable** (PWA) : manifeste web, icônes 192 et 512 px et service worker.
+  Chrome (PC et Android), Edge et Safari (iPhone) proposent « Installer l'application » ou
+  « Ajouter à l'écran d'accueil » : l'appli a son icône et s'ouvre en plein écran, sans store.
+- **Hors ligne** : le service worker garde la dernière version du calendrier, consultable
+  même quand le Pi ne répond pas (stratégie « réseau d'abord »).
+- **Condition à connaître** : les navigateurs n'installent une vraie appli qu'en **HTTPS**
+  (ou sur `localhost`). Sur `http://192.168…` on obtient seulement un raccourci. La mise en
+  ligne sécurisée se fait à l'étape d'installation sur le Pi ; piste gratuite à vérifier :
+  un réseau privé type Tailscale (HTTPS fourni, accessible hors du Wi-Fi, sans ouvrir le Pi
+  à tout Internet), avec un mot de passe ajouté par la brique de validation.
 - Les fichiers TOML sont relus à chaque visite : une priorité modifiée apparaît sans redémarrer.
 - Accès hors de la maison et mot de passe : à ajouter avec la validation (F3), avant
   d'ouvrir quoi que ce soit sur Internet.
