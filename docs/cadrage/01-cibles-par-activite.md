@@ -1,100 +1,91 @@
 # Étape 01 — Public, message, action et indicateur par activité
 
-- **Statut** : brouillon, **à valider par Hugo** ([décision 0006](../decisions/0006-cadrage-confie-a-hugo.md)) ;
-  les faits marqués ❓ sont à confirmer par message auprès de Christelle ou Pierre-Yves
+- **Statut** : **validé par Hugo** le 18/12/2026 ([décision 0006](../decisions/0006-cadrage-confie-a-hugo.md)),
+  reporté dans la section 3 des [spécifications générales](../specifications-generales.md)
 - **Issue** : #3
-- **Une fois validé** : reporter le tableau final dans la section 3 des
-  [spécifications générales](../specifications-generales.md)
 
-## Comment lire ce brouillon
+## Comment lire ces fiches
 
-Chaque activité est décrite avec quatre éléments :
-
-- **Public cible** : à qui on parle, le plus précisément possible (qui décide, qui lit).
-- **Message clé** : la seule idée que la personne doit retenir après avoir vu la publication.
+- **Public cible** : à qui on parle (qui décide, qui lit).
+- **Message clé** : la seule idée que la personne doit retenir.
 - **Action souhaitée** : ce qu'on attend qu'elle fasse juste après (un seul geste simple).
 - **Indicateur de réussite** : un chiffre qu'on peut **réellement relever** chaque mois,
-  avec les outils gratuits (statistiques Meta et YouTube) ou en demandant à Christelle.
+  avec les statistiques gratuites de Meta et YouTube ou en demandant à Christelle.
 
-Les formulations ci-dessous sont des **hypothèses** pour lancer la discussion. Les points
-marqués ❓ sont ceux que je ne peux pas trancher seul.
+## Faits confirmés par Hugo (18/12/2026)
+
+| Question | Réponse | Conséquence pour les publications |
+|---|---|---|
+| Existe-t-il un cours d'essai gratuit ? | Non, pas pour l'instant | Ne jamais promettre de cours gratuit ; l'action est une **prise de contact** |
+| Peut-on employer le mot « senior » ? | Oui | Utilisable dans les textes Bien-être et Assise |
+| Faut-il un certificat médical pour Danse Santé ? | Pas nécessairement | Ne pas présenter le certificat comme obligatoire ; renvoyer vers un échange avec Christelle |
+| Les tarifs sont-ils fixés ? | Non, pas encore | **Aucun prix** dans les publications de mars 2027 tant qu'ils ne sont pas fixés |
 
 ---
 
 ## Danse Loisir
 
-| | Proposition |
+| | Fiche |
 |---|---|
-| Public cible | Adultes de 25 à 60 ans, débutants ou intermédiaires, habitant près du lieu de cours ; élèves actuels (fidélisation) |
+| Public cible | Adultes débutants ou intermédiaires (environ 25 à 60 ans) habitant près du lieu de cours ; élèves actuels (fidélisation) |
 | Message clé | « On peut commencer à tout âge, dans une ambiance bienveillante, et progresser toute l'année. » |
-| Action souhaitée | Nouveaux : réserver un **cours d'essai**. Élèves actuels : partager, commenter, se réinscrire |
-| Indicateur de réussite | Nombre de demandes de cours d'essai venues des réseaux par mois ; taux de réinscription des élèves |
-| Réseaux pressentis | Instagram (Reels de cours), Facebook (événements, groupe d'élèves) |
-
-❓ À demander : existe-t-il un cours d'essai gratuit ? Quels styles de danse ? Quelle zone
-géographique ? Les inscriptions en cours d'année sont-elles possibles ?
+| Action souhaitée | Nouveaux : **contacter Christelle** pour connaître les horaires et s'inscrire. Élèves actuels : partager, commenter, se réinscrire |
+| Indicateur de réussite | Nombre de demandes de renseignements venues des réseaux par mois ; taux de réinscription des élèves |
+| Réseaux | Instagram (Reels de cours), Facebook (événements, communauté d'élèves) |
 
 ## Danse Bien-être
 
-| | Proposition |
+| | Fiche |
 |---|---|
-| Public cible | Adultes et seniors actifs (environ 50 à 75 ans) qui ont arrêté le sport ou n'en ont jamais fait, et qui craignent de « ne pas suivre » |
+| Public cible | Adultes et seniors actifs (environ 50 à 75 ans) qui ont arrêté le sport ou n'en ont jamais fait, et craignent de « ne pas suivre » |
 | Message clé | « Reprendre une activité en douceur, à son rythme, sans esprit de performance. » |
-| Action souhaitée | Contacter Christelle (message ou appel) pour poser ses questions, puis venir à une séance découverte |
-| Indicateur de réussite | Nombre de messages ou appels reçus mentionnant le Bien-être ; nombre de séances découverte réservées |
-| Réseaux pressentis | Facebook en priorité (public plus âgé), vidéos courtes rassurantes sur YouTube |
-
-❓ À demander : le public réel est-il plutôt 50+ ou plus large ? Le mot « seniors » est-il
-bien accepté ou vaut-il mieux l'éviter dans les textes ?
+| Action souhaitée | Contacter Christelle (message ou appel) pour poser ses questions et s'inscrire |
+| Indicateur de réussite | Nombre de messages ou appels reçus au sujet du Bien-être par mois |
+| Réseaux | Facebook en priorité (public plus âgé), vidéos courtes rassurantes sur YouTube |
 
 ## Danse Santé
 
-| | Proposition |
+| | Fiche |
 |---|---|
-| Public cible | Personnes vivant avec une maladie chronique, **et leur entourage** ou leurs soignants (médecins, kinés, associations de patients) qui peuvent les orienter |
+| Public cible | Personnes vivant avec une maladie chronique, **leur entourage** et les soignants ou associations de patients qui peuvent les orienter |
 | Message clé | « Voici comment se déroule une séance, qui peut venir et comment s'inscrire. » Message **informatif**, sans promesse de guérison |
-| Action souhaitée | Consulter la page dédiée sur dansesante.fr, puis prendre contact pour un premier échange |
-| Indicateur de réussite | Nombre de visites de la page Danse Santé depuis les réseaux (clics sur le lien) ; nombre de premiers contacts |
-| Réseaux pressentis | Facebook (partage dans les groupes et associations), YouTube (vidéo « une séance en 2 minutes ») |
+| Action souhaitée | Consulter la page dédiée sur dansesante.fr, puis contacter Christelle pour un premier échange |
+| Indicateur de réussite | Clics vers la page Danse Santé depuis les réseaux ; nombre de premiers contacts par mois |
+| Réseaux | Facebook (partage dans les groupes et associations), YouTube (vidéo « une séance en 2 minutes ») |
 
-❓ À demander : faut-il un certificat ou une prescription médicale ? Prise en charge
-possible (mutuelle, sport sur ordonnance) ? Quelles pathologies sont concernées ? Quelles
-formulations sont interdites ou sensibles (allégations de santé, données de santé des
-participants, droit à l'image) ?
-
-> ⚠️ Point de vigilance : sur un sujet de santé, les textes générés devront être relus avec
-> une attention particulière (pas d'allégation thérapeutique, pas de photo de participant
-> sans autorisation explicite). C'est un argument fort pour la règle R3.
+> ⚠️ Vigilance : aucune allégation thérapeutique, aucune photo de participant sans autorisation
+> explicite, pas de mention d'un certificat obligatoire (il ne l'est pas nécessairement).
 
 ## Danse Assise
 
-| | Proposition |
+| | Fiche |
 |---|---|
 | Public cible | Équipes des EHPAD et résidences autonomie : **animateurs et animatrices**, directions, cadres de santé (ce ne sont pas les résidents qui décident) |
-| Message clé | « Un atelier de danse sur chaise, adapté à tous les résidents, clé en main pour l'équipe d'animation. » |
-| Action souhaitée | Demander une **intervention** ou une séance de démonstration (formulaire, e-mail ou appel) |
+| Message clé | « Un atelier de danse sur chaise, adapté à tous les résidents seniors, clé en main pour l'équipe d'animation. » |
+| Action souhaitée | Demander une **intervention** (message, e-mail ou appel) ; le tarif est communiqué sur demande |
 | Indicateur de réussite | Nombre de demandes d'intervention reçues par mois |
-| Réseaux pressentis | Facebook (pages et groupes d'animateurs en gérontologie) ; YouTube pour une vidéo de démonstration à envoyer par lien |
-
-❓ À demander : les animateurs d'EHPAD sont-ils vraiment joignables via Facebook,
-Instagram et YouTube, ou plutôt par e-mail et LinkedIn ? (La prospection directe reste
-hors première version, voir le backlog.) Quel tarif et quelle zone d'intervention ?
+| Réseaux | Facebook (pages et groupes d'animateurs en gérontologie) ; YouTube pour une vidéo de démonstration à envoyer par lien |
 
 ---
 
-## Tableau récapitulatif (brouillon)
+## Tableau récapitulatif
 
 | Activité | Message clé | Action souhaitée | Indicateur de réussite |
 |---|---|---|---|
-| Danse Loisir | Commencer à tout âge, progresser toute l'année dans une ambiance bienveillante | Réserver un cours d'essai / se réinscrire | Demandes de cours d'essai par mois, taux de réinscription |
-| Danse Bien-être | Reprendre en douceur, à son rythme | Contacter Christelle, venir à une séance découverte | Messages reçus, séances découverte réservées |
-| Danse Santé | Comment se déroule une séance et comment y accéder | Consulter la page dédiée, prendre contact | Clics vers la page, premiers contacts |
+| Danse Loisir | Commencer à tout âge, progresser toute l'année dans une ambiance bienveillante | Contacter Christelle pour s'inscrire / se réinscrire | Demandes de renseignements par mois, taux de réinscription |
+| Danse Bien-être | Reprendre en douceur, à son rythme | Contacter Christelle | Messages ou appels reçus par mois |
+| Danse Santé | Comment se déroule une séance et comment y accéder | Consulter la page dédiée, contacter Christelle | Clics vers la page, premiers contacts par mois |
 | Danse Assise | Un atelier sur chaise clé en main pour l'équipe d'animation | Demander une intervention | Demandes d'intervention par mois |
 
-## Questions transverses (à envoyer par message)
+## Hypothèses restantes
 
-- Comment sait-on aujourd'hui d'où vient une inscription ou un contact ? (Sans cette
-  information, les indicateurs « inscriptions » ne pourront pas être mesurés : une question
-  simple « comment nous avez-vous connus ? » à l'inscription suffirait peut-être.)
-- Quels chiffres de référence a-t-on aujourd'hui (abonnés, portée moyenne, messages par mois) ?
-- Faut-il fixer des objectifs chiffrés pour mars 2027, ou d'abord mesurer un mois de base ?
+Elles ne bloquent pas l'étape 03 mais seront vérifiées avec les premiers résultats :
+
+- **Danse Assise** : les équipes d'EHPAD sont-elles vraiment joignables sur Facebook et YouTube ?
+  Sinon, l'e-mail et LinkedIn relèvent de la prospection, hors première version (backlog).
+- **Zone d'intervention** de Danse Assise : à préciser dans les publications.
+- **Origine des contacts** : pour mesurer les indicateurs, demander à chaque nouveau contact
+  « comment nous avez-vous connus ? ».
+- **Point de départ** : relever les chiffres d'un mois récent (abonnés, portée, messages)
+  pour fixer des objectifs chiffrés après mars 2027.
+- **Tarifs** : à intégrer aux publications dès qu'ils sont fixés.

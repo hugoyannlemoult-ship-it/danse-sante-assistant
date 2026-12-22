@@ -25,16 +25,19 @@ sur Facebook, Instagram et YouTube, pour faire connaître trois nouvelles activi
 | Danse Santé | Personnes vivant avec une maladie chronique | Expliquer le déroulement des séances et les modalités d'accès |
 | Danse Assise | Équipes des EHPAD et résidences autonomie | Présenter l'atelier sur chaise, susciter des demandes d'intervention |
 
-Pour chaque activité, à définir par Hugo (étape 01 du cahier des besoins ; Pierre-Yves lui a
-confié ce cadrage, voir la [décision 0006](decisions/0006-cadrage-confie-a-hugo.md)).
-Un brouillon de travail est dans [cadrage/01-cibles-par-activite.md](cadrage/01-cibles-par-activite.md) :
+Message, action et indicateur par activité, validés par Hugo le 18/12/2026
+([décision 0006](decisions/0006-cadrage-confie-a-hugo.md) ; détail et hypothèses dans
+[cadrage/01-cibles-par-activite.md](cadrage/01-cibles-par-activite.md)) :
 
 | Activité | Message clé | Action souhaitée | Indicateur de réussite |
 |---|---|---|---|
-| Danse Loisir | _à définir_ | _à définir_ | _à définir_ |
-| Danse Bien-être | _à définir_ | _à définir_ | _à définir_ |
-| Danse Santé | _à définir_ | _à définir_ | _à définir_ |
-| Danse Assise | _à définir_ | _à définir_ | _à définir_ |
+| Danse Loisir | Commencer à tout âge, progresser toute l'année dans une ambiance bienveillante | Contacter Christelle pour s'inscrire / se réinscrire | Demandes de renseignements par mois, taux de réinscription |
+| Danse Bien-être | Reprendre en douceur, à son rythme | Contacter Christelle | Messages ou appels reçus par mois |
+| Danse Santé | Comment se déroule une séance et comment y accéder (informatif, sans promesse de guérison) | Consulter la page dédiée, contacter Christelle | Clics vers la page, premiers contacts par mois |
+| Danse Assise | Un atelier sur chaise clé en main pour l'équipe d'animation | Demander une intervention | Demandes d'intervention par mois |
+
+Règles de contenu qui en découlent : pas de cours d'essai gratuit annoncé, pas de prix tant que
+les tarifs ne sont pas fixés, pas de certificat médical présenté comme obligatoire.
 
 ## 4. Fonctions attendues
 
@@ -87,3 +90,4 @@ Un brouillon de travail est dans [cadrage/01-cibles-par-activite.md](cadrage/01-
 | Date | Modification | Par |
 |---|---|---|
 | 18/12/2026 | Création à partir de l'expression de besoin | Hugo |
+| 18/12/2026 | Section 3 : message, action et indicateur validés par activité | Hugo |
