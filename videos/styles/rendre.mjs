@@ -1,0 +1,82 @@
+// Fabrique les vidéos : node rendre.mjs [style…] [--textes fichier.json] [--images 0,2.5,6] [--sortie dossier]
+// Avec --images, écrit seulement ces instants en JPEG, pour contrôler avant le rendu complet.
+import { chromium } from 'playwright';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawn, execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+
+const ICI = path.dirname(fileURLToPath(import.meta.url)), IPS = 24;
+const TOUS = ['silhouettes', 'serigraphie', 'trait', 'popup'];
+const { values: o, positionals } = parseArgs({ allowPositionals: true, options: {
+  textes: { type: 'string', default: 'textes.json' }, images: { type: 'string' }, sortie: { type: 'string', default: path.join(ICI, 'sortie') }, ouvriers: { type: 'string', default: '3' } } });
+const styles = positionals.length ? positionals : TOUS;
+for (const s of styles) if (!TOUS.includes(s)) { console.error(`style inconnu : ${s} (choix : ${TOUS.join(', ')})`); process.exit(2); }
+fs.mkdirSync(o.sortie, { recursive: true });
+
+// Python s'appelle « python » sous Windows ; la variable PYTHON permet d'en choisir un autre.
+const PYTHON = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
+function verifier(programme, args, aide) {
+  try { execFileSync(programme, args, { stdio: 'ignore' }); } catch { console.error(`« ${programme} » ne fonctionne pas : ${aide}`); process.exit(2); }
+}
+if (!o.images) { // mieux vaut le savoir avant plusieurs minutes de rendu
+  verifier('ffmpeg', ['-version'], 'installez ffmpeg et ajoutez-le au PATH.');
+  verifier(PYTHON, ['-c', 'import numpy'], 'installez Python 3 puis numpy (pip install numpy), ou indiquez son chemin dans la variable PYTHON.');
+}
+
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.ttf': 'font/ttf' };
+const serveur = http.createServer((req, res) => {
+  const f = path.join(ICI, decodeURIComponent(new URL(req.url, 'http://x').pathname));
+  if (!f.startsWith(ICI + path.sep) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404).end(); return; }
+  res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
+});
+await new Promise(r => serveur.listen(0, '127.0.0.1', r));
+const navigateur = await chromium.launch({ args: ['--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
+
+async function ouvrir(style) {
+  const page = await navigateur.newPage();
+  page.on('pageerror', e => { console.error(`[${style}]`, e.message); process.exit(1); });
+  page.on('console', m => m.type() === 'error' && !/favicon/.test(m.location().url) && console.error(`[${style}]`, m.text()));
+  await page.goto(`http://127.0.0.1:${serveur.address().port}/index.html?fige&style=${style}&textes=${encodeURIComponent(o.textes)}`);
+  await page.waitForFunction(() => window.PRET, null, { timeout: 120000 });
+  return page;
+}
+const image = async (page, t) => Buffer.from((await page.evaluate(x => window.image(x), t)).split(',')[1], 'base64');
+
+for (const style of styles) {
+  const debut = Date.now();
+  if (o.images) {
+    const page = await ouvrir(style);
+    for (const t of o.images.split(',').map(Number)) fs.writeFileSync(path.join(o.sortie, `${style}-${t.toFixed(2).padStart(5, '0')}.jpg`), await image(page, t));
+    await page.close();
+  } else {
+    const pages = await Promise.all(Array.from({ length: +o.ouvriers }, () => ouvrir(style)));
+    const total = Math.round(await pages[0].evaluate(() => window.DUREE) * IPS), pretes = new Map(), attentes = new Map();
+    const muet = path.join(o.sortie, `.${style}-muet.mp4`), son = path.join(o.sortie, `.${style}.wav`), film = path.join(o.sortie, `${style}.mp4`);
+    const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(IPS), '-c:v', 'mjpeg', '-i', '-',
+      '-vf', 'scale=out_range=tv:out_color_matrix=bt709,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
+      '-c:v', 'libx264', '-preset', 'medium', '-crf', '19', muet], { stdio: ['pipe', 'inherit', 'inherit'] });
+    const fini = new Promise((ok, ko) => ff.on('close', c => c ? ko(new Error(`ffmpeg : code ${c}`)) : ok()));
+    let suivante = 0;
+    const travail = pages.map(async page => {
+      while (suivante < total) {
+        const i = suivante++, b = await image(page, i / IPS);
+        if (attentes.has(i)) attentes.get(i)(b); else pretes.set(i, b);
+      }
+    });
+    for (let i = 0; i < total; i++) {
+      const b = pretes.get(i) ?? await new Promise(r => attentes.set(i, r));
+      pretes.delete(i); attentes.delete(i);
+      if (!ff.stdin.write(b)) await new Promise(r => ff.stdin.once('drain', r));
+    }
+    ff.stdin.end(); await Promise.all([...travail, fini]); await Promise.all(pages.map(p => p.close()));
+    execFileSync(PYTHON, [path.join(ICI, 'musique.py'), style, son], { stdio: 'inherit' });
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', muet, '-i', son, '-map', '0:v', '-map', '1:a', '-c:v', 'copy',
+      '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', film], { stdio: 'inherit' });
+    fs.rmSync(muet); fs.rmSync(son);
+  }
+  console.log(`${style} : ${((Date.now() - debut) / 1000).toFixed(0)} s`);
+}
+await navigateur.close(); serveur.close();

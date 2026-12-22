@@ -16,6 +16,10 @@ secrets/
 *.mov
 *.wav
 
+# Vidéos : dépendances et rendus
+videos/styles/node_modules/
+videos/styles/sortie/
+
 # Python
 __pycache__/
 .pytest_cache/
