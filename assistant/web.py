@@ -23,6 +23,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from .export import MOIS, en_csv
 from .atelier import Atelier
 from .acces import COOKIE, DUREE_SESSION, PAGE_CONNEXION, Acces, jeton_du_cookie
+from .generation import STYLES, ErreurGeneration, Generateur
 from .modeles import Activite, Publication, Statut
 from .publication import publier_le_jour
 from .validation import ACTIONS, VERIFICATIONS, ActionImpossible, Registre, identifiant
@@ -147,7 +148,7 @@ def page_calendrier(
         if application
         else ""
     )
-    lien_montage = '<a class="lien" href="/montage">Monter une vidéo</a>' if application else ""
+    lien_montage = '<a class="lien" href="/creer">Créer une pub</a>' if application else ""
     gabarit = (STATIQUE / "calendrier.html").read_text(encoding="utf-8")
     return (gabarit.replace("{{TITRE}}", titre).replace("{{MONTAGE}}", lien_montage)
             .replace("{{APPLI}}", tete_appli).replace("{{DONNEES}}", donnees_json))
@@ -175,6 +176,7 @@ def fabrique_gestionnaire(
     registre: Registre | None = None,
     acces: Acces | None = None,
     diffuseur=None,
+    generateur: Generateur | None = None,
 ):
     """Crée la classe qui répond aux requêtes. `calculer` relit les fichiers à chaque visite,
     pour qu'une modification des priorités apparaisse sans redémarrer le serveur.
@@ -240,6 +242,53 @@ def fabrique_gestionnaire(
                        else "Mot de passe incorrect.")
             self._envoyer(401, "text/html", PAGE_CONNEXION.replace("{{ERREUR}}", f'<p class="erreur">{message}</p>'))
 
+        # --- Créer une pub : monter ou générer --------------------------------------------
+        def _page_creer(self) -> None:
+            activites = calculer()[1]
+            donnees = {
+                "montage": atelier is not None,
+                "generation": generateur is not None,
+                "manques": generateur.manques() if generateur else [],
+                "styles": STYLES,
+                "verifications": VERIFICATIONS,
+                "activites": [{"code": a.code, "nom": a.nom, "couleur": COULEURS.get(a.code, "#666"),
+                               "accroche": list(a.pub_accroche), "message": list(a.pub_message)}
+                              for a in activites.values()],
+            }
+            page = (STATIQUE / "creer.html").read_text(encoding="utf-8")
+            texte = json.dumps(donnees, ensure_ascii=False).replace("</", "<\\/")
+            self._envoyer(200, "text/html", page.replace("{{DONNEES}}", texte))
+
+        def _generations(self, methode: str, chemin: str) -> None:
+            if generateur is None:
+                return self._erreur(404, "Génération indisponible.")
+            if methode == "POST" and self.headers.get("X-Assistant") != "1":
+                return self._erreur(403, "Demande refusée.")
+            trouve = re.fullmatch(r"/api/generations(?:/([0-9a-f]{16})(?:/([a-z]+))?)?", chemin)
+            if not trouve:
+                return self._erreur(404, "Page introuvable")
+            ident, action = trouve.groups()
+            try:
+                if methode == "GET" and ident is None:
+                    return self._json(200, generateur.lister())
+                if methode == "GET" and action is None:
+                    return self._json(200, generateur.lire(ident))
+                if methode == "GET" and action == "video":
+                    return self._fichier(generateur.video(ident), "telecharger" in self.path)
+                if methode == "POST" and ident is None:
+                    return self._json(200, generateur.demander(self._corps_json()))
+                if methode == "POST" and action in ("valider", "refuser"):
+                    return self._json(200, generateur.decider(ident, action, self._corps_json()))
+                return self._erreur(404, "Page introuvable")
+            except KeyError as e:
+                self._erreur(404, e.args[0] if e.args else "Introuvable.")
+            except ErreurGeneration as e:
+                self._erreur(400, str(e))
+            except ValueError:
+                self._erreur(400, "Demande invalide.")
+            except Exception as e:  # demande trop longue (ErreurMontage)
+                self._erreur(400, str(e))
+
         # --- Requêtes ----------------------------------------------------------------
         def do_GET(self):  # noqa: N802 (nom imposé par http.server)
             chemin = self.path.split("?", 1)[0]
@@ -249,6 +298,10 @@ def fabrique_gestionnaire(
                 if acces is None or self._connecte():
                     return self._envoyer(303, "text/plain", "", {"Location": "/"})
                 return self._envoyer(200, "text/html", PAGE_CONNEXION.replace("{{ERREUR}}", ""))
+            if chemin == "/creer":
+                return self._page_creer()
+            if chemin.startswith("/api/generations"):
+                return self._generations("GET", chemin)
             if chemin == "/api/publications":
                 return self._envoyer(200, "application/json",
                                      json.dumps([publication_json(p) for p in calendrier()[0]], ensure_ascii=False))
@@ -286,6 +339,8 @@ def fabrique_gestionnaire(
                 if acces is not None:
                     acces.deconnecter(jeton_du_cookie(self.headers.get("Cookie")))
                 return self._envoyer(303, "text/plain", "", {"Location": "/connexion", "Set-Cookie": self._cookie("", 0)})
+            if chemin.startswith("/api/generations"):
+                return self._generations("POST", chemin)
             if registre is not None and (chemin == "/api/publier" or chemin.startswith("/api/publications/")):
                 return self._decision(chemin)
             return self.repondre_montage("POST")
@@ -328,8 +383,9 @@ def fabrique_gestionnaire(
 
 
 def servir(calculer, hote: str = "0.0.0.0", port: int = 8000, atelier: Atelier | None = None,
-           registre: Registre | None = None, acces: Acces | None = None, diffuseur=None) -> None:
-    gestionnaire = fabrique_gestionnaire(calculer, atelier, registre, acces, diffuseur)
+           registre: Registre | None = None, acces: Acces | None = None, diffuseur=None,
+           generateur: Generateur | None = None) -> None:
+    gestionnaire = fabrique_gestionnaire(calculer, atelier, registre, acces, diffuseur, generateur)
     serveur = ThreadingHTTPServer((hote, port), gestionnaire)
     print("Assistant Danse Santé disponible :")
     for url in adresses_locales(port):

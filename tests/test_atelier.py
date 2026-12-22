@@ -102,7 +102,9 @@ def demander(url, methode="GET", corps=None, **entetes):
 
 
 def test_parcours_par_le_web(atelier, adresse):
-    assert 'href="/montage"' in demander(adresse + "/")[2].decode()
+    # Le calendrier mène à « Créer une pub », qui propose le montage.
+    assert 'href="/creer"' in demander(adresse + "/")[2].decode()
+    assert 'href="/montage"' in demander(adresse + "/creer")[2].decode()
     assert "Danse Assise" in demander(adresse + "/montage")[2].decode()
 
     api = adresse + "/api/montages"

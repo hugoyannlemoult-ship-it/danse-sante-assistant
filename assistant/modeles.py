@@ -55,6 +55,8 @@ class Activite:
     angles: tuple[Angle, ...]  # sujets possibles, utilisés à tour de rôle
     appel: str = ""  # phrase d'appel à l'action, à la fin des textes
     hashtags: tuple[str, ...] = ()
+    pub_accroche: tuple[str, ...] = ()  # textes par défaut d'une pub vidéo générée
+    pub_message: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

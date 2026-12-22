@@ -48,6 +48,18 @@ class DiffuseurSimulation:
         return f"Simulation : publication {p.reseau.value} écrite dans {self.journal.name}"
 
 
+def choisir_diffuseur(secrets: Path, journal: Path):
+    """Simulation tant que les accès aux réseaux ne sont pas fournis.
+
+    Les accès iront dans `secrets/reseaux.toml` (modèle : config/reseaux.exemple.toml).
+    Les envois réels (Graph API de Meta, YouTube Data API) seront branchés ici ; en attendant,
+    même avec ce fichier, l'appli reste en simulation et le dit.
+    """
+    if (secrets / "reseaux.toml").exists():
+        print("Accès aux réseaux trouvés, mais l'envoi réel n'est pas encore branché : simulation.")
+    return DiffuseurSimulation(journal)
+
+
 @dataclass
 class Resultat:
     publiees: list[str]

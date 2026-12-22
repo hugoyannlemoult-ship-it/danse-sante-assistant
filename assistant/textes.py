@@ -45,13 +45,14 @@ INTERDITS = [
 ]
 
 
+def ecarts(texte: str) -> list[str]:
+    """Règles des fiches non respectées par un texte quelconque (vide si tout va bien)."""
+    return [message for motif, message in INTERDITS if re.search(motif, texte, re.IGNORECASE)]
+
+
 def controler(publication: Publication) -> list[str]:
     """Liste des règles non respectées par le texte (vide si tout va bien)."""
-    alertes = []
-    contenu = f"{publication.titre}\n{publication.texte}"
-    for motif, message in INTERDITS:
-        if re.search(motif, contenu, re.IGNORECASE):
-            alertes.append(message)
+    alertes = ecarts(f"{publication.titre}\n{publication.texte}")
     regle = REGLES[publication.reseau]
     if len(publication.texte) > regle.longueur_max:
         alertes.append(f"Texte long pour {publication.reseau.value} : "

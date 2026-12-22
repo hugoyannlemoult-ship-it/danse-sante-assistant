@@ -16,10 +16,11 @@ from pathlib import Path
 from .acces import Acces, MotDePasseInvalide, definir_mot_de_passe
 from .atelier import Atelier
 from .config import ErreurConfiguration, charger_activites, charger_priorites
+from .generation import Generateur
 from .export import en_csv, en_markdown, textes_markdown
 from .montage import FORMATS, RYTHMES, ErreurMontage, Reglages, ffmpeg_disponible, monter
 from .planification import planifier
-from .publication import DiffuseurSimulation, publier_le_jour
+from .publication import DiffuseurSimulation, choisir_diffuseur, publier_le_jour
 from .validation import Registre
 from .textes import rediger_tout
 from .web import COULEURS, page_calendrier, servir
@@ -57,7 +58,7 @@ def _registre(args: argparse.Namespace) -> Registre:
 
 
 def _diffuseur(args: argparse.Namespace) -> DiffuseurSimulation:
-    return DiffuseurSimulation(args.priorites.parent / "journal-publication.jsonl")
+    return choisir_diffuseur(RACINE / "secrets", args.priorites.parent / "journal-publication.jsonl")
 
 
 def commande_serveur(args: argparse.Namespace) -> int:
@@ -71,8 +72,11 @@ def commande_serveur(args: argparse.Namespace) -> int:
         acces, hote = Acces(args.acces), args.hote
     if not ffmpeg_disponible():
         print("FFmpeg est absent : le montage vidéo ne marchera pas (sudo apt install ffmpeg).", file=sys.stderr)
+    generateur = Generateur(args.generations, RACINE / "videos" / "styles")
+    if generateur.manques():
+        print("Génération de pubs pas encore prête, il manque : " + ", ".join(generateur.manques()), file=sys.stderr)
     servir(lambda: _calculer(args), hote=hote, port=args.port, atelier=Atelier(args.medias),
-           registre=_registre(args), acces=acces, diffuseur=_diffuseur(args))
+           registre=_registre(args), acces=acces, diffuseur=_diffuseur(args), generateur=generateur)
     return 0
 
 
@@ -137,6 +141,8 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--port", type=int, default=8000)
     s.add_argument("--medias", type=Path, default=RACINE / "medias",
                    help="Dossier des vidéos déposées et montées (défaut : medias/, jamais versionné)")
+    s.add_argument("--generations", type=Path, default=RACINE / "generations",
+                   help="Dossier des pubs générées (défaut : generations/, jamais versionné)")
     s.add_argument("--acces", type=Path, default=RACINE / "secrets" / "acces.json",
                    help="Fichier du mot de passe (défaut : secrets/acces.json, jamais versionné)")
     s.add_argument("--sans-mot-de-passe", action="store_true",

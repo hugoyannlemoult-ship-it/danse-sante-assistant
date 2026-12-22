@@ -31,3 +31,7 @@ medias/
 donnees/*/decisions.json
 donnees/*/decisions.tmp
 donnees/*/journal-publication.jsonl
+
+# Pubs générées
+generations/
+videos/styles/.textes-*.json

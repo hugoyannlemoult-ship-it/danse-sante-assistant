@@ -41,8 +41,11 @@ flowchart LR
 | `assistant/statique/` | Icônes, page de montage, police Inter (licence libre OFL) | ✅ v0.3 |
 | `assistant/textes.py` | **F2** : texte de chaque publication adapté au réseau, contrôle des règles | ✅ v0.3 |
 | `assistant/visuels.py` | **F2** : visuels à partir de modèles, médias manquants signalés | Semaines 2-3 |
-| `assistant/web.py` (suite) | **F3** : boutons valider, modifier, reporter, refuser | Semaines 2-3 |
-| `assistant/publication.py` | **F3** : publication automatique des contenus validés, échecs signalés | Semaine 4 |
+| `assistant/acces.py` | Mot de passe (empreinte scrypt), sessions, blocage après 5 essais | ✅ v0.4 |
+| `assistant/validation.py` | **F3** : valider (3 vérifications R3), modifier (R2), reporter, refuser ; `decisions.json` | ✅ v0.4 |
+| `assistant/publication.py` | **F3** : publication des contenus validés du jour, échecs signalés — **simulation** | ✅ v0.4 |
+| `assistant/generation.py` | **F2** : pub animée à partir d'un style de `videos/styles/` (moteur Node, sans IA) | ✅ v0.4 |
+| `assistant/statique/calendrier.html`, `creer.html` | Pages du calendrier et de « Créer une pub » | ✅ v0.4 |
 | `deploiement/` | Installation sur le Raspberry Pi (service, sauvegardes) | Semaine 4 |
 
 ## Algorithme de planification (F1)
@@ -113,6 +116,23 @@ Puis chaque texte est **contrôlé** ; les écarts s'affichent en rouge dans l'a
 prix, « gratuit », certificat présenté comme obligatoire, promesse de soin ou de guérison,
 texte trop long pour le réseau. L'appli rappelle aussi les vérifications de Christelle (R3) :
 informations, autorisations d'image, droits musicaux.
+
+## Parcours de Christelle (V1)
+
+1. Elle ouvre l'appli et tape le mot de passe (session de 30 jours, cookie `HttpOnly`,
+   `SameSite=Strict` ; 5 essais ratés bloquent l'adresse une minute).
+2. **Calendrier** : chaque carte montre le texte prêt à publier. Elle peut *valider* (après
+   avoir coché informations, autorisations d'image, droits musicaux ; un texte avec alerte ne
+   peut pas être validé), *modifier* (la publication repasse « à valider »), *reporter* ou
+   *refuser*. Les décisions sont enregistrées dans `donnees/<mois>/decisions.json`.
+3. **Créer une pub** : *monter mes vidéos* (page `/montage`) ou *générer une pub* : style,
+   activité, accroche, message ; la vidéo est fabriquée en arrière-plan, puis validée ou refusée.
+4. **Publier** : le bouton (ou `python -m assistant publier`, à planifier chaque jour) envoie les
+   publications validées dont la date est arrivée. Simulation pour l'instant :
+   [brancher les réseaux](publication-reseaux.md).
+
+Les requêtes qui modifient quelque chose exigent l'en-tête `X-Assistant`, qu'un autre site ne
+peut pas ajouter : une page piégée ne peut rien valider ni publier à la place de Christelle.
 
 ## Accès depuis un PC ou un téléphone
 
