@@ -17,6 +17,9 @@ indicateur = "Demandes de renseignements venues des réseaux par mois ; taux de 
 reseaux = ["instagram", "facebook"]
 appel = "Envie de nous rejoindre ? Écrivez à Christelle en message privé pour connaître les horaires et vous inscrire."
 hashtags = ["#DanseSanté", "#CoursDeDanse", "#DanseAdultes", "#DanseLoisir", "#Danse", "#PlaisirDeDanser"]
+# Textes par défaut d'une pub vidéo générée (25 caractères au plus par ligne).
+pub_accroche = ["Envie de danser", "toute l'année ?"]
+pub_message = ["Débutants bienvenus.", "Ambiance bienveillante,", "on progresse ensemble."]
 
 [[activite.angles]]
 sujet = "Extrait de cours : l'ambiance du groupe"
@@ -44,6 +47,9 @@ indicateur = "Messages ou appels reçus au sujet du Bien-être par mois"
 reseaux = ["facebook", "youtube", "instagram"]
 appel = "Une question ? Écrivez à Christelle en message privé : elle vous répond et vous explique comment vous inscrire."
 hashtags = ["#DanseSanté", "#DanseBienÊtre", "#Seniors", "#BougerEnDouceur", "#BienVieillir", "#ActivitéPhysique"]
+# Textes par défaut d'une pub vidéo générée (25 caractères au plus par ligne).
+pub_accroche = ["Envie de bouger,", "sans pression ?"]
+pub_message = ["Pas besoin d'expérience.", "Chacun avance", "à son rythme."]
 
 [[activite.angles]]
 sujet = "Nouveau en mars : la Danse Bien-être"
@@ -71,6 +77,9 @@ indicateur = "Clics vers la page Danse Santé ; premiers contacts par mois"
 reseaux = ["facebook", "youtube"]
 appel = "Pour en savoir plus, consultez la page Danse Santé sur dansesante.fr, puis écrivez à Christelle pour un premier échange."
 hashtags = ["#DanseSanté", "#MaladieChronique", "#ActivitéPhysiqueAdaptée", "#Danse"]
+# Textes par défaut d'une pub vidéo générée (25 caractères au plus par ligne).
+pub_accroche = ["Danser avec une", "maladie chronique"]
+pub_message = ["Des séances adaptées,", "à votre rythme.", "Parlons-en ensemble."]
 
 [[activite.angles]]
 sujet = "Nouveau en mars : la Danse Santé"
@@ -98,6 +107,9 @@ indicateur = "Demandes d'intervention reçues par mois"
 reseaux = ["facebook", "youtube"]
 appel = "Vous travaillez en EHPAD ou en résidence autonomie ? Écrivez-nous en message privé pour demander une intervention ; le tarif est communiqué sur demande."
 hashtags = ["#DanseSanté", "#DanseAssise", "#EHPAD", "#AnimationSeniors", "#RésidenceAutonomie"]
+# Textes par défaut d'une pub vidéo générée (25 caractères au plus par ligne).
+pub_accroche = ["Un atelier de danse", "sur chaise"]
+pub_message = ["Pour tous les résidents.", "Clé en main pour", "votre équipe."]
 
 [[activite.angles]]
 sujet = "Nouveau en mars : l'atelier Danse Assise"

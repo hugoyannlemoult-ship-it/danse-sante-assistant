@@ -30,3 +30,12 @@ sorties/
 
 # Vidéos déposées et montées : personnes filmées, jamais sur GitHub
 medias/
+
+# Décisions de Christelle et journal de publication (données d'usage, pas du code)
+donnees/*/decisions.json
+donnees/*/decisions.tmp
+donnees/*/journal-publication.jsonl
+
+# Pubs générées
+generations/
+videos/styles/.textes-*.json

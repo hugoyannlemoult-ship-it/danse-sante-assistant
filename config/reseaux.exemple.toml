@@ -1,0 +1,18 @@
+# Modèle des accès aux réseaux sociaux. NE PAS REMPLIR CE FICHIER.
+# Copiez-le dans secrets/reseaux.toml (dossier jamais versionné) et remplissez la copie
+# directement sur l'ordinateur qui fait tourner l'appli. Ne transmettez jamais ces valeurs
+# par message, e-mail ou chat.
+#
+# Tant que secrets/reseaux.toml n'existe pas, l'appli publie en SIMULATION.
+
+[facebook]
+page_id = ""          # identifiant de la Page Facebook Danse Santé
+jeton_page = ""       # jeton d'accès de la Page (longue durée)
+
+[instagram]
+compte_id = ""        # identifiant du compte Instagram professionnel relié à la Page
+# Le jeton est celui de la Page Facebook ci-dessus.
+
+[youtube]
+client_secret = "secrets/youtube-client.json"   # fichier OAuth téléchargé depuis Google Cloud
+jeton = "secrets/youtube-jeton.json"            # créé à la première connexion

@@ -32,22 +32,48 @@ ou génération), sans jamais retirer la décision humaine.
 - **Aucun contenu ne part sans l'accord de Christelle** ; toute modification après
   validation lui est soumise à nouveau.
 
-## État actuel
+## État actuel : V1 utilisable sur PC
 
-Le cadrage se termine et le code a commencé ([décision 0007](docs/decisions/0007-coder-en-parallele-du-cadrage.md)).
-Livré : la **planification du mois** (F1), la **rédaction des textes par réseau** (F2), le
-**montage automatique** de vidéos en films de 20 à 30 s et une **application web installable**
-sur PC et téléphone. Voir [l'architecture](docs/architecture.md).
+Le code a commencé en parallèle du cadrage ([décision 0007](docs/decisions/0007-coder-en-parallele-du-cadrage.md)).
+L'appli, protégée par un mot de passe, permet de :
+
+- **planifier le mois** (F1) et **rédiger les textes** de chaque publication par réseau (F2) ;
+- **valider, modifier, reporter ou refuser** chaque publication, avec les trois vérifications
+  de Christelle (F3, R1 à R3) ;
+- **créer une pub** : monter ses propres vidéos en un clip de 20 à 30 s, ou générer une pub
+  animée à partir d'un style tout prêt, sans crédits d'IA ;
+- **publier** les contenus validés à leur date, pour l'instant en **simulation**
+  ([brancher les réseaux](docs/publication-reseaux.md)).
+
+Voir [l'architecture](docs/architecture.md).
+
+### Installer et lancer sur Windows
+
+1. Télécharger le dépôt (bouton **Code → Download ZIP** sur GitHub), puis **l'extraire** :
+   clic droit sur le ZIP → **Extraire tout…**. Les fichiers ne se lancent pas depuis l'intérieur du ZIP.
+   Si Windows affiche « Windows a protégé votre ordinateur », cliquer sur
+   **Informations complémentaires → Exécuter quand même**.
+2. Double-cliquer sur **`installer-windows.bat`** : il installe Python, Node.js et FFmpeg s'ils
+   manquent, prépare les styles vidéo et demande de choisir le mot de passe.
+   Si des programmes viennent d'être installés, il demande de le relancer une fois.
+3. Double-cliquer sur **`lancer-windows.bat`** : l'appli s'ouvre dans le navigateur
+   (`http://localhost:8000`). Garder la fenêtre noire ouverte pendant l'utilisation.
+
+Un téléphone sur le même Wi-Fi peut aussi l'ouvrir, à l'adresse affichée dans la fenêtre.
+
+### Pour développer (Linux, macOS ou Windows)
 
 ```bash
+python -m assistant mot-de-passe                               # une fois
 python -m assistant serveur donnees/mars-2027/priorites.toml   # puis ouvrir l'adresse affichée
+python -m assistant serveur donnees/mars-2027/priorites.toml --sans-mot-de-passe   # essai local
 python -m assistant planifier donnees/mars-2027/priorites.toml --sortie sorties/mars-2027
-python -m assistant monter cours1.mp4 cours2.mp4 --activite bien_etre   # montage sans l'interface
+python -m assistant publier donnees/mars-2027/priorites.toml   # publication du jour (simulation)
 python -m pytest -q
 ```
 
-Python 3.11 ou plus, aucune dépendance Python (pytest seulement pour les tests). Le montage
-vidéo demande FFmpeg : `sudo apt install ffmpeg`.
+Python 3.11 ou plus, aucune dépendance Python pour l'appli (pytest pour les tests). Le montage
+demande FFmpeg ; la génération de pubs demande en plus Node.js et numpy.
 
 ## Dossier de reprise
 
