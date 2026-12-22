@@ -35,16 +35,18 @@ ou génération), sans jamais retirer la décision humaine.
 ## État actuel
 
 Le cadrage se termine et le code a commencé ([décision 0007](docs/decisions/0007-coder-en-parallele-du-cadrage.md)).
-Livré : la **planification du mois** (F1) et une **interface web** utilisable sur PC et
-téléphone. Voir [l'architecture](docs/architecture.md).
+Livré : la **planification du mois** (F1), une **interface web** utilisable sur PC et
+téléphone, et le **montage automatique** de vidéos en films de 20 à 30 s. Voir [l'architecture](docs/architecture.md).
 
 ```bash
 python -m assistant serveur donnees/mars-2027/priorites.toml   # puis ouvrir l'adresse affichée
 python -m assistant planifier donnees/mars-2027/priorites.toml --sortie sorties/mars-2027
+python -m assistant monter cours1.mp4 cours2.mp4 --activite bien_etre   # montage sans l'interface
 python -m pytest -q
 ```
 
-Python 3.11 ou plus, aucune dépendance (pytest seulement pour les tests).
+Python 3.11 ou plus, aucune dépendance Python (pytest seulement pour les tests). Le montage
+vidéo demande FFmpeg : `sudo apt install ffmpeg`.
 
 ## Dossier de reprise
 

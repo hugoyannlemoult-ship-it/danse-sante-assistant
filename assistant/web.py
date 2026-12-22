@@ -5,7 +5,8 @@
 - `servir()` lance un petit serveur HTTP de la bibliothèque standard, prévu pour tourner
   sur le Raspberry Pi : on l'ouvre depuis n'importe quel appareil du réseau Wi-Fi.
 
-Pour l'instant l'interface est en lecture seule ; les boutons valider, modifier, reporter
+Le montage vidéo a ses propres pages, dans `web_montage.py`.
+Le calendrier est en lecture seule ; les boutons valider, modifier, reporter
 et refuser arrivent avec la brique de validation (F3).
 """
 
@@ -18,7 +19,9 @@ from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from .export import MOIS, en_csv
+from .atelier import Atelier
 from .modeles import Activite, Publication
+from .web_montage import RoutesMontage
 
 COULEURS = {  # une couleur par activité, reprise partout dans l'interface
     "loisir": "#e4572e",
@@ -56,12 +59,15 @@ FICHIERS_STATIQUES = {f"/{f.name}": f for f in STATIQUE.glob("*.png")}
 # Service worker : rend l'appli installable et garde la dernière version du calendrier
 # pour la consulter sans réseau. Stratégie « réseau d'abord » : on montre toujours la
 # version à jour quand le Raspberry Pi répond, la copie sinon.
-SERVICE_WORKER = """const CACHE = "danse-sante-v1";
+SERVICE_WORKER = """const CACHE = "danse-sante-v2";
 self.addEventListener("install", e => e.waitUntil(
   caches.open(CACHE).then(c => c.addAll(["/", "/icone-192.png"])).then(() => self.skipWaiting())));
-self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
+self.addEventListener("activate", e => e.waitUntil(
+  caches.keys().then(noms => Promise.all(noms.filter(n => n !== CACHE).map(n => caches.delete(n))))
+    .then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {
-  if (e.request.method !== "GET") return;
+  // Les vidéos et l'avancement des montages ne sont jamais gardés en copie sur l'appareil.
+  if (e.request.method !== "GET" || new URL(e.request.url).pathname.startsWith("/api/")) return;
   e.respondWith(fetch(e.request).then(r => {
     const copie = r.clone();
     if (r.ok) caches.open(CACHE).then(c => c.put(e.request, copie));
@@ -115,7 +121,8 @@ def page_calendrier(
         if application
         else ""
     )
-    return GABARIT.replace("{{TITRE}}", titre).replace("{{APPLI}}", tete_appli).replace("{{DONNEES}}", donnees)
+    lien_montage = '<a class="lien" href="/montage">Monter une vidéo</a>' if application else ""
+    return GABARIT.replace("{{TITRE}}", titre).replace("{{MONTAGE}}", lien_montage).replace("{{APPLI}}", tete_appli).replace("{{DONNEES}}", donnees)
 
 
 GABARIT = """<!DOCTYPE html>
@@ -140,6 +147,8 @@ h1 b{color:var(--vif);font-weight:800}
 .barre{display:grid;grid-template-columns:7.5em 1fr 2em;align-items:center;gap:10px;font-size:14px}
 .barre i{display:block;height:12px;border-radius:6px}
 .barre span:last-child{text-align:right;font-weight:700}
+.lien{display:inline-flex;align-items:center;min-height:44px;margin-top:16px;padding:0 18px;border-radius:22px;background:var(--vif);color:var(--nuit);font-weight:700;text-decoration:none}
+.lien:focus-visible{outline:3px solid #fff;outline-offset:2px}
 nav{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--ligne);padding:10px 16px}
 .filtres{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
 .filtres+.filtres{margin-top:8px}
@@ -174,6 +183,7 @@ footer{color:var(--doux);font-size:13px;padding:0 16px 30px}
 <p>Assistant Danse Santé · calendrier proposé</p>
 <h1>{{TITRE}} : <b id="total"></b> publications à valider</h1>
 <div id="barres"></div>
+{{MONTAGE}}
 </div></header>
 <nav><div class="large">
 <div class="filtres" id="f-reseau" role="group" aria-label="Réseau"></div>
@@ -274,11 +284,19 @@ def adresses_locales(port: int) -> list[str]:
     return [f"http://{a}:{port}/" for a in sorted(adresses)]
 
 
-def fabrique_gestionnaire(calculer: Callable[[], tuple[list[Publication], dict[str, Activite], int, int]]):
+def fabrique_gestionnaire(
+    calculer: Callable[[], tuple[list[Publication], dict[str, Activite], int, int]],
+    atelier: Atelier | None = None,
+):
     """Crée la classe qui répond aux requêtes. `calculer` relit les fichiers à chaque visite,
-    pour qu'une modification des priorités apparaisse sans redémarrer le serveur."""
+    pour qu'une modification des priorités apparaisse sans redémarrer le serveur.
+    Sans `atelier`, les pages de montage répondent « introuvable »."""
 
-    class Gestionnaire(BaseHTTPRequestHandler):
+    class Gestionnaire(RoutesMontage, BaseHTTPRequestHandler):
+        def activites_montage(self) -> list[dict]:
+            return [{"code": a.code, "nom": a.nom, "couleur": COULEURS.get(a.code, "#666666"),
+                     "action": a.action, "angles": list(a.angles)} for a in calculer()[1].values()]
+
         def _envoyer(self, code: int, type_mime: str, corps: str | bytes, entetes: dict | None = None):
             if isinstance(corps, str):
                 octets, type_mime = corps.encode("utf-8"), f"{type_mime}; charset=utf-8"
@@ -295,6 +313,8 @@ def fabrique_gestionnaire(calculer: Callable[[], tuple[list[Publication], dict[s
 
         def do_GET(self):  # noqa: N802 (nom imposé par http.server)
             chemin = self.path.split("?", 1)[0]
+            if self.concerne_montage(chemin):
+                return self.repondre_montage("GET")
             if chemin == "/manifest.webmanifest":
                 return self._envoyer(200, "application/manifest+json", json.dumps(MANIFESTE))
             if chemin == "/icone.svg":
@@ -318,11 +338,12 @@ def fabrique_gestionnaire(calculer: Callable[[], tuple[list[Publication], dict[s
         def log_message(self, format, *args):  # noqa: A002
             pass  # pas de journal à chaque requête : la carte SD du Pi s'use moins
 
+    Gestionnaire.atelier = atelier
     return Gestionnaire
 
 
-def servir(calculer, hote: str = "0.0.0.0", port: int = 8000) -> None:
-    serveur = ThreadingHTTPServer((hote, port), fabrique_gestionnaire(calculer))
+def servir(calculer, hote: str = "0.0.0.0", port: int = 8000, atelier: Atelier | None = None) -> None:
+    serveur = ThreadingHTTPServer((hote, port), fabrique_gestionnaire(calculer, atelier))
     print("Assistant Danse Santé disponible :")
     for url in adresses_locales(port):
         print(f"  {url}")

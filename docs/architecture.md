@@ -35,7 +35,10 @@ flowchart LR
 | `assistant/export.py` | Calendrier en Markdown et CSV (tableur, séparateur `;`) | ✅ v0.1 |
 | `assistant/__main__.py` | Ligne de commande `python -m assistant …` | ✅ v0.1 |
 | `assistant/web.py` | Application web installable PC et téléphone (calendrier, filtres, CSV, hors ligne) | ✅ v0.2 (lecture seule) |
-| `assistant/statique/` | Icônes de l'application | ✅ v0.2 |
+| `assistant/montage.py` | **F2** : plusieurs vidéos brutes -> un film de 20 à 30 s (FFmpeg) | ✅ v0.3 |
+| `assistant/atelier.py` | Vidéos déposées, file d'attente des montages, validation (R1, R2, R3) | ✅ v0.3 |
+| `assistant/web_montage.py` | Page `/montage` et adresses `/api/montages` | ✅ v0.3 |
+| `assistant/statique/` | Icônes, page de montage, police Inter (licence libre OFL) | ✅ v0.3 |
 | `assistant/textes.py` | **F2** : texte de chaque publication adapté au réseau, contrôle des règles | Semaine 1 |
 | `assistant/visuels.py` | **F2** : visuels à partir de modèles, médias manquants signalés | Semaines 2-3 |
 | `assistant/web.py` (suite) | **F3** : boutons valider, modifier, reporter, refuser | Semaines 2-3 |
@@ -56,6 +59,34 @@ flowchart LR
 
 Résultat sur les données de test de mars 2027 (poids 3/3/2/2) : 26 publications,
 8 Bien-être, 8 Santé, 6 Assise, 6 Loisir, soit exactement la proportion demandée.
+
+## Montage vidéo automatique (F2)
+
+Sur la page **Monter une vidéo**, Christelle dépose ses vidéos, choisit l'activité, le texte et
+le style, puis reçoit un film à valider. Tout se passe sur le Pi, sans IA ni envoi sur Internet.
+
+1. **Analyse** : quatre fois par seconde, FFmpeg mesure le mouvement (différence avec l'image
+   précédente), la lumière et le flou, sur une copie réduite de la vidéo.
+2. **Note** : un passage est bien noté s'il bouge, s'il est éclairé et net. Une secousse du
+   téléphone, une image noire ou floue font baisser la note. Les seuils sont relatifs au lot
+   déposé : une séance calme n'est pas pénalisée.
+3. **Choix des plans** : chaque vidéo a au moins un passage (sauf s'il y en a trop pour la durée),
+   puis une programmation dynamique place les plans aux meilleurs endroits, sans chevauchement.
+4. **Film** : mise au format du réseau, fondus ou coupes franches, texte au début, carton de fin
+   avec le contact, volume normalisé.
+
+| Choix | Raison |
+|---|---|
+| Vidéo couchée posée entière sur un fond flou | La recadrer en vertical couperait des participants |
+| Sans son par défaut | La musique d'un cours est souvent protégée (R3) |
+| Deux cases à cocher avant de valider et télécharger | Droit à l'image et musique (R3) ; un film refait repasse à la validation (R2) |
+| Un seul montage à la fois, état sur le disque | Puissance du Pi ; reprise automatique après une coupure |
+| `medias/` ignoré par Git, bouton « Effacer » | Les participants filmés peuvent être des patients |
+
+**Limites connues** : l'outil mesure le mouvement, il ne reconnaît ni les visages ni la qualité
+d'un geste, et ne sous-titre pas la parole. Le temps de montage sur le Raspberry Pi reste à
+mesurer (issue #9). Il n'y a **pas encore de mot de passe** : toute personne sur le même Wi-Fi peut
+voir et effacer les vidéos. À régler avant d'y déposer de vraies vidéos de participants.
 
 ## Utilisation
 
@@ -94,4 +125,4 @@ ouvrir ; tout appareil **sur le même Wi-Fi** y accède (ex. `http://192.168.1.2
 | Génération des textes : modèles à trous (déterministes, 0 €) ou modèle de langue local (Ollama) | Brique textes |
 | Stockage des propositions et de leur statut : SQLite (fichier unique, sauvegarde simple) | Brique validation |
 | Garder `http.server` ou passer à Flask quand il faudra des formulaires et un mot de passe | Brique validation |
-| Montage vidéo : FFmpeg sur le Pi ou sur l'ordinateur de Pierre-Yves | Brique visuels, après l'essai vidéo |
+| Montage vidéo : FFmpeg sur le Pi ou sur un ordinateur, selon le temps mesuré sur le Pi | Installation sur le Pi |
