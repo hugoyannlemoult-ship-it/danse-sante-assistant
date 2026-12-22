@@ -1,0 +1,65 @@
+# Fiches de cible, reprises de docs/cadrage/01-cibles-par-activite.md (validées le 18/12/2026).
+# Règles rappelées : pas de prix, pas de cours d'essai gratuit, certificat jamais présenté
+# comme obligatoire, aucune promesse de guérison.
+#
+# « angles » : sujets possibles, utilisés à tour de rôle par la planification.
+
+[[activite]]
+code = "loisir"
+nom = "Danse Loisir"
+public = "Adultes débutants ou intermédiaires (25-60 ans) près du lieu de cours ; élèves actuels"
+message_cle = "On peut commencer à tout âge, dans une ambiance bienveillante, et progresser toute l'année."
+action = "Contacter Christelle pour connaître les horaires et s'inscrire"
+indicateur = "Demandes de renseignements venues des réseaux par mois ; taux de réinscription"
+reseaux = ["instagram", "facebook"]
+angles = [
+  "Extrait de cours : l'ambiance du groupe",
+  "Jamais dansé ? On commence ensemble",
+  "Portrait d'élève : pourquoi je danse",
+  "Les progrès d'une chorégraphie en une saison",
+]
+
+[[activite]]
+code = "bien_etre"
+nom = "Danse Bien-être"
+public = "Adultes et seniors actifs (50-75 ans) qui reprennent une activité ou craignent de ne pas suivre"
+message_cle = "Reprendre une activité en douceur, à son rythme, sans esprit de performance."
+action = "Contacter Christelle (message ou appel) pour poser ses questions et s'inscrire"
+indicateur = "Messages ou appels reçus au sujet du Bien-être par mois"
+reseaux = ["facebook", "youtube", "instagram"]
+angles = [
+  "Nouveau en mars : la Danse Bien-être",
+  "À quoi ressemble une séance en douceur",
+  "« Je n'ai pas fait de sport depuis des années » : vos questions",
+  "Les bienfaits ressentis : bouger, respirer, se retrouver",
+]
+
+[[activite]]
+code = "sante"
+nom = "Danse Santé"
+public = "Personnes vivant avec une maladie chronique, leur entourage, soignants et associations de patients"
+message_cle = "Voici comment se déroule une séance, qui peut venir et comment s'inscrire."
+action = "Consulter la page Danse Santé sur dansesante.fr, puis contacter Christelle pour un premier échange"
+indicateur = "Clics vers la page Danse Santé ; premiers contacts par mois"
+reseaux = ["facebook", "youtube"]
+angles = [
+  "Nouveau en mars : la Danse Santé",
+  "Une séance en 2 minutes : comment ça se passe",
+  "Qui peut venir et comment s'inscrire",
+  "Soignants, associations : orienter vers la Danse Santé",
+]
+
+[[activite]]
+code = "assise"
+nom = "Danse Assise"
+public = "Équipes d'animation, directions et cadres de santé des EHPAD et résidences autonomie"
+message_cle = "Un atelier de danse sur chaise, adapté à tous les résidents seniors, clé en main pour l'équipe d'animation."
+action = "Demander une intervention (message, e-mail ou appel)"
+indicateur = "Demandes d'intervention reçues par mois"
+reseaux = ["facebook", "youtube"]
+angles = [
+  "Nouveau en mars : l'atelier Danse Assise",
+  "Démonstration : un atelier sur chaise en vidéo",
+  "Comment se passe une intervention en établissement",
+  "Animateurs : un atelier clé en main pour vos résidents",
+]

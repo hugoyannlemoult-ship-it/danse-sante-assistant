@@ -25,7 +25,7 @@ Christelle (étape 04).
 
 | Priorité | Élément | Exigence |
 |---|---|---|
-| ? | Proposer un calendrier mensuel à partir des priorités | F1 |
+| P1 | Proposer un calendrier mensuel à partir des priorités — **fait (v0.1)** | F1 |
 | ? | Générer les textes par réseau | F2 |
 | ? | Monter automatiquement des vidéos publicitaires courtes à partir des médias existants | F2 |
 | ? | Générer des visuels ou vidéos quand la matière manque | F2 |

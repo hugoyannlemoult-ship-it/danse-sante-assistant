@@ -15,3 +15,11 @@ secrets/
 *.mp4
 *.mov
 *.wav
+
+# Python
+__pycache__/
+.pytest_cache/
+*.egg-info/
+
+# Sorties générées par l'assistant
+sorties/

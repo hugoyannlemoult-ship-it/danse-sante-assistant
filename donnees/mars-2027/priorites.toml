@@ -1,0 +1,40 @@
+# Priorités de mars 2027 — DONNÉES DE TEST.
+# Hypothèse d'Hugo en attendant l'arbitrage de Christelle : mettre l'accent sur les trois
+# nouvelles activités lancées en mars, sans oublier la Danse Loisir.
+
+annee = 2027
+mois = 3
+
+# Jours sans publication (fériés, absence de Christelle…). Aucun en mars 2027 pour l'instant.
+jours_exclus = []
+
+# Poids relatif de chaque activité : 3 = deux fois plus présente qu'une activité de poids 1,5.
+[poids]
+bien_etre = 3
+sante = 3
+assise = 2
+loisir = 2
+
+# Rythme habituel de publication par réseau.
+[[rythme]]
+reseau = "facebook"
+jours = ["mardi", "jeudi", "samedi"]
+format = "Publication texte + image carrée (1:1)"
+
+[[rythme]]
+reseau = "instagram"
+jours = ["mercredi", "vendredi"]
+format = "Reel vertical 9:16, 15 à 30 s"
+
+[[rythme]]
+reseau = "youtube"
+jours = ["dimanche"]
+max_par_mois = 2
+format = "Short vertical 9:16, moins de 60 s"
+
+# Événement imposé : à confirmer avec Christelle (date de lancement réelle).
+[[evenement]]
+jour = 2027-03-01
+sujet = "Lancement : trois nouvelles activités chez Danse Santé"
+activites = ["bien_etre", "sante", "assise"]
+reseaux = ["facebook", "instagram"]

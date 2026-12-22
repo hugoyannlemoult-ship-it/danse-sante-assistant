@@ -1,0 +1,16 @@
+[project]
+name = "danse-sante-assistant"
+version = "0.1.0"
+description = "Assistant de communication Danse Santé : planifier, créer, valider et publier"
+requires-python = ">=3.11"
+dependencies = []  # bibliothèque standard uniquement pour l'instant (décision 0003, Raspberry Pi)
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.setuptools.package-data]
+assistant = ["statique/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
