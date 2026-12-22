@@ -10,7 +10,7 @@ import tomllib
 from datetime import date
 from pathlib import Path
 
-from .modeles import Activite, Evenement, Priorites, Reseau, Rythme
+from .modeles import Activite, Angle, Evenement, Priorites, Reseau, Rythme
 
 JOURS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
 
@@ -57,7 +57,12 @@ def charger_activites(chemin: Path) -> dict[str, Activite]:
                 action=a["action"],
                 indicateur=a["indicateur"],
                 reseaux=tuple(_reseau(r, chemin) for r in a["reseaux"]),
-                angles=tuple(a["angles"]),
+                angles=tuple(
+                    Angle(x) if isinstance(x, str) else Angle(x["sujet"], x.get("texte", ""))
+                    for x in a["angles"]
+                ),
+                appel=a.get("appel", ""),
+                hashtags=tuple(a.get("hashtags", ())),
             )
         except KeyError as e:
             raise ErreurConfiguration(f"{chemin} : champ manquant {e} dans une activité") from e

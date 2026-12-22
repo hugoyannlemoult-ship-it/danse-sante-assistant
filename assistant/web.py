@@ -95,6 +95,9 @@ def _donnees(publications: list[Publication], activites: dict[str, Activite]) ->
                 "format": p.format,
                 "evenement": p.evenement,
                 "statut": p.statut.value,
+                "titre": p.titre,
+                "texte": p.texte,
+                "alertes": p.alertes,
             }
             for p in publications
         ],
@@ -172,6 +175,10 @@ dl{margin:0;font-size:14px;display:grid;gap:4px}
 dt{color:var(--doux);font-size:13px}dd{margin:0}
 .bas{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--doux);margin-top:auto;padding-top:6px;border-top:1px solid var(--ligne)}
 .statut{font-weight:700;color:light-dark(#9a5b00,var(--vif))}
+.texte{white-space:pre-wrap;background:var(--bg);border:1px solid var(--ligne);border-radius:10px;padding:10px 12px;font-size:15px;margin:0}
+.titre-yt{font-weight:700;font-size:15px}
+.alerte{background:light-dark(#fdecea,#3a1714);color:light-dark(#8a1c12,#ffb4a8);border-radius:8px;padding:6px 10px;font-size:14px}
+.copier{min-height:44px;align-self:flex-start;font-size:14px}
 details summary{cursor:pointer;color:var(--doux);font-size:14px;min-height:28px}
 #vide{color:var(--doux);padding:30px 0;text-align:center}
 footer{color:var(--doux);font-size:13px;padding:0 16px 30px}
@@ -191,6 +198,7 @@ footer{color:var(--doux);font-size:13px;padding:0 16px 30px}
 </div></nav>
 <main class="large" id="liste"></main>
 <footer class="large">Proposition de l'assistant : rien n'est publié sans l'accord de Christelle.
+Avant chaque publication, vérifier les informations, les autorisations d'image et les droits musicaux.
 Les boutons valider, modifier, reporter et refuser arrivent avec la prochaine étape.</footer>
 <script id="donnees" type="application/json">{{DONNEES}}</script>
 <script>
@@ -237,8 +245,11 @@ function carte(p) {
       <span class="res ${esc(p.reseau)}">${esc(RES[p.reseau] || p.reseau)}</span></div>
     <h3>${esc(p.sujet)}</h3>
     <div class="act">${p.activites.map(c => `<span><span class="pt" style="background:${act[c]?.couleur || "#666"}"></span>${esc(act[c]?.nom || c)}</span>`).join("")}</div>
-    <dl><dt>Objectif</dt><dd>${esc(p.objectif)}</dd></dl>
-    <details><summary>Public et format</summary><dl><dt>Public</dt><dd>${esc(p.public)}</dd><dt>Format</dt><dd>${esc(p.format)}</dd></dl></details>
+    ${p.alertes.map(a => `<div class="alerte">${esc(a)}</div>`).join("")}
+    ${p.titre ? `<div class="titre-yt">${esc(p.titre)}</div>` : ""}
+    ${p.texte ? `<p class="texte">${esc(p.texte)}</p>
+    <button class="copier" data-i="${D.publications.indexOf(p)}">Copier le texte</button>` : ""}
+    <details><summary>Objectif, public et format</summary><dl><dt>Objectif</dt><dd>${esc(p.objectif)}</dd><dt>Public</dt><dd>${esc(p.public)}</dd><dt>Format</dt><dd>${esc(p.format)}</dd></dl></details>
     <div class="bas"><span>${p.evenement ? "Événement" : "Publication"}</span><span class="statut">${esc(STATUTS[p.statut] || p.statut)}</span></div>
   </article>`;
 }
@@ -258,13 +269,23 @@ function liste() {
     : `<p id="vide">Aucune publication pour ce filtre.</p>`;
 }
 
+document.getElementById("liste").addEventListener("click", async e => {
+  const b = e.target.closest(".copier"); if (!b) return;
+  const p = D.publications[+b.dataset.i];
+  try {
+    await navigator.clipboard.writeText(p.titre ? p.titre + "\\n\\n" + p.texte : p.texte);
+    b.textContent = "Copié ✓";
+  } catch (err) { b.textContent = "Copie impossible : sélectionnez le texte"; }
+  setTimeout(() => b.textContent = "Copier le texte", 2000);
+});
+
 barres();
 boutons("f-reseau", "reseau", [["", "Tous les réseaux"], ...Object.entries(RES)]);
 boutons("f-activite", "activite", [["", "Toutes les activités"], ...D.activites.map(a => [a.code, a.nom, a.couleur])]);
 liste();
 addEventListener("claude:export", e => e.detail.setRows("#liste", D.publications.map(p => ({
   Date: p.jour, Réseau: RES[p.reseau], Activité: p.activites.map(c => act[c]?.nom || c).join(" + "),
-  Sujet: p.sujet, Objectif: p.objectif, Public: p.public, Format: p.format, Statut: STATUTS[p.statut]}))));
+  Sujet: p.sujet, Titre: p.titre, Texte: p.texte, Alertes: p.alertes.join(" ; "), Objectif: p.objectif, Public: p.public, Format: p.format, Statut: STATUTS[p.statut]}))));
 }
 </script>
 </body>
@@ -295,7 +316,7 @@ def fabrique_gestionnaire(
     class Gestionnaire(RoutesMontage, BaseHTTPRequestHandler):
         def activites_montage(self) -> list[dict]:
             return [{"code": a.code, "nom": a.nom, "couleur": COULEURS.get(a.code, "#666666"),
-                     "action": a.action, "angles": list(a.angles)} for a in calculer()[1].values()]
+                     "action": a.action, "angles": [x.sujet for x in a.angles]} for a in calculer()[1].values()]
 
         def _envoyer(self, code: int, type_mime: str, corps: str | bytes, entetes: dict | None = None):
             if isinstance(corps, str):

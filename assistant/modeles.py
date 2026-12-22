@@ -34,6 +34,14 @@ class Statut(str, Enum):
 
 
 @dataclass(frozen=True)
+class Angle:
+    """Un sujet possible pour une activité, et le paragraphe qui le développe."""
+
+    sujet: str
+    texte: str = ""
+
+
+@dataclass(frozen=True)
 class Activite:
     """Une fiche de cible (docs/cadrage/01-cibles-par-activite.md)."""
 
@@ -44,7 +52,9 @@ class Activite:
     action: str
     indicateur: str
     reseaux: tuple[Reseau, ...]
-    angles: tuple[str, ...]  # sujets possibles, utilisés à tour de rôle
+    angles: tuple[Angle, ...]  # sujets possibles, utilisés à tour de rôle
+    appel: str = ""  # phrase d'appel à l'action, à la fin des textes
+    hashtags: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -93,3 +103,8 @@ class Publication:
     evenement: bool = False
     statut: Statut = Statut.PROPOSEE
     notes: list[str] = field(default_factory=list)
+    developpement: str = ""  # paragraphe de l'angle choisi
+    # Rempli par textes.py (F2) :
+    titre: str = ""  # YouTube uniquement
+    texte: str = ""
+    alertes: list[str] = field(default_factory=list)  # règles des fiches non respectées

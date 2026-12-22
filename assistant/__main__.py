@@ -14,9 +14,10 @@ from pathlib import Path
 
 from .atelier import Atelier
 from .config import ErreurConfiguration, charger_activites, charger_priorites
-from .export import en_csv, en_markdown
+from .export import en_csv, en_markdown, textes_markdown
 from .montage import FORMATS, RYTHMES, ErreurMontage, Reglages, ffmpeg_disponible, monter
 from .planification import planifier
+from .textes import rediger_tout
 from .web import COULEURS, page_calendrier, servir
 
 RACINE = Path(__file__).resolve().parent.parent
@@ -25,7 +26,8 @@ RACINE = Path(__file__).resolve().parent.parent
 def _calculer(args: argparse.Namespace):
     activites = charger_activites(args.activites)
     priorites = charger_priorites(args.priorites, activites)
-    return planifier(priorites, activites), activites, priorites.annee, priorites.mois
+    publications = rediger_tout(planifier(priorites, activites), activites)
+    return publications, activites, priorites.annee, priorites.mois
 
 
 def commande_planifier(args: argparse.Namespace) -> int:
@@ -37,10 +39,11 @@ def commande_planifier(args: argparse.Namespace) -> int:
         return 0
     args.sortie.mkdir(parents=True, exist_ok=True)
     (args.sortie / "calendrier.md").write_text(texte, encoding="utf-8")
+    (args.sortie / "textes.md").write_text(textes_markdown(publications, activites, annee, mois), encoding="utf-8")
     (args.sortie / "calendrier.csv").write_text(en_csv(publications), encoding="utf-8")
     (args.sortie / "calendrier.html").write_text(
         page_calendrier(publications, activites, annee, mois), encoding="utf-8")
-    print(f"{len(publications)} publications proposées -> {args.sortie}/calendrier.md, .csv et .html")
+    print(f"{len(publications)} publications proposées -> {args.sortie}/calendrier.md, .csv, .html et textes.md")
     return 0
 
 
@@ -75,7 +78,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="assistant", description="Assistant de communication Danse Santé")
     sous = parser.add_subparsers(dest="commande", required=True)
 
-    p = sous.add_parser("planifier", help="Proposer le calendrier du mois (F1)")
+    p = sous.add_parser("planifier", help="Proposer le calendrier et les textes du mois (F1, F2)")
     p.add_argument("priorites", type=Path, help="Fichier des priorités du mois (TOML)")
     p.add_argument("--activites", type=Path, default=RACINE / "config" / "activites.toml",
                    help="Fiches de cible (défaut : config/activites.toml)")
