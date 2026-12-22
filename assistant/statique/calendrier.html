@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assistant Danse Santé — {{TITRE}}</title>
+<meta name="claude:search" content="Calendrier mensuel de publications sur les réseaux sociaux proposé par un assistant de communication pour une école de danse. Chaque carte montre le texte prêt à publier ; on la valide après trois vérifications, on la modifie, on la reporte ou on la refuse. Filtres par réseau, activité et statut, en-tête bleu nuit, couleurs par activité.">
+{{APPLI}}
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1522);--ink:light-dark(#14171f,#e9edf5);--doux:light-dark(#5b6272,#9aa3b5);--ligne:light-dark(#e3e6ec,#263048);--carte:light-dark(#f6f7f9,#161e2f);--nuit:#14213d;--vif:#fca311;--ok:light-dark(#0f7a4a,#4fd18f);--non:light-dark(#a3261a,#ff9d8f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+header{background:var(--nuit);color:#fff;padding:20px 16px 18px}
+.large{max-width:1240px;margin:0 auto}
+header p{margin:0;color:#c9d2e3;font-size:14px}
+h1{margin:4px 0 6px;font-size:clamp(30px,6vw,46px);line-height:1.05;font-weight:800}
+h1 b{color:var(--vif);font-weight:800}
+#resume{margin:0 0 14px;font-size:15px}
+#barres{display:grid;gap:6px;max-width:560px}
+.barre{display:grid;grid-template-columns:7.5em 1fr 2em;align-items:center;gap:10px;font-size:14px}
+.barre i{display:block;height:12px;border-radius:6px}
+.barre span:last-child{text-align:right;font-weight:700}
+.outils{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+.lien,.outils button{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:22px;background:var(--vif);color:var(--nuit);font-weight:700;text-decoration:none;border:0}
+.outils button.discret{background:transparent;color:#fff;border:1px solid #4a5a7e}
+.lien:focus-visible,.outils button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#info{flex-basis:100%;margin:0;color:#fff;font-size:14px}
+nav{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--ligne);padding:10px 16px}
+.filtres{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.filtres+.filtres{margin-top:8px}
+button{font:inherit;font-size:15px;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--ligne);background:var(--carte);color:var(--ink);cursor:pointer;flex:none;display:flex;align-items:center;gap:7px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--vif);outline-offset:2px}
+.pt{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+main{padding:8px 16px 40px}
+h2{font-size:15px;color:var(--doux);font-weight:600;margin:22px 0 10px}
+.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px;align-items:start}
+article{background:var(--carte);border:1px solid var(--ligne);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+article.ev{border:2px solid var(--vif)}
+article.refusee{opacity:.65}
+.haut{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
+.jour{font-weight:700}
+.res{font-size:13px;font-weight:700;padding:2px 9px;border-radius:10px;color:#fff}
+.facebook{background:#1b5fd1}.instagram{background:#c13584}.youtube{background:#d11a1a}
+h3{margin:0;font-size:17px;line-height:1.3}
+.act{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:14px}
+.act span{display:flex;align-items:center;gap:6px}
+dl{margin:0;font-size:14px;display:grid;gap:4px}
+dt{color:var(--doux);font-size:13px}dd{margin:0}
+.note{font-size:13px;color:var(--doux);margin:0}
+.statut{font-weight:700;font-size:14px;color:light-dark(#9a5b00,var(--vif))}
+.statut.validee,.statut.publiee{color:var(--ok)}.statut.refusee,.statut.en_echec{color:var(--non)}
+.texte{white-space:pre-wrap;background:var(--bg);border:1px solid var(--ligne);border-radius:10px;padding:10px 12px;font-size:15px;margin:0}
+.titre-yt{font-weight:700;font-size:15px}
+.alerte{background:light-dark(#fdecea,#3a1714);color:light-dark(#8a1c12,#ffb4a8);border-radius:8px;padding:6px 10px;font-size:14px}
+.copier{min-height:44px;align-self:flex-start;font-size:14px}
+details summary{cursor:pointer;color:var(--doux);font-size:14px;min-height:28px}
+.bas{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:auto;padding-top:8px;border-top:1px solid var(--ligne)}
+.actions{display:flex;flex-wrap:wrap;gap:6px}
+.actions button{min-height:44px;font-size:14px}
+.actions .valider{background:var(--ok);color:#fff;border-color:var(--ok)}
+form.panneau{display:grid;gap:10px;background:var(--bg);border:1px solid var(--ligne);border-radius:10px;padding:12px}
+form.panneau label{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+form.panneau input[type=checkbox]{width:22px;height:22px;flex:none;margin-top:1px}
+form.panneau textarea,form.panneau input[type=text],form.panneau input[type=date]{font:inherit;font-size:16px;width:100%;padding:10px;border-radius:8px;border:1px solid var(--ligne);background:var(--carte);color:var(--ink)}
+form.panneau textarea{min-height:12em;resize:vertical}
+.ligne{display:flex;flex-wrap:wrap;gap:8px}
+.ligne button[type=submit]{background:var(--ink);color:var(--bg);border-color:var(--ink);min-height:44px}
+.ligne button{min-height:44px}
+.erreur{color:var(--non);font-size:14px;margin:0}
+#vide{color:var(--doux);padding:30px 0;text-align:center}
+footer{color:var(--doux);font-size:13px;padding:0 16px 30px}
+@media(prefers-reduced-motion:no-preference){button{transition:background .15s}}
+</style>
+</head>
+<body>
+<header><div class="large">
+<p>Assistant Danse Santé · calendrier du mois</p>
+<h1>{{TITRE}} : <b id="total"></b> à valider</h1>
+<p id="resume"></p>
+<div id="barres"></div>
+<div class="outils">{{MONTAGE}}<span id="outils" class="outils" style="margin:0"></span><p id="info" role="status"></p></div>
+</div></header>
+<nav><div class="large">
+<div class="filtres" id="f-statut" role="group" aria-label="Statut"></div>
+<div class="filtres" id="f-reseau" role="group" aria-label="Réseau"></div>
+<div class="filtres" id="f-activite" role="group" aria-label="Activité"></div>
+</div></nav>
+<main class="large" id="liste"></main>
+<footer class="large" id="pied">Rien n'est publié sans l'accord de Christelle. Valider demande trois vérifications :
+informations, autorisations d'image et droits musicaux. Une publication modifiée est toujours à revalider.</footer>
+<script id="donnees" type="application/json">{{DONNEES}}</script>
+<script>
+{
+const D = JSON.parse(document.getElementById("donnees").textContent);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const act = Object.fromEntries(D.activites.map(a => [a.code, a]));
+const RES = {facebook: "Facebook", instagram: "Instagram", youtube: "YouTube"};
+const JOURS = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."];
+const STATUTS = {proposee: "À valider", modifiee: "Modifiée, à revalider", reportee: "Reportée, à valider",
+  validee: "Validée", refusee: "Refusée", publiee: "Publiée", en_echec: "Échec de publication"};
+const A_VALIDER = ["proposee", "modifiee", "reportee", "en_echec"];
+const BOUTONS = {valider: "Valider", modifier: "Modifier", reporter: "Reporter", refuser: "Refuser"};
+const filtre = {statut: "", reseau: "", activite: ""};
+let ouvert = null; // {id, action} : le panneau ouvert sur une carte
+try { Object.assign(filtre, JSON.parse(localStorage.getItem("ds-filtre") || "{}")); } catch (e) {}
+
+const jourDe = iso => { const [a, m, j] = iso.split("-").map(Number); return new Date(a, m - 1, j); };
+const lundi = d => { const x = new Date(d); x.setDate(d.getDate() - (d.getDay() + 6) % 7); return x; };
+const lendemain = iso => { const d = jourDe(iso); d.setDate(d.getDate() + 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const info = t => document.getElementById("info").textContent = t;
+
+// --- Échanges avec le serveur (ou simulation locale dans l'aperçu) ---------------------
+async function appeler(chemin, corps) {
+  const r = await fetch(chemin, {method: "POST", body: JSON.stringify(corps || {}),
+    headers: {"Content-Type": "application/json", "X-Assistant": "1"}});
+  if (r.status === 401) { location.href = "/connexion"; throw new Error("Session expirée"); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.erreur || "Le serveur ne répond pas correctement.");
+  return j;
+}
+
+function demo(p, action, corps) {
+  // Aperçu sans serveur : mêmes règles, mais rien n'est enregistré.
+  p = {...p, notes: [...p.notes]};
+  if (action === "valider") {
+    const manque = Object.keys(D.verifications).filter(k => !corps.verifications.includes(k));
+    if (manque.length) throw new Error("À vérifier avant de valider : " + manque.map(k => D.verifications[k]).join(", ") + ".");
+    if (p.alertes.length) throw new Error("Corrigez d'abord le texte : " + p.alertes.join(" ; "));
+    p.statut = "validee";
+  } else if (action === "modifier") {
+    if (!corps.texte.trim()) throw new Error("Le texte ne peut pas être vide.");
+    Object.assign(p, {texte: corps.texte.trim(), titre: (corps.titre ?? p.titre).trim(), statut: "modifiee"});
+  } else if (action === "reporter") {
+    if (!corps.date || corps.date <= p.jour) throw new Error("La nouvelle date doit être après la date prévue.");
+    p.notes.push("Prévue initialement le " + p.jour.split("-").reverse().slice(0, 2).join("/"));
+    Object.assign(p, {jour: corps.date, statut: "reportee"});
+  } else {
+    p.statut = "refusee"; if (corps.motif) p.notes.push(corps.motif);
+  }
+  p.actions = D.actions[p.statut];
+  return p;
+}
+
+async function agir(id, action, corps) {
+  const p = D.publications.find(x => x.id === id);
+  if (D.mode === "lecture") throw new Error("Calendrier en lecture seule.");
+  const nouvelle = D.mode === "serveur"
+    ? (await appeler(`/api/publications/${encodeURIComponent(id)}/${action}`, corps)).publication
+    : demo(p, action, corps);
+  D.publications[D.publications.indexOf(p)] = nouvelle;
+  D.publications.sort((a, b) => a.jour.localeCompare(b.jour) || a.reseau.localeCompare(b.reseau));
+  ouvert = null;
+  tout();
+  info(`${RES[nouvelle.reseau]} du ${nouvelle.jour.split("-").reverse().join("/")} : ${STATUTS[nouvelle.statut].toLowerCase()}.`);
+}
+
+// --- Affichage ---------------------------------------------------------------------------
+function entete() {
+  const n = {}, s = {};
+  D.publications.forEach(p => { p.activites.forEach(c => n[c] = (n[c] || 0) + 1); s[p.statut] = (s[p.statut] || 0) + 1; });
+  const max = Math.max(1, ...Object.values(n));
+  document.getElementById("total").textContent = D.publications.filter(p => A_VALIDER.includes(p.statut)).length;
+  document.getElementById("resume").textContent = `${D.publications.length} publications · ` +
+    [["validee", "validée"], ["publiee", "publiée"], ["refusee", "refusée"], ["en_echec", "en échec"]]
+      .map(([k, l]) => `${s[k] || 0} ${l}${(s[k] || 0) > 1 ? "s" : ""}`).join(" · ");
+  document.getElementById("barres").innerHTML = D.activites.filter(a => n[a.code]).map(a =>
+    `<div class="barre"><span>${esc(a.nom.replace("Danse ", ""))}</span>
+     <i style="width:${100 * n[a.code] / max}%;background:${a.couleur}"></i><span>${n[a.code]}</span></div>`).join("");
+}
+
+function boutons(id, cle, options) {
+  const el = document.getElementById(id);
+  el.innerHTML = options.map(([v, label, couleur]) =>
+    `<button data-v="${esc(v)}" aria-pressed="${filtre[cle] === v}">${couleur ? `<span class="pt" style="background:${couleur}"></span>` : ""}${esc(label)}</button>`).join("");
+  el.onclick = e => {
+    const b = e.target.closest("button"); if (!b) return;
+    filtre[cle] = b.dataset.v;
+    try { localStorage.setItem("ds-filtre", JSON.stringify(filtre)); } catch (e) {}
+    boutons(id, cle, options); liste();
+  };
+}
+
+function panneau(p, action) {
+  const id = esc(p.id);
+  const champs = {
+    valider: `<p class="note">Avant de valider, j'ai vérifié :</p>` + Object.entries(D.verifications).map(([k, l]) =>
+      `<label><input type="checkbox" name="verif" value="${esc(k)}"> ${esc(l)}</label>`).join(""),
+    modifier: (p.reseau === "youtube" ? `<label for="ti-${id}">Titre</label><input type="text" id="ti-${id}" name="titre" maxlength="100" value="${esc(p.titre)}">` : "") +
+      `<label for="tx-${id}">Texte</label><textarea id="tx-${id}" name="texte">${esc(p.texte)}</textarea>
+       <p class="note">Après modification, la publication devra être validée à nouveau.</p>`,
+    reporter: `<label for="da-${id}">Nouvelle date</label><input type="date" id="da-${id}" name="date" min="${lendemain(p.jour)}" required>`,
+    refuser: `<label for="mo-${id}">Motif (facultatif)</label><input type="text" id="mo-${id}" name="motif" maxlength="300">`,
+  }[action];
+  const ok = {valider: "Confirmer la validation", modifier: "Enregistrer", reporter: "Reporter", refuser: "Refuser"}[action];
+  return `<form class="panneau" data-id="${id}" data-action="${action}">${champs}
+    <p class="erreur" role="alert"></p>
+    <div class="ligne"><button type="submit">${ok}</button><button type="button" data-annuler>Annuler</button></div></form>`;
+}
+
+function carte(p) {
+  const d = jourDe(p.jour);
+  const actions = (D.mode === "lecture" ? [] : p.actions || []).map(a => `<button class="${a}" data-id="${esc(p.id)}" data-act="${a}">${BOUTONS[a]}</button>`).join("");
+  return `<article class="${p.evenement ? "ev " : ""}${esc(p.statut)}">
+    <div class="haut"><span class="jour">${JOURS[d.getDay()]} ${d.getDate()}</span>
+      <span class="res ${esc(p.reseau)}">${esc(RES[p.reseau] || p.reseau)}</span></div>
+    <h3>${esc(p.sujet)}</h3>
+    <div class="act">${p.activites.map(c => `<span><span class="pt" style="background:${act[c]?.couleur || "#666"}"></span>${esc(act[c]?.nom || c)}</span>`).join("")}</div>
+    ${p.notes.map(n => `<p class="note">${esc(n)}</p>`).join("")}
+    ${p.alertes.map(a => `<div class="alerte">${esc(a)}</div>`).join("")}
+    ${p.titre ? `<div class="titre-yt">${esc(p.titre)}</div>` : ""}
+    ${p.texte ? `<p class="texte">${esc(p.texte)}</p>
+    <button class="copier" data-id="${esc(p.id)}">Copier le texte</button>` : ""}
+    <details><summary>Objectif, public et format</summary><dl><dt>Objectif</dt><dd>${esc(p.objectif)}</dd><dt>Public</dt><dd>${esc(p.public)}</dd><dt>Format</dt><dd>${esc(p.format)}</dd></dl></details>
+    ${ouvert && ouvert.id === p.id ? panneau(p, ouvert.action) : ""}
+    <div class="bas"><span class="statut ${esc(p.statut)}">${esc(STATUTS[p.statut] || p.statut)}</span>
+      ${ouvert && ouvert.id === p.id ? "" : `<div class="actions">${actions}</div>`}</div>
+  </article>`;
+}
+
+function liste() {
+  const visibles = D.publications.filter(p =>
+    (!filtre.statut || (filtre.statut === "a_valider" ? A_VALIDER.includes(p.statut) : p.statut === filtre.statut)) &&
+    (!filtre.reseau || p.reseau === filtre.reseau) && (!filtre.activite || p.activites.includes(filtre.activite)));
+  const semaines = new Map();
+  visibles.forEach(p => {
+    const l = lundi(jourDe(p.jour)), k = l.getTime();
+    if (!semaines.has(k)) semaines.set(k, {l, pubs: []});
+    semaines.get(k).pubs.push(p);
+  });
+  document.getElementById("liste").innerHTML = visibles.length ? [...semaines.values()].map(({l, pubs}) =>
+    `<h2>Semaine du ${l.getDate()}/${String(l.getMonth() + 1).padStart(2, "0")} · ${pubs.length} publication${pubs.length > 1 ? "s" : ""}</h2>
+     <div class="grille">${pubs.map(carte).join("")}</div>`).join("")
+    : `<p id="vide">Aucune publication pour ce filtre.</p>`;
+}
+
+function tout() { entete(); liste(); }
+
+const zone = document.getElementById("liste");
+zone.addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.classList.contains("copier")) {
+    const p = D.publications.find(x => x.id === b.dataset.id);
+    try { await navigator.clipboard.writeText(p.titre ? p.titre + "\n\n" + p.texte : p.texte); b.textContent = "Copié ✓"; }
+    catch (err) { b.textContent = "Copie impossible : sélectionnez le texte"; }
+    setTimeout(() => b.textContent = "Copier le texte", 2000);
+  } else if (b.dataset.act) {
+    ouvert = {id: b.dataset.id, action: b.dataset.act};
+    liste();
+    zone.querySelector("form.panneau input, form.panneau textarea, form.panneau button")?.focus();
+  } else if (b.hasAttribute("data-annuler")) {
+    ouvert = null; liste();
+  }
+});
+zone.addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = e.target, donnees = new FormData(f), action = f.dataset.action;
+  const corps = action === "valider" ? {verifications: donnees.getAll("verif")} : Object.fromEntries(donnees);
+  const envoi = f.querySelector("[type=submit]");
+  envoi.disabled = true; // un seul envoi à la fois pour cette action
+  try { await agir(f.dataset.id, action, corps); }
+  catch (err) { f.querySelector(".erreur").textContent = err.message; envoi.disabled = false; }
+});
+
+// --- Outils du serveur : publication simulée, déconnexion --------------------------------
+if (D.mode === "serveur") {
+  const outils = document.getElementById("outils");
+  outils.innerHTML = `<button id="publier">Publier les validées du jour (simulation)</button>` +
+    (D.connexion ? `<button id="sortir" class="discret">Se déconnecter</button>` : "");
+  document.getElementById("publier").onclick = async e => {
+    e.target.disabled = true;
+    try {
+      const r = await appeler("/api/publier");
+      D.publications = r.publications; tout();
+      info(`Simulation : ${r.publiees} publiée(s), ${r.echecs} en échec, ${r.en_attente} validée(s) pour plus tard. Rien n'a été envoyé sur les réseaux.`);
+    } catch (err) { info(err.message); }
+    e.target.disabled = false;
+  };
+  if (D.connexion) document.getElementById("sortir").onclick = async () => {
+    try { for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
+    await fetch("/deconnexion", {method: "POST", headers: {"X-Assistant": "1"}}).catch(() => {});
+    location.href = "/connexion";
+  };
+} else if (D.mode === "demo") {
+  document.getElementById("pied").insertAdjacentHTML("beforeend",
+    " <strong>Aperçu de démonstration : vos choix ne sont pas enregistrés et rien n'est publié.</strong>");
+}
+
+entete();
+boutons("f-statut", "statut", [["", "Tous les statuts"], ["a_valider", "À valider"], ["validee", "Validées"], ["publiee", "Publiées"], ["refusee", "Refusées"]]);
+boutons("f-reseau", "reseau", [["", "Tous les réseaux"], ...Object.entries(RES)]);
+boutons("f-activite", "activite", [["", "Toutes les activités"], ...D.activites.map(a => [a.code, a.nom, a.couleur])]);
+liste();
+addEventListener("claude:export", e => e.detail.setRows("#liste", D.publications.map(p => ({
+  Date: p.jour, Réseau: RES[p.reseau], Activité: p.activites.map(c => act[c]?.nom || c).join(" + "),
+  Sujet: p.sujet, Titre: p.titre, Texte: p.texte, Alertes: p.alertes.join(" ; "), Objectif: p.objectif,
+  Public: p.public, Format: p.format, Statut: STATUTS[p.statut], Notes: p.notes.join(" ; ")}))));
+}
+</script>
+</body>
+</html>

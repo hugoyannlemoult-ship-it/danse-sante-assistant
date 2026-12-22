@@ -10,12 +10,13 @@ from assistant.web import fabrique_gestionnaire, page_calendrier
 from test_planification import ACTIVITES, MARS_2027  # noqa: F401  (chemins partagés)
 from assistant.config import charger_activites, charger_priorites
 from assistant.planification import planifier
+from assistant.textes import rediger_tout
 
 
 def _calculer():
     activites = charger_activites(ACTIVITES)
     prio = charger_priorites(MARS_2027, activites)
-    return planifier(prio, activites), activites, prio.annee, prio.mois
+    return rediger_tout(planifier(prio, activites), activites), activites, prio.annee, prio.mois
 
 
 def test_page_autonome_et_echappee():

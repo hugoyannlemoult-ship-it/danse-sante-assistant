@@ -9,14 +9,18 @@ Exemples :
 from __future__ import annotations
 
 import argparse
+import getpass
 import sys
 from pathlib import Path
 
+from .acces import Acces, MotDePasseInvalide, definir_mot_de_passe
 from .atelier import Atelier
 from .config import ErreurConfiguration, charger_activites, charger_priorites
 from .export import en_csv, en_markdown, textes_markdown
 from .montage import FORMATS, RYTHMES, ErreurMontage, Reglages, ffmpeg_disponible, monter
 from .planification import planifier
+from .publication import DiffuseurSimulation, publier_le_jour
+from .validation import Registre
 from .textes import rediger_tout
 from .web import COULEURS, page_calendrier, servir
 
@@ -47,13 +51,54 @@ def commande_planifier(args: argparse.Namespace) -> int:
     return 0
 
 
+def _registre(args: argparse.Namespace) -> Registre:
+    """Les décisions de Christelle sont rangées à côté des priorités du mois."""
+    return Registre(args.priorites.parent / "decisions.json")
+
+
+def _diffuseur(args: argparse.Namespace) -> DiffuseurSimulation:
+    return DiffuseurSimulation(args.priorites.parent / "journal-publication.jsonl")
+
+
 def commande_serveur(args: argparse.Namespace) -> int:
     _calculer(args)  # vérifie les fichiers avant de démarrer
+    if args.sans_mot_de_passe:
+        acces, hote = None, "127.0.0.1"  # sans mot de passe : jamais ouvert au réseau
+    elif not args.acces.exists():
+        print("Aucun mot de passe défini. Lancez d'abord : python -m assistant mot-de-passe", file=sys.stderr)
+        return 2
+    else:
+        acces, hote = Acces(args.acces), args.hote
     if not ffmpeg_disponible():
         print("FFmpeg est absent : le montage vidéo ne marchera pas (sudo apt install ffmpeg).", file=sys.stderr)
-    atelier = Atelier(args.medias)
-    servir(lambda: _calculer(args), hote=args.hote, port=args.port, atelier=atelier)
+    servir(lambda: _calculer(args), hote=hote, port=args.port, atelier=Atelier(args.medias),
+           registre=_registre(args), acces=acces, diffuseur=_diffuseur(args))
     return 0
+
+
+def commande_mot_de_passe(args: argparse.Namespace) -> int:
+    mot = getpass.getpass("Nouveau mot de passe : ")
+    if mot != getpass.getpass("Encore une fois : "):
+        print("Les deux saisies sont différentes.", file=sys.stderr)
+        return 2
+    try:
+        definir_mot_de_passe(args.acces, mot)
+    except MotDePasseInvalide as e:
+        print(e, file=sys.stderr)
+        return 2
+    print(f"Mot de passe enregistré (empreinte seulement) dans {args.acces}. Redémarrez le serveur.")
+    return 0
+
+
+def commande_publier(args: argparse.Namespace) -> int:
+    """À lancer chaque jour (tâche planifiée) : publie les contenus validés du jour."""
+    publications = _registre(args).appliquer(_calculer(args)[0])
+    r = publier_le_jour(publications, _registre(args), _diffuseur(args))
+    print(f"Simulation : {len(r.publiees)} publiée(s), {len(r.echecs)} en échec, "
+          f"{r.en_attente} validée(s) pour plus tard. Rien n'a été envoyé sur les réseaux.")
+    for ident, raison in r.echecs:
+        print(f"  échec {ident} : {raison}", file=sys.stderr)
+    return 1 if r.echecs else 0
 
 
 def commande_monter(args: argparse.Namespace) -> int:
@@ -62,7 +107,7 @@ def commande_monter(args: argparse.Namespace) -> int:
         raise ErreurConfiguration(f"activité inconnue : {args.activite} (choix : {', '.join(activites)})")
     activite = activites[args.activite]
     reglages = Reglages(
-        titre=activite.angles[0] if args.titre is None else args.titre,
+        titre=activite.angles[0].sujet if args.titre is None else args.titre,
         activite=activite.nom, action=activite.action, couleur=COULEURS.get(activite.code, "#17a398"),
         format=args.format, rythme=args.rythme, duree=args.duree,
         son="musique" if args.musique else args.son, musique=args.musique,
@@ -92,7 +137,20 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--port", type=int, default=8000)
     s.add_argument("--medias", type=Path, default=RACINE / "medias",
                    help="Dossier des vidéos déposées et montées (défaut : medias/, jamais versionné)")
+    s.add_argument("--acces", type=Path, default=RACINE / "secrets" / "acces.json",
+                   help="Fichier du mot de passe (défaut : secrets/acces.json, jamais versionné)")
+    s.add_argument("--sans-mot-de-passe", action="store_true",
+                   help="Pour essayer sur cet ordinateur seulement : l'appli n'est pas ouverte au réseau")
     s.set_defaults(fonction=commande_serveur)
+
+    w = sous.add_parser("mot-de-passe", help="Définir ou changer le mot de passe de l'appli")
+    w.add_argument("--acces", type=Path, default=RACINE / "secrets" / "acces.json")
+    w.set_defaults(fonction=commande_mot_de_passe)
+
+    d = sous.add_parser("publier", help="Publier les contenus validés du jour (simulation, F3)")
+    d.add_argument("priorites", type=Path, help="Fichier des priorités du mois (TOML)")
+    d.add_argument("--activites", type=Path, default=RACINE / "config" / "activites.toml")
+    d.set_defaults(fonction=commande_publier)
 
     m = sous.add_parser("monter", help="Monter des vidéos en un film de 20 à 30 s (F2)")
     m.add_argument("videos", type=Path, nargs="+", help="Vidéos brutes, dans l'ordre souhaité")

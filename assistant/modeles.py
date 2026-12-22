@@ -104,6 +104,7 @@ class Publication:
     statut: Statut = Statut.PROPOSEE
     notes: list[str] = field(default_factory=list)
     developpement: str = ""  # paragraphe de l'angle choisi
+    jour_prevu: date | None = None  # date d'origine, si la publication a été reportée
     # Rempli par textes.py (F2) :
     titre: str = ""  # YouTube uniquement
     texte: str = ""
