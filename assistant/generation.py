@@ -181,7 +181,9 @@ class Generateur:
         try:
             r = subprocess.run(
                 ["node", "rendre.mjs", g["style"], "--textes", textes.name, "--sortie", str(dossier)],
-                cwd=self.styles, capture_output=True, text=True, timeout=DUREE_MAX,
+                cwd=self.styles, capture_output=True, timeout=DUREE_MAX,
+                # Node écrit en UTF-8 ; sous Windows, Python lirait sinon en cp1252.
+                encoding="utf-8", errors="replace",
                 # Le moteur appelle Python pour la musique : on lui donne celui de l'appli,
                 # qui a numpy (sous Windows, « python » peut ouvrir le Microsoft Store).
                 env={**os.environ, "PYTHON": sys.executable})
@@ -190,8 +192,10 @@ class Generateur:
                 raise ErreurGeneration((r.stderr or r.stdout or "rendu interrompu").strip()[-600:])
             produit.replace(dossier / "pub.mp4")
             g.update(etat="prete", duree_rendu=round(time.monotonic() - debut))
-        except (ErreurGeneration, OSError, subprocess.TimeoutExpired) as e:
-            g.update(etat="echec", erreur=str(e) or "rendu trop long")
+        except subprocess.TimeoutExpired:
+            g.update(etat="echec", erreur="Rendu trop long : arrêté au bout de 30 minutes.")
+        except Exception as e:  # noqa: BLE001 — une panne ne doit jamais bloquer la file d'attente
+            g.update(etat="echec", erreur=str(e) or e.__class__.__name__)
         finally:
             textes.unlink(missing_ok=True)
         with self._verrou:

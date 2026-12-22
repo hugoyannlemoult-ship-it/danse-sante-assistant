@@ -3,12 +3,26 @@ rem Installation de l'Assistant Danse Santé sur Windows 10 ou 11 (double-clic).
 rem Installe ce qui manque avec winget (fourni avec Windows), puis prépare l'appli.
 chcp 65001 >nul
 cd /d "%~dp0"
+if not exist "%~dp0assistant\__main__.py" (
+  echo Ce fichier doit être lancé depuis le dossier dézippé, pas depuis l'intérieur du ZIP.
+  echo Clic droit sur le ZIP, « Extraire tout... », puis relancez ce fichier dans le dossier extrait.
+  pause
+  exit /b 1
+)
 echo.
 echo  === Installation de l'Assistant Danse Santé ===
 echo.
 
+where winget >nul 2>nul || (
+  echo winget est introuvable. Installez « Programme d'installation d'application »
+  echo depuis le Microsoft Store, puis relancez ce fichier.
+  pause
+  exit /b 1
+)
+
 set RELANCER=0
-where py >nul 2>nul || (
+rem Python 3.11 ou plus est nécessaire (le lanceur « py » choisit la version la plus récente).
+py -3 -c "import sys; sys.exit(sys.version_info < (3, 11))" >nul 2>nul || (
   echo Installation de Python...
   winget install -e --id Python.Python.3.12 --accept-package-agreements --accept-source-agreements
   set RELANCER=1
