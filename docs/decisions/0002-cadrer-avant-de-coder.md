@@ -1,6 +1,6 @@
 # 0002 — Cadrer et essayer sur un mois réel avant de coder
 
-- **Statut** : Acceptée
+- **Statut** : Remplacée en partie par [0007](0007-coder-en-parallele-du-cadrage.md)
 - **Date** : 18/12/2026
 - **Décideurs** : Christelle (cahier des besoins), Hugo
 

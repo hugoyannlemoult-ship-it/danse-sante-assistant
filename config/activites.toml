@@ -1,0 +1,116 @@
+# Fiches de cible, reprises de docs/cadrage/01-cibles-par-activite.md (validées le 18/12/2026).
+# Règles rappelées : pas de prix, pas de cours d'essai gratuit, certificat jamais présenté
+# comme obligatoire, aucune promesse de guérison. Le module textes.py les contrôle.
+#
+# « appel »    : la phrase d'appel à l'action, reprise à la fin de chaque texte.
+# « hashtags » : du plus important au moins important (chaque réseau en garde un nombre différent).
+# « angles »   : sujets possibles, utilisés à tour de rôle par la planification, avec le
+#                paragraphe qui développe le sujet dans le texte de la publication.
+
+[[activite]]
+code = "loisir"
+nom = "Danse Loisir"
+public = "Adultes débutants ou intermédiaires (25-60 ans) près du lieu de cours ; élèves actuels"
+message_cle = "On peut commencer à tout âge, dans une ambiance bienveillante, et progresser toute l'année."
+action = "Contacter Christelle pour connaître les horaires et s'inscrire"
+indicateur = "Demandes de renseignements venues des réseaux par mois ; taux de réinscription"
+reseaux = ["instagram", "facebook"]
+appel = "Envie de nous rejoindre ? Écrivez à Christelle en message privé pour connaître les horaires et vous inscrire."
+hashtags = ["#DanseSanté", "#CoursDeDanse", "#DanseAdultes", "#DanseLoisir", "#Danse", "#PlaisirDeDanser"]
+
+[[activite.angles]]
+sujet = "Extrait de cours : l'ambiance du groupe"
+texte = "Un aperçu d'un cours de l'année : on apprend ensemble, on rit beaucoup et chacun avance à son niveau."
+
+[[activite.angles]]
+sujet = "Jamais dansé ? On commence ensemble"
+texte = "Pas besoin d'avoir déjà dansé : les pas sont expliqués simplement et le groupe accueille les débutants avec bienveillance."
+
+[[activite.angles]]
+sujet = "Portrait d'élève : pourquoi je danse"
+texte = "Chaque élève a sa raison de venir : se dépenser, se changer les idées, retrouver le groupe chaque semaine."
+
+[[activite.angles]]
+sujet = "Les progrès d'une chorégraphie en une saison"
+texte = "D'une séance à l'autre, la chorégraphie prend forme. C'est toute la joie des cours à l'année : voir ses progrès."
+
+[[activite]]
+code = "bien_etre"
+nom = "Danse Bien-être"
+public = "Adultes et seniors actifs (50-75 ans) qui reprennent une activité ou craignent de ne pas suivre"
+message_cle = "Reprendre une activité en douceur, à son rythme, sans esprit de performance."
+action = "Contacter Christelle (message ou appel) pour poser ses questions et s'inscrire"
+indicateur = "Messages ou appels reçus au sujet du Bien-être par mois"
+reseaux = ["facebook", "youtube", "instagram"]
+appel = "Une question ? Écrivez à Christelle en message privé : elle vous répond et vous explique comment vous inscrire."
+hashtags = ["#DanseSanté", "#DanseBienÊtre", "#Seniors", "#BougerEnDouceur", "#BienVieillir", "#ActivitéPhysique"]
+
+[[activite.angles]]
+sujet = "Nouveau en mars : la Danse Bien-être"
+texte = "Des séances de danse pensées pour bouger en douceur, à son rythme, sans esprit de compétition."
+
+[[activite.angles]]
+sujet = "À quoi ressemble une séance en douceur"
+texte = "Échauffement tranquille, quelques pas simples, de la musique qu'on aime et un temps pour souffler : chacun adapte les mouvements à sa forme du jour."
+
+[[activite.angles]]
+sujet = "« Je n'ai pas fait de sport depuis des années » : vos questions"
+texte = "C'est justement pour vous ! Aucun niveau n'est demandé et personne n'est là pour juger : on reprend pas à pas."
+
+[[activite.angles]]
+sujet = "Les bienfaits ressentis : bouger, respirer, se retrouver"
+texte = "Bouger en musique, respirer, partager un moment en groupe : ce que les participants disent apprécier le plus."
+
+[[activite]]
+code = "sante"
+nom = "Danse Santé"
+public = "Personnes vivant avec une maladie chronique, leur entourage, soignants et associations de patients"
+message_cle = "Voici comment se déroule une séance, qui peut venir et comment s'inscrire."
+action = "Consulter la page Danse Santé sur dansesante.fr, puis contacter Christelle pour un premier échange"
+indicateur = "Clics vers la page Danse Santé ; premiers contacts par mois"
+reseaux = ["facebook", "youtube"]
+appel = "Pour en savoir plus, consultez la page Danse Santé sur dansesante.fr, puis écrivez à Christelle pour un premier échange."
+hashtags = ["#DanseSanté", "#MaladieChronique", "#ActivitéPhysiqueAdaptée", "#Danse"]
+
+[[activite.angles]]
+sujet = "Nouveau en mars : la Danse Santé"
+texte = "Des séances de danse adaptées aux personnes qui vivent avec une maladie chronique, dans un cadre attentif et à leur rythme."
+
+[[activite.angles]]
+sujet = "Une séance en 2 minutes : comment ça se passe"
+texte = "Accueil, échauffement adapté, danse en groupe, retour au calme : voici le déroulement d'une séance, étape par étape."
+
+[[activite.angles]]
+sujet = "Qui peut venir et comment s'inscrire"
+texte = "Les séances s'adressent aux personnes vivant avec une maladie chronique. Un premier échange avec Christelle permet de voir ensemble si elles vous conviennent."
+
+[[activite.angles]]
+sujet = "Soignants, associations : orienter vers la Danse Santé"
+texte = "Vous accompagnez des patients ou une association ? Vous pouvez leur faire connaître ces séances et nous contacter pour toute question."
+
+[[activite]]
+code = "assise"
+nom = "Danse Assise"
+public = "Équipes d'animation, directions et cadres de santé des EHPAD et résidences autonomie"
+message_cle = "Un atelier de danse sur chaise, adapté à tous les résidents seniors, clé en main pour l'équipe d'animation."
+action = "Demander une intervention (message, e-mail ou appel)"
+indicateur = "Demandes d'intervention reçues par mois"
+reseaux = ["facebook", "youtube"]
+appel = "Vous travaillez en EHPAD ou en résidence autonomie ? Écrivez-nous en message privé pour demander une intervention ; le tarif est communiqué sur demande."
+hashtags = ["#DanseSanté", "#DanseAssise", "#EHPAD", "#AnimationSeniors", "#RésidenceAutonomie"]
+
+[[activite.angles]]
+sujet = "Nouveau en mars : l'atelier Danse Assise"
+texte = "Un atelier de danse sur chaise que nous animons directement dans votre établissement."
+
+[[activite.angles]]
+sujet = "Démonstration : un atelier sur chaise en vidéo"
+texte = "Bras, épaules, rythme des pieds, sourires : un extrait d'atelier pour voir comment chaque résident participe, assis, à sa mesure."
+
+[[activite.angles]]
+sujet = "Comment se passe une intervention en établissement"
+texte = "Nous venons avec la musique et le déroulé ; l'équipe d'animation n'a qu'à réunir les résidents. L'atelier s'adapte au groupe présent."
+
+[[activite.angles]]
+sujet = "Animateurs : un atelier clé en main pour vos résidents"
+texte = "Un atelier prêt à l'emploi pour enrichir votre programme d'animation, accessible à tous les résidents seniors."

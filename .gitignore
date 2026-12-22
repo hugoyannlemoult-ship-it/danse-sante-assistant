@@ -19,3 +19,14 @@ secrets/
 # Vidéos : dépendances et rendus
 videos/styles/node_modules/
 videos/styles/sortie/
+
+# Python
+__pycache__/
+.pytest_cache/
+*.egg-info/
+
+# Sorties générées par l'assistant
+sorties/
+
+# Vidéos déposées et montées : personnes filmées, jamais sur GitHub
+medias/

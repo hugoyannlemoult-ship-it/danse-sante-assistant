@@ -1,0 +1,119 @@
+"""Ligne de commande de l'assistant.
+
+Exemples :
+    python -m assistant planifier donnees/mars-2027/priorites.toml --sortie sorties/mars-2027
+    python -m assistant serveur donnees/mars-2027/priorites.toml       # interface web, port 8000
+    python -m assistant monter cours1.mp4 cours2.mp4 --activite bien_etre  # film de 20 à 30 s
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+from .atelier import Atelier
+from .config import ErreurConfiguration, charger_activites, charger_priorites
+from .export import en_csv, en_markdown, textes_markdown
+from .montage import FORMATS, RYTHMES, ErreurMontage, Reglages, ffmpeg_disponible, monter
+from .planification import planifier
+from .textes import rediger_tout
+from .web import COULEURS, page_calendrier, servir
+
+RACINE = Path(__file__).resolve().parent.parent
+
+
+def _calculer(args: argparse.Namespace):
+    activites = charger_activites(args.activites)
+    priorites = charger_priorites(args.priorites, activites)
+    publications = rediger_tout(planifier(priorites, activites), activites)
+    return publications, activites, priorites.annee, priorites.mois
+
+
+def commande_planifier(args: argparse.Namespace) -> int:
+    publications, activites, annee, mois = _calculer(args)
+    texte = en_markdown(publications, activites, annee, mois)
+
+    if args.sortie is None:
+        print(texte)
+        return 0
+    args.sortie.mkdir(parents=True, exist_ok=True)
+    (args.sortie / "calendrier.md").write_text(texte, encoding="utf-8")
+    (args.sortie / "textes.md").write_text(textes_markdown(publications, activites, annee, mois), encoding="utf-8")
+    (args.sortie / "calendrier.csv").write_text(en_csv(publications), encoding="utf-8")
+    (args.sortie / "calendrier.html").write_text(
+        page_calendrier(publications, activites, annee, mois), encoding="utf-8")
+    print(f"{len(publications)} publications proposées -> {args.sortie}/calendrier.md, .csv, .html et textes.md")
+    return 0
+
+
+def commande_serveur(args: argparse.Namespace) -> int:
+    _calculer(args)  # vérifie les fichiers avant de démarrer
+    if not ffmpeg_disponible():
+        print("FFmpeg est absent : le montage vidéo ne marchera pas (sudo apt install ffmpeg).", file=sys.stderr)
+    atelier = Atelier(args.medias)
+    servir(lambda: _calculer(args), hote=args.hote, port=args.port, atelier=atelier)
+    return 0
+
+
+def commande_monter(args: argparse.Namespace) -> int:
+    activites = charger_activites(args.activites)
+    if args.activite not in activites:
+        raise ErreurConfiguration(f"activité inconnue : {args.activite} (choix : {', '.join(activites)})")
+    activite = activites[args.activite]
+    reglages = Reglages(
+        titre=activite.angles[0] if args.titre is None else args.titre,
+        activite=activite.nom, action=activite.action, couleur=COULEURS.get(activite.code, "#17a398"),
+        format=args.format, rythme=args.rythme, duree=args.duree,
+        son="musique" if args.musique else args.son, musique=args.musique,
+    )
+    args.sortie.parent.mkdir(parents=True, exist_ok=True)
+    plans, duree = monter(args.videos, reglages, args.sortie,
+                          suivi=lambda avancement, etape: print(f"{avancement:4.0%}  {etape}"))
+    print(f"{len(plans)} passages, {duree:.0f} s -> {args.sortie}")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="assistant", description="Assistant de communication Danse Santé")
+    sous = parser.add_subparsers(dest="commande", required=True)
+
+    p = sous.add_parser("planifier", help="Proposer le calendrier et les textes du mois (F1, F2)")
+    p.add_argument("priorites", type=Path, help="Fichier des priorités du mois (TOML)")
+    p.add_argument("--activites", type=Path, default=RACINE / "config" / "activites.toml",
+                   help="Fiches de cible (défaut : config/activites.toml)")
+    p.add_argument("--sortie", type=Path, help="Dossier où écrire calendrier.md et calendrier.csv")
+    p.set_defaults(fonction=commande_planifier)
+
+    s = sous.add_parser("serveur", help="Ouvrir l'interface web (PC et téléphone)")
+    s.add_argument("priorites", type=Path, help="Fichier des priorités du mois (TOML)")
+    s.add_argument("--activites", type=Path, default=RACINE / "config" / "activites.toml")
+    s.add_argument("--hote", default="0.0.0.0", help="0.0.0.0 = accessible depuis le Wi-Fi (défaut)")
+    s.add_argument("--port", type=int, default=8000)
+    s.add_argument("--medias", type=Path, default=RACINE / "medias",
+                   help="Dossier des vidéos déposées et montées (défaut : medias/, jamais versionné)")
+    s.set_defaults(fonction=commande_serveur)
+
+    m = sous.add_parser("monter", help="Monter des vidéos en un film de 20 à 30 s (F2)")
+    m.add_argument("videos", type=Path, nargs="+", help="Vidéos brutes, dans l'ordre souhaité")
+    m.add_argument("--sortie", type=Path, default=Path("sorties/montage.mp4"))
+    m.add_argument("--activites", type=Path, default=RACINE / "config" / "activites.toml")
+    m.add_argument("--activite", default="loisir", help="Code de l'activité (défaut : loisir)")
+    m.add_argument("--titre", help="Texte du début (défaut : premier angle de l'activité)")
+    m.add_argument("--format", choices=FORMATS, default="vertical")
+    m.add_argument("--rythme", choices=RYTHMES, default="doux")
+    m.add_argument("--duree", type=float, default=25, help="De 20 à 30 secondes (défaut : 25)")
+    m.add_argument("--son", choices=("aucun", "original"), default="aucun")
+    m.add_argument("--musique", type=Path, help="Fichier de musique libre de droits")
+    m.set_defaults(fonction=commande_monter)
+
+    args = parser.parse_args(argv)
+    try:
+        return args.fonction(args)
+    except (ErreurConfiguration, ErreurMontage) as e:
+        print(f"Erreur : {e}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

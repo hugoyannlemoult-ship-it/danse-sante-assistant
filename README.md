@@ -34,8 +34,20 @@ ou génération), sans jamais retirer la décision humaine.
 
 ## État actuel
 
-Phase de **cadrage** : pas encore de code applicatif. Le cahier des besoins demande
-d'essayer sur un mois réel avant de coder. Voir [la prochaine étape](docs/prochaine-etape.md).
+Le cadrage se termine et le code a commencé ([décision 0007](docs/decisions/0007-coder-en-parallele-du-cadrage.md)).
+Livré : la **planification du mois** (F1), la **rédaction des textes par réseau** (F2), le
+**montage automatique** de vidéos en films de 20 à 30 s et une **application web installable**
+sur PC et téléphone. Voir [l'architecture](docs/architecture.md).
+
+```bash
+python -m assistant serveur donnees/mars-2027/priorites.toml   # puis ouvrir l'adresse affichée
+python -m assistant planifier donnees/mars-2027/priorites.toml --sortie sorties/mars-2027
+python -m assistant monter cours1.mp4 cours2.mp4 --activite bien_etre   # montage sans l'interface
+python -m pytest -q
+```
+
+Python 3.11 ou plus, aucune dépendance Python (pytest seulement pour les tests). Le montage
+vidéo demande FFmpeg : `sudo apt install ffmpeg`.
 
 ## Dossier de reprise
 
@@ -43,6 +55,7 @@ Tout ce qu'il faut pour comprendre le projet et le reprendre se trouve dans [`do
 
 | Document | Contenu |
 |---|---|
+| [Architecture](docs/architecture.md) | Modules, algorithme de planification, utilisation |
 | [Méthode de travail](docs/methode.md) | Agile : sprints de 2 semaines, rôles, rituels |
 | [Spécifications générales](docs/specifications-generales.md) | Besoin, acteurs, publics, périmètre, exigences |
 | [Décisions](docs/decisions/README.md) | Chaque choix important et sa justification |
