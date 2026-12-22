@@ -39,7 +39,7 @@ flowchart LR
 | `assistant/atelier.py` | Vidéos déposées, file d'attente des montages, validation (R1, R2, R3) | ✅ v0.3 |
 | `assistant/web_montage.py` | Page `/montage` et adresses `/api/montages` | ✅ v0.3 |
 | `assistant/statique/` | Icônes, page de montage, police Inter (licence libre OFL) | ✅ v0.3 |
-| `assistant/textes.py` | **F2** : texte de chaque publication adapté au réseau, contrôle des règles | Semaine 1 |
+| `assistant/textes.py` | **F2** : texte de chaque publication adapté au réseau, contrôle des règles | ✅ v0.3 |
 | `assistant/visuels.py` | **F2** : visuels à partir de modèles, médias manquants signalés | Semaines 2-3 |
 | `assistant/web.py` (suite) | **F3** : boutons valider, modifier, reporter, refuser | Semaines 2-3 |
 | `assistant/publication.py` | **F3** : publication automatique des contenus validés, échecs signalés | Semaine 4 |
@@ -92,10 +92,27 @@ voir et effacer les vidéos. À régler avant d'y déposer de vraies vidéos de 
 
 ```bash
 python -m assistant planifier donnees/mars-2027/priorites.toml                         # affiche le calendrier
-python -m assistant planifier donnees/mars-2027/priorites.toml --sortie sorties/mars-2027  # écrit .md et .csv
+python -m assistant planifier donnees/mars-2027/priorites.toml --sortie sorties/mars-2027  # calendrier, textes, CSV, HTML
 python -m assistant serveur donnees/mars-2027/priorites.toml                           # interface web
 python -m pytest -q                                                                     # tests
 ```
+
+## Rédaction des textes (F2)
+
+Chaque texte est **assemblé à partir des fiches de cible** validées : sujet, paragraphe de
+l'angle, message clé, appel à l'action, hashtags. Pas de modèle de langue pour l'instant :
+c'est gratuit, explicable et chaque phrase vient d'une fiche validée.
+
+| Réseau | Particularités |
+|---|---|
+| Facebook | Sujet en accroche, 3 hashtags, lien vers dansesante.fr cliquable |
+| Instagram | Jusqu'à 8 hashtags ; les liens n'étant pas cliquables, « (lien en bio) » est ajouté |
+| YouTube | Titre séparé (≤ 100 caractères), `#Shorts` en premier hashtag |
+
+Puis chaque texte est **contrôlé** ; les écarts s'affichent en rouge dans l'appli :
+prix, « gratuit », certificat présenté comme obligatoire, promesse de soin ou de guérison,
+texte trop long pour le réseau. L'appli rappelle aussi les vérifications de Christelle (R3) :
+informations, autorisations d'image, droits musicaux.
 
 ## Accès depuis un PC ou un téléphone
 

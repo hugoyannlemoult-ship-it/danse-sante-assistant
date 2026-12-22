@@ -20,7 +20,7 @@ import calendar
 from collections import Counter
 from datetime import date
 
-from .modeles import Activite, Priorites, Publication, Reseau, Rythme
+from .modeles import Activite, Angle, Priorites, Publication, Reseau, Rythme
 
 ORDRE_RESEAUX = {r: i for i, r in enumerate(Reseau)}
 
@@ -77,7 +77,7 @@ class _Tourniquet:
 
         return self.activites[min(candidates, key=retard)]
 
-    def angle(self, activite: Activite) -> str:
+    def angle(self, activite: Activite) -> Angle:
         i = self.angle_suivant[activite.code]
         self.angle_suivant[activite.code] += 1
         return activite.angles[i % len(activite.angles)]
@@ -123,12 +123,14 @@ def planifier(priorites: Priorites, activites: dict[str, Activite]) -> list[Publ
         activite = tourniquet.choisir(rythme.reseau)
         if activite is None:
             continue  # aucune activité prioritaire ce mois-ci ne vise ce réseau
+        angle = tourniquet.angle(activite)
         publications.append(
             Publication(
                 jour=jour,
                 reseau=rythme.reseau,
                 activite=activite.code,
-                sujet=tourniquet.angle(activite),
+                sujet=angle.sujet,
+                developpement=angle.texte,
                 public=activite.public,
                 objectif=activite.action,
                 format=rythme.format,

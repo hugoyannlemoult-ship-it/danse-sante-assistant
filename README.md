@@ -35,8 +35,9 @@ ou génération), sans jamais retirer la décision humaine.
 ## État actuel
 
 Le cadrage se termine et le code a commencé ([décision 0007](docs/decisions/0007-coder-en-parallele-du-cadrage.md)).
-Livré : la **planification du mois** (F1), une **interface web** utilisable sur PC et
-téléphone, et le **montage automatique** de vidéos en films de 20 à 30 s. Voir [l'architecture](docs/architecture.md).
+Livré : la **planification du mois** (F1), la **rédaction des textes par réseau** (F2), le
+**montage automatique** de vidéos en films de 20 à 30 s et une **application web installable**
+sur PC et téléphone. Voir [l'architecture](docs/architecture.md).
 
 ```bash
 python -m assistant serveur donnees/mars-2027/priorites.toml   # puis ouvrir l'adresse affichée
