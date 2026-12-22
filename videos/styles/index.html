@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="fr"><meta charset="utf-8"><title>Styles vidéo Danse Santé</title>
+<style>body{margin:0;background:#222}canvas{height:100vh;display:block;margin:auto}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<script type="module">
+import { DUREE } from './commun.js';
+const q = new URLSearchParams(location.search), style = q.get('style') || 'silhouettes';
+const textes = await (await fetch(q.get('textes') || 'textes.json')).json();
+const { creer } = await import(`./films/${style}.js`);
+const dessine = await creer(textes);
+document.body.append(dessine(0));
+window.image = (t, qualite = 0.95) => dessine(t).toDataURL('image/jpeg', qualite);
+window.DUREE = DUREE;
+window.PRET = true;
+if (!q.has('fige')) { const t0 = performance.now(); (function boucle() { dessine((performance.now() - t0) / 1000 % DUREE); requestAnimationFrame(boucle); })(); }
+</script></html>
