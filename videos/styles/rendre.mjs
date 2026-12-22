@@ -16,6 +16,16 @@ const styles = positionals.length ? positionals : TOUS;
 for (const s of styles) if (!TOUS.includes(s)) { console.error(`style inconnu : ${s} (choix : ${TOUS.join(', ')})`); process.exit(2); }
 fs.mkdirSync(o.sortie, { recursive: true });
 
+// Python s'appelle « python » sous Windows ; la variable PYTHON permet d'en choisir un autre.
+const PYTHON = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
+function verifier(programme, args, aide) {
+  try { execFileSync(programme, args, { stdio: 'ignore' }); } catch { console.error(`« ${programme} » ne fonctionne pas : ${aide}`); process.exit(2); }
+}
+if (!o.images) { // mieux vaut le savoir avant plusieurs minutes de rendu
+  verifier('ffmpeg', ['-version'], 'installez ffmpeg et ajoutez-le au PATH.');
+  verifier(PYTHON, ['-c', 'import numpy'], 'installez Python 3 puis numpy (pip install numpy), ou indiquez son chemin dans la variable PYTHON.');
+}
+
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.ttf': 'font/ttf' };
 const serveur = http.createServer((req, res) => {
   const f = path.join(ICI, decodeURIComponent(new URL(req.url, 'http://x').pathname));
@@ -62,7 +72,7 @@ for (const style of styles) {
       if (!ff.stdin.write(b)) await new Promise(r => ff.stdin.once('drain', r));
     }
     ff.stdin.end(); await Promise.all([...travail, fini]); await Promise.all(pages.map(p => p.close()));
-    execFileSync('python3', [path.join(ICI, 'musique.py'), style, son], { stdio: 'inherit' });
+    execFileSync(PYTHON, [path.join(ICI, 'musique.py'), style, son], { stdio: 'inherit' });
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', muet, '-i', son, '-map', '0:v', '-map', '1:a', '-c:v', 'copy',
       '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', film], { stdio: 'inherit' });
     fs.rmSync(muet); fs.rmSync(son);

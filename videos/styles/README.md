@@ -13,7 +13,9 @@ plugin [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar), pour que Chris
 ## Changer les textes et refaire les vidéos
 
 Les textes sont dans `textes.json`. Le rendu ne consomme **aucun crédit Claude**.
-Il faut Node 20+, ffmpeg et Python 3 avec numpy.
+Il faut Node 20+, ffmpeg (dans le PATH) et Python 3 avec numpy (`pip install numpy`).
+Sous Windows, le programme lancé est `python` ; ailleurs, `python3`. La variable
+d'environnement `PYTHON` permet d'en choisir un autre.
 
 ```sh
 npm install && npx playwright install chromium
