@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monter une vidéo — Assistant Danse Santé</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icone.svg">
+<link rel="apple-touch-icon" href="/icone-192.png">
+<meta name="theme-color" content="#14213d">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1522);--ink:light-dark(#14171f,#e9edf5);--doux:light-dark(#5b6272,#9aa3b5);--ligne:light-dark(#d5dae3,#33405e);--carte:light-dark(#f6f7f9,#161e2f);--alerte:light-dark(#b3261e,#ff9d94);--nuit:#14213d;--vif:#fca311}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+header{background:var(--nuit);color:#fff;padding:14px 16px 20px}
+.large{max-width:1080px;margin:0 auto}
+header a{color:#c9d2e3;display:inline-flex;align-items:center;min-height:44px}
+h1{margin:0;font-size:clamp(28px,6vw,42px);line-height:1.1;font-weight:800}
+header p{margin:6px 0 0;color:#c9d2e3}
+main{padding:20px 16px 48px;display:grid;gap:32px}
+h2{font-size:22px;line-height:1.25;margin:0 0 12px}
+#atelier{display:grid;gap:32px}
+@media(min-width:860px){#atelier{grid-template-columns:1fr 1fr;gap:48px;align-items:start}}
+button,.bouton{font:inherit;font-weight:600;min-height:48px;padding:0 18px;border-radius:24px;border:1px solid var(--ligne);background:var(--carte);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+button:disabled{opacity:.5;cursor:default}
+.principal{background:var(--vif);border-color:var(--vif);color:var(--nuit);font-weight:700;width:100%;min-height:56px;font-size:18px}
+:is(button,a,input,textarea,.depot:focus-within):focus-visible,.depot:focus-within{outline:3px solid var(--vif);outline-offset:2px}
+.depot{display:grid;place-items:center;text-align:center;gap:4px;min-height:150px;padding:20px;border:2px dashed var(--doux);border-radius:14px;cursor:pointer;background:var(--carte)}
+.depot.survol{border-color:var(--vif);border-style:solid}
+.depot b{font-size:19px}.depot span,.aide{color:var(--doux);font-size:15px}
+.aide{margin:8px 0 0}
+.cache{position:absolute;opacity:0;width:1px;height:1px}
+#videos{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px}
+#videos li{display:grid;grid-template-columns:72px 1fr auto;gap:12px;align-items:center;border-bottom:1px solid var(--ligne);padding-bottom:10px}
+#videos img,.vide{width:72px;height:72px;object-fit:cover;border-radius:8px;background:var(--ligne)}
+.nom{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.info{font-size:15px;color:var(--doux)}
+.outils{display:flex;gap:4px}
+.outils button{min-width:44px;min-height:44px;padding:0;border-radius:10px;font-size:18px}
+progress{width:100%;height:10px;accent-color:var(--vif)}
+fieldset{border:0;margin:0 0 22px;padding:0}
+legend,.etiquette{font-weight:700;padding:0;margin:0 0 8px;display:block}
+.choix{display:flex;flex-wrap:wrap;gap:8px}
+.choix label{position:relative;cursor:pointer}
+.choix input{position:absolute;opacity:0;inset:0;pointer-events:none}
+.choix span{display:flex;align-items:center;min-height:46px;padding:4px 16px;border:1px solid var(--ligne);border-radius:23px;background:var(--carte);line-height:1.25}
+.choix :checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.choix :focus-visible+span{outline:3px solid var(--vif);outline-offset:2px}
+.champ{margin:0 0 22px}
+textarea{font:inherit;width:100%;padding:12px;border:1px solid var(--doux);border-radius:10px;background:var(--bg);color:var(--ink);resize:vertical}
+.idees{display:grid;gap:6px;margin-top:8px}
+.idees button{justify-content:flex-start;text-align:left;font-weight:400;font-size:15px;min-height:44px;padding:8px 14px;border-radius:10px}
+.erreur{color:var(--alerte);font-weight:600;margin:10px 0 0;white-space:pre-line}
+#resultat{display:grid;gap:24px}
+@media(min-width:860px){#resultat{grid-template-columns:minmax(0,360px) 1fr;gap:48px;align-items:start}}
+#film{width:100%;max-height:78vh;background:#000;border-radius:14px;display:block}
+.verif{display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:start;padding:12px 0;cursor:pointer}
+.verif input{width:26px;height:26px;margin:0;accent-color:var(--vif)}
+.pile{display:grid;gap:12px;margin-top:14px}
+#liste{list-style:none;margin:0;padding:0}
+#liste li{display:flex;align-items:center;gap:12px;border-top:1px solid var(--ligne);padding:10px 0}
+#liste a{flex:1;color:inherit;font-weight:600;min-height:44px;display:flex;flex-direction:column;justify-content:center}
+#liste button{min-height:44px;font-size:15px}
+</style>
+</head>
+<body>
+<header><div class="large">
+<a href="/">Retour au calendrier</a>
+<h1>Monter une vidéo</h1>
+<p>Déposez vos vidéos, l'assistant garde les meilleurs passages et en fait un film de 20 à 30 secondes.</p>
+</div></header>
+<main class="large">
+<p class="erreur" id="sans-ffmpeg" hidden>Le montage n'est pas encore installé sur cet appareil : il manque FFmpeg (sudo apt install ffmpeg).</p>
+
+<section id="cours" hidden aria-live="polite">
+  <h2>Montage en cours</h2>
+  <progress id="avancement" max="1" value="0"></progress>
+  <p id="etape"></p>
+  <p class="aide">Vous pouvez fermer cette page et revenir plus tard : le montage continue.</p>
+</section>
+
+<section id="resultat" hidden>
+  <video id="film" controls playsinline preload="metadata"></video>
+  <div>
+    <h2 id="titre-resultat"></h2>
+    <div id="a-verifier">
+      <p>Avant de valider, vérifiez ces deux points :</p>
+      <label class="verif"><input type="checkbox" value="image"><span>Toutes les personnes reconnaissables ont donné leur accord pour cette diffusion.</span></label>
+      <label class="verif"><input type="checkbox" value="musique"><span>La musique qu'on entend est libre de droits, ou il n'y en a pas.</span></label>
+    </div>
+    <div class="pile">
+      <button class="principal" id="valider">Valider ce film</button>
+      <a class="bouton principal" id="telecharger" hidden>Télécharger le film</a>
+      <button id="autre">Essayer avec d'autres passages</button>
+      <button id="modifier">Changer les vidéos ou les réglages</button>
+    </div>
+    <p class="erreur" id="erreur-resultat" role="alert"></p>
+  </div>
+</section>
+
+<div id="atelier">
+  <section>
+    <h2>Vos vidéos</h2>
+    <label class="depot" id="depot"><b>Ajouter des vidéos</b><span>Depuis la galerie du téléphone, ou en les glissant ici</span>
+      <input class="cache" type="file" id="fichiers" accept="video/*" multiple></label>
+    <p class="aide">Filmez de préférence avec le téléphone debout : l'image remplira tout l'écran.</p>
+    <ul id="videos"></ul>
+    <p class="erreur" id="erreur-videos" role="alert"></p>
+  </section>
+  <form id="reglages">
+    <h2>Votre film</h2>
+    <fieldset><legend>Activité</legend><div class="choix" id="activites"></div></fieldset>
+    <div class="champ"><label class="etiquette" for="titre">Texte au début</label>
+      <textarea id="titre" rows="2" maxlength="90"></textarea>
+      <div class="idees" id="idees" role="group" aria-label="Idées de texte"></div></div>
+    <div class="champ"><label class="etiquette" for="action">Texte à la fin</label>
+      <textarea id="action" rows="3" maxlength="140"></textarea></div>
+    <fieldset><legend>Style</legend><div class="choix">
+      <label><input type="radio" name="rythme" value="doux" checked><span>Doux, avec des fondus</span></label>
+      <label><input type="radio" name="rythme" value="dynamique"><span>Dynamique, plans courts</span></label></div></fieldset>
+    <fieldset><legend>Durée</legend><div class="choix">
+      <label><input type="radio" name="duree" value="20"><span>20 s</span></label>
+      <label><input type="radio" name="duree" value="25" checked><span>25 s</span></label>
+      <label><input type="radio" name="duree" value="30"><span>30 s</span></label></div></fieldset>
+    <fieldset><legend>Où le publier</legend><div class="choix">
+      <label><input type="radio" name="format" value="vertical" checked><span>Reels et Shorts (plein écran)</span></label>
+      <label><input type="radio" name="format" value="feed"><span>Fil Facebook ou Instagram</span></label></div></fieldset>
+    <fieldset><legend>Son</legend><div class="choix">
+      <label><input type="radio" name="son" value="aucun" checked><span>Sans son</span></label>
+      <label><input type="radio" name="son" value="original"><span>Le son des vidéos</span></label>
+      <label><input type="radio" name="son" value="musique"><span>Ma musique</span></label></div>
+      <p class="aide" id="aide-original" hidden>Attention : la musique d'un cours est souvent protégée, et le réseau peut couper le son.</p>
+      <div id="bloc-musique" hidden><p class="aide" id="nom-musique">Aucune musique choisie.</p>
+        <label class="bouton" style="position:relative;margin-top:8px">Choisir un fichier de musique<input class="cache" type="file" id="musique" accept="audio/*"></label></div>
+    </fieldset>
+    <button class="principal" id="lancer">Monter le film</button>
+    <p class="erreur" id="erreur-lancer" role="alert"></p>
+  </form>
+</div>
+
+<section id="anciens" hidden><h2>Mes montages</h2><ul id="liste"></ul></section>
+</main>
+<script id="donnees" type="application/json">{{DONNEES}}</script>
+<script>
+{
+const D = JSON.parse(document.getElementById("donnees").textContent);
+const $ = id => document.getElementById(id);
+const ETATS = {brouillon: "Brouillon", en_attente: "En attente", en_cours: "Montage en cours",
+  a_valider: "À valider", valide: "Validé", erreur: "À corriger"};
+let montage = null;      // dernier état reçu du serveur
+let videos = [];         // vidéos déposées, dans l'ordre choisi
+let edition = false;     // on revient aux réglages alors qu'un film existe déjà
+let envois = 0, minuterie;
+
+const element = (balise, proprietes = {}, ...enfants) => {
+  const e = Object.assign(document.createElement(balise), proprietes);
+  e.append(...enfants);
+  return e;
+};
+const secondes = s => s >= 60 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${Math.round(s)} s`;
+const choix = nom => document.querySelector(`input[name=${nom}]:checked`)?.value;
+const activite = () => D.activites.find(a => a.code === choix("activite")) || D.activites[0];
+
+async function api(methode, chemin, corps) {
+  let r;
+  try {
+    r = await fetch("/api/montages" + chemin, {method: methode, headers: {"X-Assistant": "1"},
+      body: corps && JSON.stringify(corps)});
+  } catch (e) { throw new Error("L'assistant ne répond pas. Vérifiez le Wi-Fi, puis réessayez."); }
+  const contenu = await r.json();
+  if (!r.ok) throw new Error(contenu.erreur);
+  return contenu;
+}
+
+// XMLHttpRequest plutôt que fetch : lui seul donne l'avancement d'un envoi.
+function envoyer(chemin, fichier, suivi) {
+  return new Promise((ok, echec) => {
+    const x = new XMLHttpRequest();
+    x.open("POST", `/api/montages/${montage.id}/${chemin}?nom=${encodeURIComponent(fichier.name)}`);
+    x.setRequestHeader("X-Assistant", "1");
+    x.upload.onprogress = e => suivi(e.loaded / e.total);
+    x.onload = () => {
+      let r = {};
+      try { r = JSON.parse(x.responseText); } catch (e) {}
+      x.status === 200 ? ok(r) : echec(new Error(r.erreur || "L'envoi a échoué."));
+    };
+    x.onerror = () => echec(new Error("L'envoi a été interrompu : recommencez."));
+    x.send(fichier);
+  });
+}
+
+let creation;
+async function assurerMontage() {
+  if (montage) return;
+  creation ??= api("POST", "").finally(() => creation = null);
+  montage = await creation;
+  history.replaceState(null, "", "#" + montage.id);
+}
+
+/* --- Vidéos --- */
+
+let file = Promise.resolve();
+function deposer(fichiers) {
+  $("erreur-videos").textContent = "";
+  for (const fichier of fichiers) {
+    const barre = element("progress", {max: 1, value: 0});
+    const etat = element("div", {className: "info", textContent: "En attente d'envoi"});
+    const ligne = element("li", {}, element("div", {className: "vide"}),
+      element("div", {}, element("div", {className: "nom", textContent: fichier.name}), etat, barre));
+    $("videos").append(ligne);
+    envois++; boutonLancer();
+    file = file.then(async () => {
+      try {
+        await assurerMontage();
+        const video = await envoyer("videos", fichier, v => {
+          barre.value = v; etat.textContent = v < 1 ? `Envoi : ${Math.round(100 * v)} %` : "Vérification de la vidéo";
+        });
+        videos.push(video);
+        ligne.replaceWith(ligneVideo(video));
+      } catch (e) {
+        ligne.remove();
+        $("erreur-videos").textContent += `${fichier.name} : ${e.message}\n`;
+      }
+      envois--; boutonLancer();
+    });
+  }
+}
+
+function ligneVideo(v) {
+  const bouton = (texte, label, onclick) => {
+    const b = element("button", {type: "button", textContent: texte, onclick});
+    b.setAttribute("aria-label", `${label} ${v.nom}`);
+    return b;
+  };
+  const ligne = element("li", {},
+    element("img", {src: `/api/montages/${montage.id}/fichiers/${v.fichier}.jpg`, alt: ""}),
+    element("div", {}, element("div", {className: "nom", textContent: v.nom}),
+      element("div", {className: "info", textContent: secondes(v.duree) + (v.couchee ? ", filmée couchée" : "")})),
+    element("div", {className: "outils"},
+      bouton("↑", "Monter dans la liste", () => {
+        const i = videos.indexOf(v);
+        if (i > 0) { [videos[i - 1], videos[i]] = [v, videos[i - 1]]; ligne.previousElementSibling.before(ligne); }
+      }),
+      bouton("✕", "Retirer", async () => {
+        try {
+          await api("DELETE", `/${montage.id}/videos/${v.fichier}`);
+          videos = videos.filter(x => x !== v); ligne.remove(); boutonLancer();
+        } catch (e) { $("erreur-videos").textContent = e.message; }
+      })));
+  return ligne;
+}
+
+$("fichiers").onchange = e => { deposer([...e.target.files]); e.target.value = ""; };
+for (const type of ["dragenter", "dragover"]) $("depot").addEventListener(type, e => { e.preventDefault(); $("depot").classList.add("survol"); });
+for (const type of ["dragleave", "drop"]) $("depot").addEventListener(type, e => { e.preventDefault(); $("depot").classList.remove("survol"); });
+$("depot").addEventListener("drop", e => deposer([...e.dataTransfer.files]));
+
+/* --- Réglages --- */
+
+D.activites.forEach((a, i) => $("activites").append(element("label", {},
+  element("input", {type: "radio", name: "activite", value: a.code, checked: i === 0}), element("span", {textContent: a.nom}))));
+
+function textesActivite() {
+  const a = activite();
+  $("titre").value = a.angles[0]; $("action").value = a.action;
+  idees();
+}
+function idees() {
+  $("idees").replaceChildren(...activite().angles.map(t =>
+    element("button", {type: "button", textContent: t, onclick: () => $("titre").value = t})));
+}
+function blocSon() {
+  $("bloc-musique").hidden = choix("son") !== "musique";
+  $("aide-original").hidden = choix("son") !== "original";
+}
+$("activites").onchange = textesActivite;
+document.querySelectorAll("input[name=son]").forEach(i => i.onchange = blocSon);
+
+$("musique").onchange = async e => {
+  const fichier = e.target.files[0]; e.target.value = "";
+  if (!fichier) return;
+  envois++; boutonLancer();
+  try {
+    await assurerMontage();
+    const m = await envoyer("musique", fichier, v => $("nom-musique").textContent = `Envoi : ${Math.round(100 * v)} %`);
+    $("nom-musique").textContent = m.nom;
+  } catch (e) { $("nom-musique").textContent = e.message; }
+  envois--; boutonLancer();
+};
+
+function boutonLancer() {
+  $("lancer").disabled = envois > 0 || !videos.length || !D.ffmpeg;
+  $("lancer").textContent = envois ? "Envoi en cours…" : videos.length ? "Monter le film" : "Ajoutez d'abord une vidéo";
+}
+
+async function lancer(autre, zoneErreur) {
+  zoneErreur.textContent = "";
+  const a = activite();
+  const reglages = autre ? montage.reglages : {
+    titre: $("titre").value, action: $("action").value, activite: a.nom, couleur: a.couleur,
+    rythme: choix("rythme"), format: choix("format"), duree: Number(choix("duree")), son: choix("son")};
+  try {
+    const recu = await api("POST", `/${montage.id}/lancer`, {reglages, ordre: videos.map(v => v.fichier), autre});
+    edition = false; montrer(recu); scrollTo({top: 0});
+  } catch (e) { zoneErreur.textContent = e.message; }
+}
+$("reglages").onsubmit = e => { e.preventDefault(); lancer(false, $("erreur-lancer")); };
+$("autre").onclick = () => lancer(true, $("erreur-resultat"));
+$("modifier").onclick = () => { edition = true; montrer(montage); };
+
+/* --- Résultat --- */
+
+const cases = [...document.querySelectorAll(".verif input")];
+cases.forEach(c => c.onchange = () => $("valider").disabled = !cases.every(c => c.checked));
+$("valider").onclick = async () => {
+  try { montrer(await api("POST", `/${montage.id}/valider`, {verifications: cases.map(c => c.value)})); }
+  catch (e) { $("erreur-resultat").textContent = e.message; }
+};
+
+function montrer(recu) {
+  const etatAvant = montage?.etat;
+  montage = recu;
+  const enCours = ["en_attente", "en_cours"].includes(recu.etat);
+  const fini = ["a_valider", "valide"].includes(recu.etat);
+  $("cours").hidden = !enCours;
+  $("resultat").hidden = !fini || edition;
+  $("atelier").hidden = enCours || (fini && !edition);
+  if (!fini) $("film").pause();
+
+  if (enCours) {
+    $("avancement").value = recu.avancement;
+    $("etape").textContent = recu.etape;
+    clearTimeout(minuterie);
+    minuterie = setTimeout(suivre, 1500, recu.id);
+  }
+  if (fini) {
+    const adresse = `/api/montages/${recu.id}/fichiers/film.mp4`;
+    const source = `${adresse}?v=${recu.version}`;
+    if ($("film").getAttribute("src") !== source) $("film").src = source;
+    const valide = recu.etat === "valide";
+    $("titre-resultat").textContent = valide ? "Film validé, prêt à publier" : `Votre film de ${Math.round(recu.duree)} secondes est prêt`;
+    $("a-verifier").hidden = $("valider").hidden = valide;
+    $("telecharger").hidden = !valide;
+    $("telecharger").href = adresse + "?telecharger=1";
+    if (!valide) { cases.forEach(c => c.checked = false); $("valider").disabled = true; }
+  }
+  $("erreur-lancer").textContent = recu.etat === "erreur" ? recu.erreur : "";
+  if (recu.etat !== etatAvant) liste();
+}
+
+async function suivre(id) {
+  if (montage?.id !== id) return;
+  try { montrer(await api("GET", "/" + id)); }
+  catch (e) { $("etape").textContent = e.message; minuterie = setTimeout(suivre, 5000, id); }
+}
+
+/* --- Montages précédents --- */
+
+async function liste() {
+  const tous = (await api("GET", "").catch(() => [])).filter(m => m.videos.length);
+  $("anciens").hidden = !tous.length;
+  $("liste").replaceChildren(...tous.map(m => {
+    const effacer = element("button", {type: "button", textContent: "Effacer", onclick: async () => {
+      if (effacer.textContent === "Effacer") { effacer.textContent = "Effacer pour de bon ?"; return; }
+      try {
+        await api("DELETE", "/" + m.id);
+        if (montage?.id === m.id) location.href = "/montage"; else liste();
+      } catch (e) { effacer.textContent = "Montage en cours"; }
+    }});
+    const lien = element("a", {href: "#" + m.id}, element("span", {textContent: m.reglages.titre || m.reglages.activite || "Sans titre"}),
+      element("span", {className: "info", textContent: `${ETATS[m.etat]}, ${new Date(m.cree_le).toLocaleDateString("fr-FR", {day: "numeric", month: "long"})}`}));
+    return element("li", {}, lien, effacer);
+  }));
+}
+
+function remplir(m) {
+  videos = [...m.videos];
+  $("videos").replaceChildren(...videos.map(ligneVideo));
+  const r = m.reglages;
+  const a = D.activites.find(a => a.nom === r.activite);
+  if (a) {
+    for (const [nom, valeur] of Object.entries({activite: a.code, rythme: r.rythme, duree: Math.round(r.duree), format: r.format, son: r.son})) {
+      const champ = document.querySelector(`input[name=${nom}][value="${valeur}"]`);
+      if (champ) champ.checked = true;
+    }
+    idees(); $("titre").value = r.titre; $("action").value = r.action;
+  }
+  if (m.musique) $("nom-musique").textContent = m.musique.nom;
+  blocSon();
+}
+
+async function ouvrir() {
+  const id = location.hash.slice(1);
+  if (!id || montage?.id === id) return;
+  try {
+    const m = await api("GET", "/" + id);
+    montage = m; edition = false;
+    remplir(m); boutonLancer(); montrer(m); scrollTo({top: 0});
+  } catch (e) { history.replaceState(null, "", "/montage"); $("erreur-videos").textContent = e.message; }
+}
+addEventListener("hashchange", ouvrir);
+
+$("sans-ffmpeg").hidden = D.ffmpeg;
+textesActivite(); boutonLancer(); liste(); ouvrir();
+}
+</script>
+</body>
+</html>

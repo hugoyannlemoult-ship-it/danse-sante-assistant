@@ -23,3 +23,6 @@ __pycache__/
 
 # Sorties générées par l'assistant
 sorties/
+
+# Vidéos déposées et montées : personnes filmées, jamais sur GitHub
+medias/
