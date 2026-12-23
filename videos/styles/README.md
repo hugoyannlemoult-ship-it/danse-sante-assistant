@@ -85,5 +85,7 @@ et `--variante` doivent se trouver dans ce dossier.
   (révision `439b98a`), licence MIT (`moteurs/LICENCE-MIT.txt`), adapté. Son fichier `LICENSE` précise que
   les films réalisés avec la bibliothèque appartiennent à leur auteur, usage commercial compris, sans
   mention obligatoire.
+- `danseurs/` : corps et mouvements de vrais danseurs, libres d'usage ; sources dans
+  [danseurs/README.md](danseurs/README.md).
 - `polices/Quicksand.ttf` : Google Fonts, licence SIL OFL 1.1.
 - Musique : composée et synthétisée pour ce projet. Pas de voix.
