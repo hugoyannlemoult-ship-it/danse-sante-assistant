@@ -7,6 +7,7 @@ Deux scènes de particules, avec gravité, incompressibilité (méthode « posit
 """
 import json
 import math
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -14,18 +15,20 @@ from pathlib import Path
 import numpy as np
 from numba import njit, prange
 from PIL import Image
-from scipy.ndimage import gaussian_filter
+from scipy.ndimage import distance_transform_edt, gaussian_filter
+from scipy.spatial import cKDTree
 from skimage.measure import marching_cubes
 
 ICI = Path(__file__).resolve().parent
 IPS, IMPACT, LANCER = 24, 6.6, 21.08  # comme dans film.py
-D = 0.0115  # écart entre deux particules, en mètres
+D = 0.0080 if "jets" in sys.argv[2:] else 0.0115  # écart entre deux particules, en mètres ; les jets demandent plus de finesse
 H = 2.1 * D
 DT, G = 0.0025, 9.81
 RALENTI = {"impact": 0.27, "jets": 0.50}  # secondes de physique par seconde de film
-MAINS = (11, 19)
+MAINS = (11, 19)  # les poignets
+DEPART = LANCER - 0.23  # l'eau quitte les mains pendant que les bras montent
 LOGO_Z, LOGO_LARGEUR = 3.18, 0.98  # où se forme le logo, en mètres
-RASSEMBLE = 1.40  # quand l'eau des jets commence à se rassembler, en secondes de film après le lancer
+RASSEMBLE = 1.25  # quand l'eau des jets commence à se rassembler, en secondes de film après le lancer
 
 
 def ss(u):
@@ -49,7 +52,7 @@ def points_du_logo(pas=9):
 LOGO_POINTS = points_du_logo()
 
 
-@njit(cache=True)
+@njit
 def ranger(p, bas, dims):
     """Range les particules par case de côté H."""
     n = len(p)
@@ -68,7 +71,7 @@ def ranger(p, bas, dims):
     return ordre, debut
 
 
-@njit(cache=True, parallel=True)
+@njit(parallel=True)
 def voisins(p, debut, bas, dims, maxi):
     n = len(p)
     nb, v = np.zeros(n, np.int32), np.empty((n, maxi), np.int32)
@@ -86,7 +89,7 @@ def voisins(p, debut, bas, dims, maxi):
     return nb, v
 
 
-@njit(cache=True, parallel=True)
+@njit(parallel=True)
 def incompressible(p, nb, v, rho0, tours, fond):
     """Repousse les particules trop serrées, jusqu'à retrouver la densité de l'eau."""
     n = len(p)
@@ -126,7 +129,7 @@ def incompressible(p, nb, v, rho0, tours, fond):
             p[i, 2] = max(p[i, 2], fond)
 
 
-@njit(cache=True, parallel=True)
+@njit(parallel=True)
 def cohesion(p, u, nb, v, tension, visco):
     """Tension de surface (les filets se resserrent en perles) et légère viscosité."""
     n = len(p)
@@ -155,7 +158,7 @@ def cohesion(p, u, nb, v, tension, visco):
     return w
 
 
-@njit(cache=True)
+@njit
 def champ(p, r, bas, dims, pas, portee):
     """Distance à la surface de l'eau (Zhu et Bridson) sur une grille."""
     w, m = np.zeros(dims, np.float32), np.zeros((*dims, 4), np.float32)
@@ -184,7 +187,7 @@ def champ(p, r, bas, dims, pas, portee):
     return s
 
 
-def surface(p, nb, pas=0.0075):
+def surface(p, nb, pas=0.0065 if D < 0.01 else 0.0075):
     """Triangles de la surface, et gouttes isolées (position, rayon)."""
     seul = nb < 7
     q = p[~seul]
@@ -192,7 +195,7 @@ def surface(p, nb, pas=0.0075):
         return np.zeros((0, 3), np.float32), np.zeros((0, 3), np.int32), seul
     bas = q.min(0) - 0.05
     dims = tuple(int(x) for x in np.ceil((q.max(0) + 0.05 - bas) / pas).astype(int) + 1)
-    s = gaussian_filter(champ(q, np.full(len(q), 0.0100), bas, dims, pas, 2.6 * D), 1.25)
+    s = gaussian_filter(champ(q, np.full(len(q), 0.87 * D), bas, dims, pas, 2.6 * D), 1.25)
     v, f, _, _ = marching_cubes(s, 0.0)
     return (v * pas + bas).astype(np.float32), f[:, ::-1].astype(np.int32), seul
 
@@ -277,38 +280,56 @@ def impact(dossier, images=92):
     filmer("impact", b, dossier, images, pas)
 
 
-def jets(dossier, corps, images=82):
+def doigts(os_, infos, j, film):
+    """Le poignet et le bout des doigts à un instant du film."""
+    k = min(max((film - infos["debut"]) * IPS, 0), infos["images"] - 1.001)
+    o = (os_[int(k)] * (1 - k % 1) + os_[int(k) + 1] * (k % 1)) / 1e4
+    d = o[j] - o[j - 2]
+    d /= np.linalg.norm(d)
+    return o[j] + 0.05 * d, o[j] + 0.18 * d
+
+
+def jets(dossier, corps, images=84):
     infos = json.loads((corps / "corps.json").read_text())
     os_ = np.memmap(corps / "images.bin", np.int32, "r").reshape(infos["images"], -1, 3)[:, infos["sommets"]:]
-    r, b, filets = np.random.default_rng(5), Bassin(), 15
-    ph, reste = r.uniform(0, 6.28, (5, 2, filets)), np.zeros((2, filets))
-    g = np.arange(-3, 3.1) * D
-    disque = np.array([(x, y, 0) for x in g for y in g if math.hypot(x, y) < 0.0170])
-    tourne = np.column_stack([-disque[:, 1], disque[:, 0], disque[:, 2]])
+    r, b, reste = np.random.default_rng(5), Bassin(), [0.0, 0.0]
+    ph = r.uniform(0, 6.28, (6, 2))
+    duree = 0.56
 
     def pas(s):
-        # Les mains lancent une gerbe : un filet au centre, quatorze autour qui s'écartent en tournant ; l'élan de chacun varie, l'eau s'étire et perle.
-        if s < 0.60:
-            k = min(int((LANCER + s / RALENTI["jets"] - infos["debut"]) * IPS), infos["images"] - 1)
+        # Une nappe quitte la main sur toute sa longueur, avec l'élan du bras. Elle est plus rapide au bout des doigts et ondule :
+        # elle se déchire d'elle-même en filets, puis en perles. À la fin, elle se resserre en un dernier fil.
+        if s < duree:
+            film = DEPART + s / RALENTI["jets"]
             for m, j in enumerate(MAINS):
-                p0 = os_[k, j] / 1e4
+                p0, p1 = doigts(os_, infos, j, film)
+                q0, q1 = doigts(os_, infos, j, film - 0.04)
+                elan = ((p0 + p1) - (q0 + q1)) / 2 / 0.04
                 c = 1 if p0[0] > 0 else -1
-                for n in range(filets):
-                    a = n * math.tau / (filets - 1) + 5 * s * c
-                    ecart = 0 if n == filets - 1 else 1
-                    if ecart and math.sin(19 * s + ph[4, m, n]) < -0.35:
-                        continue  # ce filet s'interrompt un instant
-                    v = (6.4 if not ecart else 5.6 + 0.8 * math.sin(ph[0, m, n])) - 1.5 * s + 0.40 * math.sin(27 * s + ph[1, m, n])
-                    o = ecart * (0.055 + 0.085 * (n % 2) + 0.050 * math.sin(11 * s + ph[2, m, n]))
-                    d = np.array([c * 0.03 + 0.04 * math.sin(12 * s + m) + o * math.cos(a), 0.04 * math.sin(14 * s + 2 * m) + o * math.sin(a), 1.0])
-                    d *= v / np.linalg.norm(d)
-                    reste[m, n] += v * DT
-                    while reste[m, n] >= D:
-                        reste[m, n] -= D
-                        q = disque + p0 + [c * 0.15 + (0.036 + 0.032 * (n % 2)) * ecart * math.cos(a), (0.036 + 0.032 * (n % 2)) * ecart * math.sin(a), 0.085] + d * reste[m, n] / v
-                        b.verser(q + r.normal(0, 0.0006, q.shape), d + disque * 4 + tourne * 5 + r.normal(0, 0.03, q.shape))
+                e = ss(s / 0.05) * (1 - ss((s - 0.30) / (duree - 0.30)))
+                d = np.array([c * (0.02 + 0.07 * math.sin(14 * s + ph[3, m])), 0.08 * math.sin(11 * s + ph[4, m]), 1.0]) + 0.05 * elan * (1, 1, 0)
+                d /= np.linalg.norm(d)
+                main = float(elan @ d) / RALENTI["jets"]  # vitesse de la main dans le sens du jet : seule la différence fait sortir de l'eau
+                large = np.linalg.norm((p1 - p0) - d * ((p1 - p0) @ d)) * 1.7 * (0.25 + 0.75 * e)  # la nappe déborde un peu de la main
+                n = max(2, round(large / (1.03 * D)))
+                epais = 1 + round(8 * e)
+                w = np.linspace(0, 1, n)
+                centre = 0.62 + 0.25 * (1 - e) + 0.10 * math.sin(16 * s + ph[0, m])
+                u = centre * (0.75 - 0.75 * e) + w * (0.25 + 0.75 * e)
+                v = max(6.35 - 1.5 * s, main + 0.8) * (0.90 + 0.10 * u + 0.07 * np.sin(17 * u + 34 * s + ph[1, m]) + 0.05 * np.sin(31 * u - 57 * s + ph[2, m]))
+                cote = np.cross(d, p1 - p0)
+                cote /= np.linalg.norm(cote)
+                reste[m] += max(0.0, v.mean() - main) * DT
+                while reste[m] >= D:
+                    reste[m] -= D
+                    for k in range(epais):
+                        q = p0 + (p1 - p0) * (0.5 + 1.7 * (u - 0.5))[:, None] + cote * (k - (epais - 1) / 2) * 1.03 * D + d * reste[m]
+                        eventail = u - centre + 0.045 * np.sin(math.tau * 5 * u + 6 * s)  # un filet par doigt
+                        travers = eventail[:, None] * (p1 - p0 - d * ((p1 - p0) @ d)) * 15 + cote * (9 * (k - (epais - 1) / 2) * D + 0.30 * np.sin(13 * u + 19 * s + ph[5, m]))[:, None]
+                        embrun = (r.random(len(q)) < 0.05)[:, None] * r.normal(0, 0.45, q.shape)  # quelques gouttes s'échappent de la nappe
+                        b.verser(q + r.normal(0, 0.0004, q.shape), d * v[:, None] + travers + embrun + r.normal(0, 0.03, q.shape))
         if len(b.p):
-            b.avancer(-1.0, tension=30.0, visco=0.006)
+            b.avancer(-1.0, tension=28.0, visco=0.006)
             garde = b.p[:, 2] > -0.02
             if not garde.all():
                 b.garder(garde)
@@ -317,10 +338,11 @@ def jets(dossier, corps, images=82):
 
 
 def rassembler(dossier):
-    """L'eau lancée ralentit en haut de sa course, tourne, et vient dessiner le logo."""
+    """L'eau lancée ralentit en haut de sa course, tourne, et coule dans la forme du logo, qui grossit goutte à goutte."""
     logo = points_du_logo()
     fichiers = sorted(dossier.glob("jets-*.npz"))
-    k0 = round(RASSEMBLE * IPS)
+    retard = LANCER - DEPART
+    k0 = round((RASSEMBLE + retard) * IPS)
     d = np.load(fichiers[k0])
     ids, p = d["id"], d["p"]
     haut = p[:, 2] > 1.75
@@ -331,21 +353,22 @@ def rassembler(dossier):
     j[np.lexsort((p[:, 2], np.round(p[:, 0] * 6)))] = tri[np.arange(len(ids)) * len(logo) // len(ids)]
     but = np.stack([logo[j, 0] * LOGO_LARGEUR, 0 * j, LOGO_Z + logo[j, 1] * LOGO_LARGEUR], 1)
     depart = 0.45 * ss((np.hypot(p[:, 0], p[:, 2] - LOGO_Z) - 0.1) / 1.3)
-    premier = np.zeros(len(ids), bool)
-    premier[np.unique(j, return_index=True)[1]] = True
-    rang = np.full(max(ids.max(), max(np.load(f)["id"].max() for f in fichiers[k0:])) + 1, -1)
+    rang = np.full(max(np.load(f)["id"].max() for f in fichiers[k0:]) + 1, -1)
     rang[ids] = np.arange(len(ids))
-    dernier = p.copy()
+    dernier, pousse = p.copy(), np.zeros(len(logo))
     for i in range(k0, len(fichiers)):
         d = dict(np.load(fichiers[i]))
         k = rang[d["id"]]
         dernier[k[k >= 0]] = d["p"][k >= 0]
-        u = np.clip((i / IPS - RASSEMBLE - depart) / 1.4, 0, 1)
+        u = np.clip((i / IPS - retard - RASSEMBLE - depart) / 1.35, 0, 1)
         u = (u**3 * (u * (6 * u - 15) + 10))[:, None]
         tour, q = 2.4 * u[:, 0], dernier - [0, 0, LOGO_Z]
         q = np.stack([q[:, 0] * np.cos(tour) - q[:, 2] * np.sin(tour), q[:, 1], q[:, 0] * np.sin(tour) + q[:, 2] * np.cos(tour)], 1) + [0, 0, LOGO_Z]
         q = q * (1 - u) + but * u
-        pris = u[:, 0] > 0.93  # arrivée : l'eau prend la couleur de l'encre
+        pris = u[:, 0] > 0.965  # arrivée : la goutte se fond dans le logo d'eau
+        arrive = np.zeros(len(logo))
+        arrive[j[pris]] = 1
+        pousse += np.clip(arrive - pousse, 0, 1 / 7)
         libre = np.concatenate([d["p"][k < 0], q[~pris]])
         nb = np.zeros(len(libre), np.int32)
         if len(libre) > 50:
@@ -356,16 +379,48 @@ def rassembler(dossier):
         else:
             v, f, seul = np.zeros((0, 3)), np.zeros((0, 3), int), np.ones(len(libre), bool)
         gid = np.concatenate([d["id"][k < 0], ids[~pris]])
-        np.savez(fichiers[i].with_name(fichiers[i].name.replace("jets", "logo")), v=v, f=f, g=libre[seul], gid=gid[seul], gu=np.zeros((seul.sum(), 3)),
-                 logo=q[pris & premier], encre=logo[j[pris & premier], 2].astype(int), taille=np.full((pris & premier).sum(), 0.0072))
-        print(f"logo {i} : {len(f)} triangles, {pris.sum()} gouttes arrivées", flush=True)
+        np.savez(fichiers[i].with_name(fichiers[i].name.replace("jets", "logo")), v=v, f=f, g=libre[seul], gid=gid[seul], gu=np.zeros((seul.sum(), 3)), pousse=pousse)
+        print(f"logo {i} : {len(f)} triangles, logo formé à {pousse.mean():.0%}", flush=True)
+
+
+class LogoEau:
+    """Le logo sculpté dans l'eau : un relief bombé, une encre après l'autre, parcouru de petites vagues."""
+
+    def __init__(self, pas=0.0026):
+        im = Image.open(ICI.parents[1] / "marque/logo.png").convert("RGB")
+        self.pas, l = pas, round(LOGO_LARGEUR / pas)
+        im = np.asarray(im.resize((l, round(l * im.height / im.width)), Image.LANCZOS), float)
+        h = im.shape[0]
+        encre = im.min(2) < 150
+        rouge = im[..., 0] > im[..., 2]
+        self.x, self.z = (np.arange(l) / l - 0.5) * LOGO_LARGEUR, (h / 2 - np.arange(h)) / l * LOGO_LARGEUR
+        points = points_du_logo()
+        x, z = np.meshgrid(self.x, self.z)
+        _, self.proche = cKDTree(points[:, :2] * LOGO_LARGEUR).query(np.stack([x, z], -1), k=4)
+        self.bombe = [np.minimum(np.sqrt(distance_transform_edt(np.pad(encre & (rouge == r), 3)) * pas * 0.022), 0.019) for r in (False, True)]
+        self.r = np.pad(np.hypot(x, z), 3, mode="edge")
+
+    def relief(self, pousse, t):
+        g = np.pad(gaussian_filter(pousse[self.proche].mean(-1), 2.0), 3)
+        g = g * (1 + 0.16 * np.sin(38 * self.r - 7 * t))
+        y = np.arange(-10, 11) * self.pas
+        for b in self.bombe:
+            e = gaussian_filter(b, 0.9) * g
+            if e.max() < 2 * self.pas:
+                yield None
+                continue
+            v, f, _, _ = marching_cubes(np.abs(y)[None, None] - (e - 0.0022)[..., None], 0.0)
+            yield np.stack([(v[:, 1] - 3) * self.pas - LOGO_LARGEUR / 2, (v[:, 2] - 10) * self.pas, LOGO_Z + self.z[0] - (v[:, 0] - 3) * self.pas], 1), f.astype(np.int32)
 
 
 if __name__ == "__main__":
     base = Path(sys.argv[1])
     (base / "eau").mkdir(parents=True, exist_ok=True)
-    if len(sys.argv) < 3 or sys.argv[2] == "impact":
+    if len(sys.argv) < 3:
+        for scene in ("impact", "jets"):  # chacune a sa finesse
+            subprocess.run([sys.executable, __file__, base, scene], check=True)
+    elif sys.argv[2] == "impact":
         impact(base / "eau")
-    if len(sys.argv) < 3 or sys.argv[2] == "jets":
+    else:
         jets(base / "eau", base / "corps")
         rassembler(base / "eau")

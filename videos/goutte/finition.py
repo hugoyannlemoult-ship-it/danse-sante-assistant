@@ -19,7 +19,7 @@ from PIL import Image, ImageDraw, ImageFont
 ICI = Path(__file__).resolve().parent
 DEPOT = ICI.parents[1]
 L, H, IPS, DUREE = 1080, 1920, 24, 30
-CHUTE, IMPACT, LANCER, LOGO = 4.6, 6.6, 21.08, 24.43  # comme dans film.py
+CHUTE, IMPACT, LANCER, LOGO = 4.6, 6.6, 21.08, 25.12  # comme dans film.py
 BLANC = (1.0, 0.985, 0.95)
 EXTRAIT = 204.21  # début de l'extrait dans la valse : l'impact, le lancer et l'accord final (25,2 s) tombent chacun sur un premier temps
 # Phrase, taille, ligne de base, apparition, disparition. Gros, épais, contrasté : lisible par tous.
@@ -93,26 +93,34 @@ def pastille(largeur):
 
 
 def poser_logo(image, t, place):
-    """Un éclat parcourt le logo de gouttes ; le vrai logo apparaît derrière lui."""
+    """Une onde part du cœur du logo d'eau ; là où elle passe, l'eau devient le vrai logo."""
     a = t - LOGO
-    if a < -0.25:
+    if a <= 0:
         return
     cx, cy, larg = place[0] * L, place[1] * H, place[2] * L
     carte, m = pastille(round(larg))
     h, l = m.shape
-    x0, y0 = round(cx - l / 2), round(cy - h / 2)
-    zone = image[y0:y0 + h, x0:x0 + l]
-    yy, xx = np.mgrid[0:h, 0:l].astype(np.float32)
-    front = (a / 0.75) * (l + 0.5 * h + 260) - 130  # le bord de l'éclat, en biais
-    d = front - (xx + 0.5 * yy)
-    voile = m * ss(d / 130 + 0.5)
-    zone += (carte - zone) * voile[..., None]
-    lueur = np.zeros((H, L), np.float32)
-    lueur[y0:y0 + h, x0:x0 + l] = m * np.exp(-(d / 60) ** 2)
-    if a < 1.1:
-        p = cv2.resize(lueur, (L // 4, H // 4), interpolation=cv2.INTER_AREA)
-        large = cv2.resize(cv2.GaussianBlur(p, (0, 0), 14), (L, H))
-        image += (np.clip(lueur * 0.9 + large * 1.4, 0, 1.5)[..., None] * np.float32((0.75, 0.88, 1))) * (1 - np.clip(image, 0, 1))
+    x0, y0, marge = round(cx - l / 2), round(cy - h / 2), 90
+    X0, Y0, X1, Y1 = max(0, x0 - marge), max(0, y0 - marge), min(L, x0 + l + marge), min(H, y0 + h + marge)
+    yy, xx = np.mgrid[Y0:Y1, X0:X1].astype(np.float32)
+    dx, dy = xx - cx, yy - cy
+    r, angle = np.hypot(dx, dy) + 1e-3, np.arctan2(dy, dx)
+    front = 1.25 * np.hypot(l, h) / 2 * (min(a, 1.4) / 0.85) ** 0.85
+    d = front + (16 * np.sin(5 * angle + 3 * a) + 9 * np.sin(9 * angle - 5 * a)) * min(1, front / 120) - r
+    zone = image[Y0:Y1, X0:X1].copy()
+    voile = np.zeros(r.shape, np.float32)
+    voile[y0 - Y0:y0 - Y0 + h, x0 - X0:x0 - X0 + l] = m
+    pleine = zone.copy()
+    pleine[y0 - Y0:y0 - Y0 + h, x0 - X0:x0 - X0 + l] = carte
+    zone += (pleine - zone) * (voile * ss(d / 16 + 0.5))[..., None]
+    if a < 1.6:  # l'onde courbe l'image comme une lentille, puis se calme
+        force = float(ss((1.6 - a) / 0.7))
+        onde = force * (24 * np.exp(-(d / 26) ** 2) + 7 * np.exp(-((d - 75) / 30) ** 2) - 4 * np.exp(-((d - 140) / 34) ** 2))
+        zone = cv2.remap(zone, np.float32(xx - X0 - onde * dx / r), np.float32(yy - Y0 - onde * dy / r), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+        crete = force * (np.exp(-((d - 5) / 9) ** 2) + 0.35 * np.exp(-(d / 45) ** 2))
+        zone += (1 - np.clip(zone, 0, 1)) * np.float32((0.72, 0.88, 1)) * np.clip(crete, 0, 1)[..., None]
+    bord = np.minimum.reduce([xx - X0, X1 - 1 - xx, yy - Y0, Y1 - 1 - yy]) / 30
+    image[Y0:Y1, X0:X1] += (zone - image[Y0:Y1, X0:X1]) * ss(bord)[..., None]
 
 
 def flou_chute(x, t, goutte):

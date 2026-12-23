@@ -17,7 +17,7 @@ from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector
 
 import lieu
-from physique import LOGO_LARGEUR, LOGO_Z, RASSEMBLE
+from physique import DEPART, LOGO_LARGEUR, LOGO_Z, RASSEMBLE, LogoEau
 
 ICI = Path(__file__).resolve().parent
 IPS, DUREE = 24, 30
@@ -68,12 +68,12 @@ def camera(t):
 
 
 # --- Eau ----------------------------------------------------------------------------------------
-def matiere_eau(lisere=0.0, teinte=(0.45, 0.78, 1)):
+def matiere_eau(lisere=0.0, teinte=(0.45, 0.78, 1), fond=(0.90, 0.96, 1)):
     """De l'eau ; `lisere` : fine lumière sur les bords, pour que la silhouette se lise toujours."""
     m = bpy.data.materials.new("eau")
     m.use_nodes = True
     p = m.node_tree.nodes["Principled BSDF"]
-    for k, v in {"Base Color": (0.90, 0.96, 1, 1), "Roughness": 0.0, "IOR": 1.33, "Transmission Weight": 1.0}.items():
+    for k, v in {"Base Color": (*fond, 1), "Roughness": 0.0, "IOR": 1.33, "Transmission Weight": 1.0}.items():
         p.inputs[k].default_value = v
     if lisere:
         n = m.node_tree
@@ -107,6 +107,7 @@ class Eau:
         self.mat, self.vive, self.argent, self.objets = matiere_eau(), matiere_eau(2.0, (0.72, 0.86, 1)), matiere_eau(1.9, (0.8, 0.9, 1)), []
         self.claire = matiere_eau(0.12)
         self.argent.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.12
+        self.logo = None
         self.eclairee = bpy.data.collections.new("eau éclairée")  # les contre-jours n'éclairent que l'eau, pas le sol
 
     def vider(self):
@@ -154,7 +155,7 @@ class Eau:
     def simulee(self, dossier, nom, age, encres=(), debut=0.0, tour=0.0, taille=1.0):
         """L'eau calculée par physique.py : la nappe, ses gouttes isolées, et celles qui dessinent déjà le logo."""
         k = round(age * IPS)
-        f = dossier / f"{nom}-{min(k, 81) if nom == 'logo' and k < 110 else k:04d}.npz"  # le logo d'eau tient jusqu'à ce que le vrai l'ait remplacé
+        f = dossier / f"{nom}-{min(k, 83) if nom == 'logo' and k < 132 else k:04d}.npz"  # le logo d'eau tient jusqu'à ce que le vrai l'ait remplacé
         if age < debut or not f.exists():
             return
         d, fin = np.load(f), 1 - ss((age - 2.0) / 1.2) if nom == "impact" else 1
@@ -168,10 +169,11 @@ class Eau:
         hasard = (d["gid"] * 0.6180339887) % 1  # chaque goutte garde sa taille d'une image à l'autre
         libre = ss((d["g"][:, 2] - 0.012) / 0.02) if nom == "impact" else 1  # une goutte retombée se fond dans la flaque
         self.gouttes(d["g"] @ place, (0.0025 + 0.0095 * hasard**3) * fin * libre, d["gu"] * 0.05, mat=self.claire)
-        for i, m in enumerate(encres):
-            if "logo" in d and len(d["logo"]):
-                k = d["encre"] == i
-                self.gouttes(d["logo"][k], d["taille"][k], mat=m)
+        if "pousse" in d and d["pousse"].max() > 0:
+            self.logo = self.logo or LogoEau()
+            for m, forme in zip(encres, self.logo.relief(d["pousse"], age)):
+                if forme:
+                    self.maillage("logo", *forme, m)
 
 
 def flaque(eau, t, mat):
@@ -215,6 +217,10 @@ class Danseur:
         k = self.rang(t)
         i, u = int(k), k % 1
         return self.os[i, j] * (1 - u) + self.os[i + 1, j] * u
+
+    def doigts(self, j, t):
+        a, b = self.articulation(j - 2, t), self.articulation(j, t)
+        return b + (b - a) / np.linalg.norm(b - a) * 0.15
 
     def emerge(self, t):
         """Il jaillit de la flaque déjà assis, entier, la tête la première, avec un léger élan."""
@@ -288,7 +294,7 @@ class Danseur:
                 age = t - a
                 if not 0 < age < 1.5:
                     continue
-                q, w = self.articulation(j, a), (self.articulation(j, a + 0.04) - self.articulation(j, a - 0.04)) / 0.08
+                q, w = self.doigts(j, a), (self.doigts(j, a + 0.04) - self.doigts(j, a - 0.04)) / 0.08
                 vif = float(ss((np.linalg.norm(w) - 0.7) / 1.0))
                 v = w * 0.8 + bruit * 0.13 + [0, 0, 0.35]
                 p.append(q + v * age - [0, 0, 1.2 * age * age])
@@ -351,7 +357,7 @@ def main():
     danseur = Danseur(o.dossier / "corps", eau)
     danseur.repere = lieu.poser("repère", None)
     miroir = lieu.matiere("flaque", (0.004, 0.005, 0.012), 0.03)
-    encres = [matiere_eau(9, (0.10, 0.26, 1)), matiere_eau(8, (1, 0.05, 0.08))]  # l'eau du logo, aux couleurs de la marque
+    encres = [matiere_eau(3.2, (0.16, 0.42, 1), (0.50, 0.72, 1)), matiere_eau(3.0, (1, 0.10, 0.16), (1, 0.45, 0.50))]  # l'eau du logo, aux couleurs de la marque
     neon = lieu.matiere("néon", (0.02, 0.02, 0.03), 0.3, lueur=(0.05, 0.55, 1), force=1)
     siege = chaise(danseur.f["assise"], neon)
     # Contre-jours : le bleu et le rose des néons de la rue.
@@ -397,7 +403,7 @@ def main():
         eau.simulee(o.dossier / "eau", "impact", t - IMPACT)
         danseur.poser(t)
         eau.simulee(o.dossier / "eau", "impact", t - LANCER + 10 / IPS, debut=10 / IPS, tour=1.9, taille=1.12)  # la flaque se soulève autour de lui
-        eau.simulee(o.dossier / "eau", "jets" if t - LANCER < RASSEMBLE else "logo", t - LANCER, encres)
+        eau.simulee(o.dossier / "eau", "jets" if round((t - DEPART) * IPS) < round((RASSEMBLE + LANCER - DEPART) * IPS) else "logo", t - DEPART, encres)
         danseur.semis(t)
         for l in suite:
             l.hide_render = t > IMPACT
@@ -410,8 +416,8 @@ def main():
         k = ss((t - 15.6) / 1.6)
         lames[1].data.color = tuple(a + (b - a) * k for a, b in zip((1, 0.50, 0.16), (1, 0.06, 0.38)))
         for l in hautes:
-            l.data.energy = 360 * ss((t - LANCER) / 0.3)
-            l.hide_render = t <= LANCER
+            l.data.energy = 360 * ss((t - DEPART) / 0.3)
+            l.hide_render = t <= DEPART
         # Le néon s'allume en hésitant, puis respire avec la musique.
         a = t - 9.0
         allume = 0 if a < 0 else (1 if a > 0.7 else float(math.sin(a * 47) > 0.1) * 0.8)
