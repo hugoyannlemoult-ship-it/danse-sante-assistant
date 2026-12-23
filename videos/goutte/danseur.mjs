@@ -1,11 +1,11 @@
 // Calcule le corps assis, image par image : node danseur.mjs dossier
 // Le buste vient de la capture « gestea » ; les bras suivent une chorégraphie écrite ici : une vague lente, du coude aux doigts.
-// Écrit dossier/corps.json, faces.bin et images.bin (sommets puis articulations, en dixièmes de millimètre, entiers 32 bits, z vers le haut).
+// Écrit dossier/corps.json, faces.bin, repos.bin et images.bin (sommets puis articulations, en dixièmes de millimètre, entiers 32 bits, z vers le haut).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const IPS = 24, DEBUT = 8, FIN = 23.5, TEMPO = 60 / 80;
+export const IPS = 24, DEBUT = 8, FIN = 30.1, TEMPO = 0.6, DANSE = 11, FINALE = 22.65;
 // corps3d.js est écrit pour le navigateur : fetch() n'ouvre pas les fichiers du disque dans Node.
 globalThis.fetch = async url => {
   const b = fs.readFileSync(fileURLToPath(url));
@@ -28,16 +28,26 @@ const ss = u => { u = Math.min(1, Math.max(0, u)); return u * u * (3 - 2 * u); }
 const JAMBES = new Set([0, 1, 12, 13, 14, 20, 21, 22]), BRAS = [[1, 8, 9, 10, 11], [-1, 16, 17, 18, 19]]; // épaule, coude, poignet, main
 function pose(t) {
   const { Q, P } = squelette(corps, { mouvement: 'gestea', depart: 6 + (t - DEBUT) * 0.3, vitesse: 1, tour: 0, assis: true }, 0);
-  const vif = ss((t - 11) / 2.2), ouvert = ss((t - 21.2) / 1.3), v = (t - 11) * Math.PI / 2 / TEMPO; // une vague pour quatre temps
-  // Le buste accompagne : il s'incline et tourne autour du bassin.
-  const R = mul(axe(0.13 * vif * (1 - ouvert) * Math.sin(v - 0.4), 0, 0, 1), axe(0.22 * vif * (1 - ouvert) * Math.sin(v * 0.5), 0, 1, 0)), bas = P[0];
-  for (let j = 0; j < T.length; j++) if (!JAMBES.has(j)) { Q[j] = mul(R, Q[j]); P[j] = plus(bas, tourne(R, moins(P[j], bas))); }
+  const vif = ss((t - DANSE + 0.4) / 1.2), leve = ss((t - FINALE) / 0.55), temps = (t - DANSE) / TEMPO;
+  const v = temps * Math.PI / 2 + 0.35 * Math.sin(temps * Math.PI) * vif; // une vague pour quatre temps, avec un élan sur chaque temps
+  const rebond = Math.abs(Math.sin(temps * Math.PI / 2 * 2)) * vif;
+  // Buste droit et tête haute ; il s'incline, tourne et marque chaque temps autour du bassin.
+  const calme = 1 - 0.75 * leve;
+  const R = mul(axe(0.17 * vif * calme * Math.sin(v - 0.4), 0, 0, 1), mul(axe(0.26 * vif * calme * Math.sin(v * 0.5), 0, 1, 0), axe(-0.10 - 0.05 * leve, 1, 0, 0))), bas = P[0];
+  for (let j = 0; j < T.length; j++) if (!JAMBES.has(j)) { Q[j] = mul(R, Q[j]); P[j] = plus(bas, tourne(R, moins(P[j], bas))); P[j][1] += 0.014 * rebond * (P[j][1] - bas[1]) / 0.6; }
+  for (const j of [5, 6]) Q[j] = mul(axe(-0.10 - 0.12 * leve, 1, 0, 0), Q[j]);
+  // Les pieds battent la mesure, l'un après l'autre.
+  [[12, 13, 14, 0], [20, 21, 22, 1]].forEach(([h, g, p, k]) => {
+    const d = ((temps + k) % 2 + 2) % 2, haut = vif * (d > 1 ? Math.sin((d - 1) * Math.PI) ** 1.5 : 0) * (1 - 0.5 * leve);
+    Q[h] = mul(axe(-0.13 * haut, 1, 0, 0), Q[h]); P[g] = plus(P[h], tourne(Q[h], moins(T[g], T[h])));
+    P[p] = plus(P[g], tourne(Q[g], moins(T[p], T[g]))); Q[p] = mul(axe(0.25 * haut, 1, 0, 0), Q[p]);
+  });
   for (const [s, e, c, p, d] of BRAS) {
-    const f = v + (s > 0 ? 0 : mele(0, Math.PI, ss((t - 13.5) / 3))); // d'abord ensemble, puis l'un répond à l'autre
-    const vague = (centre, ampleur, retard, repose, final) => mele(mele(repose, centre + ampleur * Math.sin(f - retard), vif), final, ouvert);
+    const f = v + (s > 0 ? 0 : mele(0, Math.PI, ss((temps - 4) / 4)) - mele(0, Math.PI, ss((temps - 13) / 3))); // ensemble, puis en réponse, puis ensemble
+    const vague = (centre, ampleur, retard, repose, final) => mele(mele(repose, centre + ampleur * Math.sin(f - retard), vif), final + 0.07 * Math.sin(temps * Math.PI - retard), leve);
     const dir = (h, a) => tourne(R, [s * Math.cos(h) * Math.cos(a), Math.sin(h), Math.cos(h) * Math.sin(a)]);
-    const devant = mele(1.0, 0.35 + 0.3 * Math.sin(f * 0.5 + 1), vif) * (1 - 0.7 * ouvert);
-    const vers = [dir(vague(0.15, 0.62, 0, -1.05, 0.42), devant), dir(vague(0.55, 0.95, 0.75, -0.75, 0.95), devant * 0.8), dir(vague(0.45, 1.15, 1.45, -0.6, 1.1), devant * 0.5)];
+    const devant = mele(1.0, 0.35 + 0.3 * Math.sin(f * 0.5 + 1), vif) * (1 - 0.7 * leve);
+    const vers = [dir(vague(0.32, 0.62, 0, -1.05, 0.72), devant), dir(vague(0.78, 0.80, 0.65, -0.75, 1.10), devant * 0.8), dir(vague(0.80, 0.85, 1.2, -0.6, 1.15), devant * 0.5)];
     [[e, c], [c, p], [p, d]].forEach(([a, b], k) => { Q[a] = aligne(moins(T[b], T[a]), vers[k]); P[b] = plus(P[a], tourne(Q[a], moins(T[b], T[a]))); });
     Q[d] = Q[p];
   }
@@ -48,6 +58,9 @@ const ecrire = (s, i, [x, y, z]) => { s[i * 3] = Math.round(x * 1e4); s[i * 3 + 
 const dossier = process.argv[2], images = Math.round((FIN - DEBUT) * IPS);
 fs.mkdirSync(dossier, { recursive: true });
 fs.writeFileSync(path.join(dossier, 'faces.bin'), new Uint8Array(Uint32Array.from(faces).buffer));
+const debout = new Int32Array(n * 3); // corps au repos : sert à accrocher les cheveux
+for (let k = 0; k < n; k++) ecrire(debout, k, repos.subarray(k * 3, k * 3 + 3));
+fs.writeFileSync(path.join(dossier, 'repos.bin'), new Uint8Array(debout.buffer));
 const f = fs.openSync(path.join(dossier, 'images.bin'), 'w'), sortie = new Int32Array((n + T.length) * 3);
 for (let i = 0; i < images; i++) {
   const { Q, P } = pose(DEBUT + i / IPS);

@@ -18,13 +18,14 @@ from PIL import Image, ImageDraw, ImageFont
 
 ICI = Path(__file__).resolve().parent
 DEPOT = ICI.parents[1]
-L, H, IPS, DUREE = 1080, 1920, 24, 29
-CHUTE, IMPACT, ECLAT, LOGO = 4.6, 6.6, 23.0, 26.1  # comme dans film.py
-BLANC = (1.0, 0.985, 0.96)
-# Phrase, taille, hauteur, apparition, disparition.
-TEXTES = [("Qui a dit", 92, 300, 0.25, 4.9), ("qu'il fallait se lever ?", 92, 412, 1.0, 4.9),
-          ("On danse assis.", 104, 330, 12.6, 17.0), ("Avec les bras,", 92, 300, 17.6, 22.4), ("à son rythme.", 92, 412, 18.3, 22.4),
-          ("Danse Assise", 112, 1235, LOGO + 0.25, 99), ("Contactez Christelle", 66, 1395, LOGO + 0.5, 99), ("dansesante.fr", 66, 1487, LOGO + 0.65, 99)]
+L, H, IPS, DUREE = 1080, 1920, 24, 30
+CHUTE, IMPACT, LANCER, LOGO = 4.6, 6.6, 23.0, 26.35  # comme dans film.py
+BLANC = (1.0, 0.985, 0.95)
+# Phrase, grande ou non, taille, ligne de base, apparition, disparition. Gros, épais, contrasté : lisible par tous.
+TEXTES = [("Qui a dit qu'il fallait", False, 80, 250, 0.15, 4.9), ("se lever ?", True, 206, 440, 0.8, 4.9),
+          ("On danse", False, 88, 270, 11.9, 16.9), ("assis !", True, 250, 480, 12.4, 16.9),
+          ("Avec les bras,", False, 84, 270, 17.6, 22.7), ("à son rythme", True, 148, 440, 18.2, 22.7),
+          ("Danse Assise", True, 146, 835, LOGO + 0.2, 99), ("Contactez Christelle", False, 74, 935, LOGO + 0.45, 99), ("dansesante.fr", False, 74, 1022, LOGO + 0.6, 99)]
 
 
 def ss(u):
@@ -33,35 +34,52 @@ def ss(u):
 
 
 @functools.cache
-def phrase(s, taille):
-    """Lettres fines et espacées, en gris : (texte, ombre large)."""
-    f = ImageFont.truetype(str(DEPOT / "videos/styles/polices/Quicksand.ttf"), taille)
-    f.set_variation_by_axes([500])
-    espace = taille * 0.02
-    larg = sum(f.getlength(c) + espace for c in s) - espace
-    assert larg < 960, s
-    im = Image.new("L", (L, int(taille * 2.4)))
-    d, x = ImageDraw.Draw(im), (L - larg) / 2
-    for c in s:
-        d.text((x, taille * 0.6), c, 255, font=f)
-        x += f.getlength(c) + espace
-    a = np.asarray(im, np.float32) / 255
-    return a, np.clip(cv2.GaussianBlur(a, (0, 0), taille * 0.28) * 1.9, 0, 1)
+def phrase(s, grande, taille):
+    """Les calques d'une phrase : lettres, bord intérieur, lueur, ombre, et la hauteur de la ligne de base."""
+    dossier = DEPOT / "videos/styles/polices"
+    f = ImageFont.truetype(str(dossier / ("Fraunces-BoldItalic.ttf" if grande else "Quicksand.ttf")), taille)
+    if not grande:
+        f.set_variation_by_axes([700])
+    assert f.getlength(s) < 1000, (s, f.getlength(s))
+    base, h = int(taille * 1.5), int(taille * 2.4)
+    im = Image.new("L", (L, h))
+    ImageDraw.Draw(im).text((L / 2, base), s, 255, font=f, anchor="ms")
+    a = np.asarray(im)
+    dedans = cv2.distanceTransform((a > 127).astype(np.uint8), cv2.DIST_L2, 5)
+    a = a.astype(np.float32) / 255
+    bord = a * np.exp(-((dedans - 1) / (taille * 0.024)) ** 2)
+    lueur = cv2.GaussianBlur(a, (0, 0), taille * 0.11)
+    return a, cv2.GaussianBlur(bord, (0, 0), 0.8), lueur, np.clip(cv2.GaussianBlur(a, (0, 0), 26) * 1.7, 0, 1), base
 
 
 def ecrire(image, t):
-    for s, taille, y, debut, fin in TEXTES:
+    """Les petites phrases sont blanches ; les mots forts ont un cœur blanc et un bord d'eau bleu et rose, où court un reflet."""
+    x = np.arange(L, dtype=np.float32)[None]
+    for s, grande, taille, y, debut, fin in TEXTES:
         if not debut < t < fin:
             continue
-        a, ombre = phrase(s, taille)
-        u, v = ss((t - debut) / 0.9), ss((fin - t) / 0.5)
-        flou = 9 * (1 - u) + 7 * (1 - v)  # la phrase se forme comme une mise au point
-        if flou > 0.3:
-            a = cv2.GaussianBlur(a, (0, 0), flou)
-        y0 = round(y - taille * 0.6)
-        zone = image[y0:y0 + a.shape[0]]
-        zone *= 1 - 0.62 * (ombre * u * v)[..., None]
-        zone += (np.float32(BLANC) - zone) * (a * u * v)[..., None]
+        a, bord, lueur, ombre, base = phrase(s, grande, taille)
+        v = float(ss((fin - t) / 0.4))
+        pente = 0.35 * (np.arange(a.shape[0], dtype=np.float32)[:, None] - base)
+        front = 40 + (t - debut) / (0.85 if grande else 0.6) * 1200  # la phrase se découvre de gauche à droite
+        u = ss((front - x + pente) / 200)
+        y0 = round(y - base + 16 * (1 - float(ss((t - debut) / 0.7))))
+        d = max(0, -y0)
+        zone = image[y0 + d:y0 + a.shape[0]]
+        a, bord, lueur, ombre, u = (k[d:] * (v if k is u else 1) for k in (a, bord, lueur, ombre, u))
+        zone *= 1 - 0.66 * (ombre * u)[..., None]
+        if grande:
+            m = 0.5 + 0.5 * np.sin(x / 210 - 1.6 * t + pente[d:] / 90)
+            teinte = np.float32((0.16, 0.62, 1.0)) * (1 - m[..., None]) + np.float32((1.0, 0.16, 0.55)) * m[..., None]
+            zone += (1 - np.clip(zone, 0, 1)) * teinte * (0.55 * lueur * u)[..., None]
+            zone += (np.float32(BLANC) - zone) * (a * u)[..., None]
+            zone += (teinte - zone) * (0.80 * bord * u)[..., None]
+            reflet = np.exp(-((x - pente[d:] - ((t - debut) * 520 % 2600 - 200)) / 38) ** 2)
+            zone += (1 - np.clip(zone, 0, 1)) * (a * u * reflet)[..., None]
+        else:
+            zone += (np.float32(BLANC) - zone) * (a * u)[..., None]
+        eclair = np.exp(-((front - x - 100) / 60) ** 2) * v  # le front de lumière qui écrit
+        zone += (1 - np.clip(zone, 0, 1)) * np.float32((0.7, 0.88, 1)) * (np.clip(a + lueur, 0, 1) * eclair * 0.8)[..., None]
 
 
 @functools.cache
@@ -155,13 +173,13 @@ def finir(i, calques):
     a = t - IMPACT
     if 0 <= a < 0.35:
         y += (1 - y) * 0.55 * float(np.exp(-a * 14))
-    a = t - ECLAT
+    a = t - LANCER
     if 0 <= a < 0.5:
-        y += (1 - y) * 0.45 * float(np.exp(-a * 11)) * np.float32((0.85, 0.93, 1))
-    if t > LOGO - 0.6:  # la rue s'assombrit derrière le contact
+        y += (1 - y) * 0.30 * float(np.exp(-a * 9)) * np.float32((0.85, 0.93, 1))
+    if t > LOGO - 0.6:  # la façade s'assombrit derrière le contact
         yy = np.arange(H, dtype=np.float32)
-        bande = ss((yy - 1040) / 170) * (1 - 0.6 * ss((yy - 1560) / 260))
-        y *= (1 - 0.68 * bande * float(ss((t - LOGO + 0.6) / 1.0)))[:, None, None]
+        bande = ss((yy - 600) / 120) * (1 - ss((yy - 1015) / 90))
+        y *= (1 - 0.62 * bande * float(ss((t - LOGO + 0.6) / 1.0)))[:, None, None]
     poser_logo(y, t, infos["logo"])
     ecrire(y, t)
     y += np.random.default_rng(i).normal(0, 0.009, (H, L, 1)).astype(np.float32)

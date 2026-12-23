@@ -1,7 +1,7 @@
 """La musique de « La goutte », entièrement synthétisée : python son.py sortie.wav
 
-Nappe grave et gouttes, chute, silence, impact ; puis une basse profonde et un rythme lent (80 à la minute),
-calé sur la danse ; enfin l'éclat, et les trois notes du logo.
+Nappe grave et gouttes, chute, silence, impact ; puis une basse profonde et un rythme souple (100 à la minute),
+calé sur la danse ; enfin la lumière jaillit, et les trois notes du logo.
 """
 import sys
 import wave
@@ -9,8 +9,8 @@ from pathlib import Path
 
 import numpy as np
 
-SR, DUREE, TEMPS = 48000, 29.0, 0.75
-CHUTE, IMPACT, DANSE, ECLAT, LOGO = 4.6, 6.6, 11.0, 23.0, 26.2
+SR, DUREE, TEMPS = 48000, 30.0, 0.6
+CHUTE, IMPACT, DANSE, LANCER, LOGO = 4.6, 6.6, 11.0, 23.0, 26.5
 hasard = np.random.default_rng(6)
 N = int(SR * DUREE)
 sec, salle = np.zeros((N, 2)), np.zeros((N, 2))
@@ -107,20 +107,20 @@ t = temps(1.8)
 poser(souffle(1.8, 500, 7000) * (np.minimum(1, t / 0.006) * np.exp(-t * 3.2))[:, None], IMPACT, 0.42, 0, 0.6)
 for _ in range(38):
     poser(goutte(hasard.integers(84, 104), 0.25), IMPACT + 0.12 + hasard.random() ** 1.6 * 2.6, 0.075 * hasard.random(), hasard.uniform(-0.9, 0.9), 0.7)
-# --- L'homme d'eau se lève sans se lever : la nappe s'ouvre, un cœur bat ----------------------------
+# --- L'homme d'eau apparaît : la nappe s'ouvre, un cœur bat ----------------------------
 poser(nappe((33, 45, 52, 57, 60), 2.9, 1100, 1.6, 0.6), 8.2, 0.55, 0, 0.5)
 for k in range(4):
-    poser(caisse(), 8.0 + 0.75 * k, 0.35 + 0.12 * k, 0, 0.12)
+    poser(caisse(), 8.6 + 0.6 * k, 0.35 + 0.12 * k, 0, 0.12)
 t = temps(1.5)
 poser(souffle(1.5, 2500, 9000) * ((t / 1.5) ** 4)[:, None], DANSE - 1.5, 0.35, 0, 0.3)
 # --- Danse -------------------------------------------------------------------------------------------
-ACCORDS = [(33, (57, 60, 64, 71)), (29, (57, 60, 64, 67)), (38, (57, 60, 65, 69)), (28, (56, 59, 64, 69))]
+ACCORDS = [(33, (57, 60, 64, 71)), (29, (57, 60, 64, 67)), (38, (57, 60, 65, 69)), (28, (56, 59, 64, 69)), (33, (57, 60, 64, 71)), (36, (60, 64, 67, 74))]
 for m, (b, a) in enumerate(ACCORDS):
     q = DANSE + 4 * TEMPS * m
-    poser(nappe(a, 3.0, 1300 + 350 * m, 0.25, 0.7), q, 0.60, 0, 0.45)
+    poser(nappe(a, 4 * TEMPS, 1300 + 350 * m, 0.2, 0.7), q, 0.60, 0, 0.45)
     for s, n, l in ((0, b, 1.1), (1.5, b, 0.35), (2.0, b + 7, 0.5), (2.75, b + 12, 0.3), (3.25, b + 10, 0.5)):
         poser(basse(n, l * TEMPS), q + s * TEMPS, 0.38, 0, 0.03)
-    for s in (0, 1.75, 2.5) if m % 2 else (0, 2.5):
+    for s in (0, 1, 2, 3, 3.5) if m % 2 else (0, 1, 2, 3):
         poser(caisse(), q + s * TEMPS, 0.66, 0, 0.06)
     for s in (1, 3):
         poser(claquement(), q + s * TEMPS, 0.30, 0.05, 0.45)
@@ -132,15 +132,15 @@ for m, (b, a) in enumerate(ACCORDS):
         for r in range(4):  # échos
             poser(verre(arp[k]), q + (s + 0.75 * r) * TEMPS, 0.20 * 0.45**r, (-0.5, 0.5)[(k + r) % 2], 0.55)
 t = temps(2.2)
-poser(souffle(2.2, 1500, 9000) * ((t / 2.2) ** 5)[:, None], ECLAT - 2.2, 0.55, 0, 0.3)
-# --- Éclat, puis les gouttes se posent une à une dans le logo ---------------------------------------
-poser(grave(), ECLAT, 0.9, 0, 0.3)
+poser(souffle(2.2, 1500, 9000) * ((t / 2.2) ** 5)[:, None], LANCER - 2.2, 0.55, 0, 0.3)
+# --- La lumière jaillit, puis les gouttes se posent une à une dans le logo ---------------------------------------
+poser(grave(), LANCER, 0.9, 0, 0.3)
 t = temps(2.5)
-poser(souffle(2.5, 2500, 12000) * (np.minimum(1, t / 0.004) * np.exp(-t * 2.4))[:, None], ECLAT, 0.35, 0, 0.7)
-poser(nappe((36, 48, 55, 60, 64, 67), 4.6, 1700, 0.5, 1.4), ECLAT, 0.5, 0, 0.55)
+poser(souffle(2.5, 2500, 12000) * (np.minimum(1, t / 0.004) * np.exp(-t * 2.4))[:, None], LANCER, 0.35, 0, 0.7)
+poser(nappe((36, 48, 55, 60, 64, 67), 4.6, 1700, 0.5, 1.4), LANCER, 0.5, 0, 0.55)
 for k in range(70):
     u = k / 70
-    poser(goutte([72, 76, 79, 84, 88, 91, 96][hasard.integers(7)] + (12 if hasard.random() < 0.3 else 0), 0.5), ECLAT + 0.2 + 2.9 * u**0.8, 0.05 + 0.05 * u, hasard.uniform(-0.8, 0.8), 0.75)
+    poser(goutte([72, 76, 79, 84, 88, 91, 96][hasard.integers(7)] + (12 if hasard.random() < 0.3 else 0), 0.5), LANCER + 0.2 + 2.9 * u**0.8, 0.05 + 0.05 * u, hasard.uniform(-0.8, 0.8), 0.75)
 
 
 def signature():
