@@ -77,11 +77,11 @@ def camera(t):
     if t < IMPACT:
         z = hauteur_goutte(t)
         c = cles(t, [(0, (0.9, -3.3, 1.15, 0.10, 40)), (CHUTE, (-0.35, -2.75, 0.75, -0.12, 38)), (IMPACT, (0, -2.7, 0.42, 0.10, 36))])
-        return (c[0], c[1], z + c[2]), (0, 0, z + c[3]), c[4], 0.9
+        return (c[0], c[1], z + c[2]), (0, 0, z + c[3]), c[4], 2.8
     a, r, z, vise, champ = cles(t, [(IMPACT, (0, 2.7, 0.42, 0.10, 36)), (NAISSANCE, (-4, 3.3, 0.45, 0.32, 36)), (11.0, (-30, 5.8, 0.75, 1.00, 31)), (15.4, (-26, 5.0, 0.95, 1.12, 32)),
                                     (20.2, (26, 5.7, 0.9, 1.12, 33)), (24.0, (0, 8.4, 1.15, 1.80, 33)), (DUREE, (0, 8.4, 1.15, 1.80, 33))])
     a = math.radians(a)
-    return (r * math.sin(a), -r * math.cos(a), z), (0, 0, vise), champ, 0.42
+    return (r * math.sin(a), -r * math.cos(a), z), (0, 0, vise), champ, 1.15
 
 
 # --- Eau ----------------------------------------------------------------------------------------
@@ -121,7 +121,7 @@ class Eau:
     """Tout ce qui est refait à chaque image."""
 
     def __init__(self):
-        self.mat, self.vive, self.argent, self.objets = matiere_eau(), matiere_eau(1.5), matiere_eau(2.6), []
+        self.mat, self.vive, self.argent, self.objets = matiere_eau(), matiere_eau(4.5, (0.55, 0.85, 1)), matiere_eau(5, (0.7, 0.9, 1)), []
         self.claire = matiere_eau(0.35)
         self.argent.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.12
         self.eclairee = bpy.data.collections.new("eau éclairée")  # les contre-jours n'éclairent que l'eau, pas le sol
@@ -395,18 +395,18 @@ def fontaines(eau, t, mats):
     f = np.array([(i * nc + k, i * nc + (k + 1) % nc, (i + 1) * nc + (k + 1) % nc, (i + 1) * nc + k) for i in range(nz - 1) for k in range(nc)])
     eclat = 0.75 + 0.25 * ss((t - IMPACT) / 2) + 0.35 * ss((t - LANCER) / 0.8)
     groupes = [([], []) for _ in mats]
-    for n, a in enumerate(np.linspace(-1.15, 1.15, 17)):
-        x0, y0 = 6.6 * math.sin(a), 6.6 * math.cos(a)
-        haut = (2.1 + 0.5 * math.cos(3 * a)) * eclat * (1 + 0.16 * math.sin(math.tau * (t - DANSE) / (3 * TEMPO) + 0.9 * n))
+    for n, a in enumerate(np.linspace(-1.25, 1.25, 15)):
+        x0, y0 = 8.2 * math.sin(a), 8.2 * math.cos(a)
+        haut = (1.35 + 0.35 * math.cos(3 * a)) * eclat * (1 + 0.16 * math.sin(math.tau * (t - DANSE) / (3 * TEMPO) + 0.9 * n))
         v, k = groupes[n % len(mats)]
         for brin in range(18):  # chaque jet : des brins fins qui montent et s'ouvrent en gerbe
             u, ph = np.linspace(0, r.uniform(0.5, 0.68), nz), r.uniform(0, 6.28, 3)
             b = brin * 2.4 + 0.4 * n
-            portee = haut * (0.04 + 0.26 * r.random())
-            z = haut * (0.55 + 0.45 * r.random()) * 4 * u * (1 - u)
+            portee = haut * (0.015 + 0.075 * r.random())
+            z = haut * (0.35 + 0.65 * r.random()) * 4 * u * (1 - u)
             ax = x0 + math.cos(b) * portee * 2 * u + 0.02 * np.sin(14 * u - 9 * t + ph[0])
             ay = y0 + math.sin(b) * portee * 2 * u + 0.02 * np.sin(12 * u - 9 * t + ph[1])
-            e = 0.013 * (1 + 0.95 * np.clip(3 * u - 0.6, 0, 1) * np.sin(95 * u - 38 * t + ph[2]))  # la veine se découpe en perles
+            e = 0.010 * (1 + 0.98 * np.clip(6 * u - 0.6, 0, 1) * np.sin(150 * u - 38 * t + ph[2]))  # la veine se découpe en perles
             e *= np.clip((u[-1] - u) * 9, 0, 1) ** 0.6  # et s'efface à la crête : l'eau monte, elle ne dégouline pas
             p = np.stack([ax[:, None] + e[:, None] * np.cos(c), ay[:, None] + e[:, None] * np.sin(c), np.repeat(z[:, None], nc, 1)], -1).reshape(-1, 3)
             k.append(f + len(v) * nz * nc)
@@ -453,7 +453,7 @@ def main():
     danseur.repere = lieu.poser("repère", None)
     miroir = lieu.matiere("flaque", (0.004, 0.005, 0.012), 0.03)
     encres = [matiere_eau(9, (0.10, 0.26, 1)), matiere_eau(8, (1, 0.05, 0.08))]  # l'eau du logo, aux couleurs de la marque
-    jets = [matiere_eau(2.4, c) for c in ((0.22, 0.68, 1), (1, 0.32, 0.62), (0.75, 0.88, 1))]
+    jets = [matiere_eau(2.2, c) for c in ((0.22, 0.68, 1), (1, 0.32, 0.62), (0.55, 0.40, 1))]
     neon = lieu.matiere("néon", (0.02, 0.02, 0.03), 0.3, lueur=(0.05, 0.55, 1), force=1)
     siege = chaise(danseur.f["assise"], neon)
     # Contre-jours : deux hautes lames de lumière, bleue et rose, dessinent les bords de l'eau.
