@@ -362,7 +362,7 @@ function carte(g) {
   return `<article data-id="${g.id}" data-etat="${esc(g.etat)}">${visuel}
     <div><span class="etat ${esc(g.etat)}">${esc(ETATS[g.etat])}</span>
     <h3>${esc(t.accroche.join(" "))}</h3>
-    <p class="aide">${esc(t.activite)}, style ${esc(nom)}${g.ambiance ? ` : ${esc(g.ambiance)}` : ""}</p></div>${suite}</article>`;
+    <p class="aide">${esc(t.activite)}, style ${esc(nom)}</p>${g.ambiance ? `<p class="aide">${esc(phrases(g.ambiance))}</p>` : ""}</div>${suite}</article>`;
 }
 
 // Seules les cartes dont l'état a changé sont redessinées : une vidéo en lecture ou des cases

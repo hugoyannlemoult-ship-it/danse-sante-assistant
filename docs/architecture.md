@@ -150,6 +150,8 @@ Ajouter un écran au menu demande une ligne dans `ENTREES`.
 | Styles choisis dans une galerie d'images (`videos/styles/apercus/CODE.jpg`, 360 × 640) | Une image se comprend plus vite qu'un nom |
 | Bouton « Créer la vidéo » toujours visible (barre en bas sur téléphone, colonne à droite sur PC) | La page est longue sur téléphone |
 | Lignes trop longues coupées automatiquement entre deux mots | Le moteur accepte 25 caractères par ligne ; Christelle n'a pas à les compter |
+| « Proposer trois idées » placé au-dessus des textes qu'il remplit | On voit tout de suite ce qui change ; un bouton rend les textes écrits avant |
+| « Faire une autre version » sur chaque pub | Mêmes textes, autres couleurs, danseurs et musique, en un clic |
 | Changer d'activité ne remplace que les textes non modifiés | Ne jamais perdre ce que Christelle a écrit |
 | Contrastes d'au moins 4,5:1 (texte) et 3:1 (bords), cibles d'au moins 44 px | Critères d'accessibilité WCAG 2.1 AA, contrôlés avec axe-core en clair et en sombre |
 
