@@ -1,5 +1,6 @@
 """L'IA locale : contrôle des textes, reprises et textes de réserve, avec un faux serveur Ollama."""
 
+import io
 import json
 import random
 import shutil
@@ -14,8 +15,8 @@ import pytest
 from assistant import idees, variantes
 from assistant.config import charger_activites
 from assistant.generation import Generateur
-from assistant.ia import (IAIndisponible, IALocale, Reglages, controler_texte, couper, lire_reglages, nettoyer,
-                          ressemble)
+from assistant.ia import (Equipe, IAGemini, IAIndisponible, IALocale, Reglages, ReglagesGemini, controler_texte, couper,
+                          lire_reglages, lire_reglages_gemini, nettoyer, ressemble)
 from assistant.textes import ecarts
 from assistant.web import fabrique_gestionnaire
 from test_web import _calculer
@@ -264,3 +265,53 @@ def test_par_le_web(generateur):
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+# --- Gemini, avec l'IA locale en secours ---
+
+@pytest.fixture
+def gemini(monkeypatch):
+    recues = []
+
+    def lancer(*reponses):
+        reste = list(reponses)
+
+        def ouvrir(requete, timeout):
+            recues.append((requete, json.loads(requete.data)))
+            if not reste:
+                raise urllib.error.HTTPError(requete.full_url, 429, "Too Many Requests", {}, None)
+            return io.BytesIO(json.dumps({"steps": [
+                {"type": "thought", "content": [{"type": "text", "text": "hum"}]},
+                {"type": "model_output", "content": [{"type": "text", "text": json.dumps(reste.pop(0))}]}]}).encode())
+
+        ia = IAGemini(ReglagesGemini("cle-secrete"))
+        monkeypatch.setattr(ia, "_ouvrir", ouvrir)
+        return ia, recues
+
+    return lancer
+
+
+def test_gemini_ecrit_et_corrige(gemini):
+    ia, recues = gemini(reponse(IDEES[0], ("Cours à 10 € seulement",) * 2, IDEES[2]), {"idee2": reponse(*IDEES)["idee2"]})
+    assert all(ia.proposer(BIEN_ETRE, ["a", "b", "c"], MESSAGES, []))
+    requete, corps = recues[0]
+    assert requete.get_header("X-goog-api-key") == "cle-secrete" and "cle-secrete" not in requete.full_url
+    assert corps["model"] == "gemini-helium" and corps["store"] is False
+    assert "seulement" in recues[1][1]["input"] and "À corriger" in recues[1][1]["input"]  # tout l'échange repart
+
+
+def test_gemini_en_panne_puis_ia_locale(gemini, ollama, generateur, capsys):
+    en_ligne, _ = gemini()
+    locale, _ = ollama(reponse(*IDEES))
+    r = idees.proposer(generateur, Equipe(en_ligne, locale), BIEN_ETRE, "neon")
+    assert r["ia"]
+    assert "429" in (erreur := capsys.readouterr().err) and "cle-secrete" not in erreur
+
+
+def test_cle_gemini(tmp_path, monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    config, cle = RACINE / "config" / "ia.toml", tmp_path / "gemini.key"
+    assert not IAGemini(lire_reglages_gemini(config, cle)).prete()
+    cle.write_text("abc\n")
+    reglages = lire_reglages_gemini(config, cle)
+    assert reglages.cle == "abc" and "abc" not in repr(reglages)

@@ -25,6 +25,10 @@ contact) ; trois notes de signature à la fin ; ton chaleureux, sans promesse de
 **Ce qui change à chaque pub** : mise en scène (cadrages, mouvements de caméra, groupes),
 teinte, danseurs, pas, décor, musique, textes et façon de les animer.
 
+**Ajout du 23/12/2026** : un cinquième style, « Fête de quartier », demandé par Christelle : ville
+moderne la nuit, touches fluo, danseurs en ombre bleu nuit avec un halo clair, marché de Noël en
+hiver. Il garde la charte ; les couleurs fluo ne servent qu'aux lumières.
+
 ## Justification
 Les quatre styles sont des scènes de lumière sur fond sombre : ils vont naturellement ensemble.
 

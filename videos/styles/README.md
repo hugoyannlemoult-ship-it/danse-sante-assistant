@@ -1,6 +1,6 @@
-# Quatre styles de pub vidéo
+# Cinq styles de pub vidéo
 
-Des pubs de 13,5 s (vertical 1080 × 1920, 24 images/s) dans quatre styles qui partagent la même
+Des pubs de 13,5 s (vertical 1080 × 1920, 24 images/s) dans cinq styles qui partagent la même
 charte, et qui varient à chaque vidéo. Les vingt styles retirés le 23/12/2026 sont sur la branche
 [`archive/24-styles`](https://github.com/hugoyannlemoult-ship-it/danse-sante-assistant/tree/archive/24-styles/videos/styles).
 
@@ -10,6 +10,7 @@ charte, et qui varient à chaque vidéo. Les vingt styles retirés le 23/12/2026
 | Néons | `neon` | Des enseignes lumineuses qui s'allument sur un mur de briques. | 24 s |
 | Lucioles | `lucioles` | Des points de lumière se rassemblent la nuit et forment les danseurs. | 22 s |
 | Papier et lumière | `lanterne` | Un paysage en papier découpé, éclairé de l'intérieur. | 26 s |
+| Fête de quartier | `fete` | Une place de ville la nuit, avec guirlandes, néons et spots fluo. | 40 s |
 
 La liste lue par l'application est `styles.json` ; l'image de chaque style est `apercus/CODE.jpg`.
 
@@ -37,9 +38,14 @@ leur groupe final. `scene` est la mise en scène, ce qui change le plus d'une pu
 | `ronde` | Une ronde tourne |
 | `croisements` | Les danseurs échangent leurs places |
 | `bras` | Des bras qui se lèvent, puis la caméra découvre le corps |
+| `eclats` | Des plans courts, coupés en rythme |
 | `horizon` | Une personne arrive de loin |
 
 Dans l'application, `assistant/variantes.py` choisit la variante pour s'éloigner des pubs précédentes.
+
+Les décors de « Fête de quartier » : `un` rue en fête, `deux` marché de Noël, `trois` place avec grande
+roue. Dans `styles.json`, `decors_saison` réserve un décor à certains mois : l'appli ne propose le
+marché de Noël qu'en novembre et décembre.
 
 ## Changer les textes et refaire les vidéos
 
@@ -71,7 +77,7 @@ et `--variante` doivent se trouver dans ce dossier.
 - `danseurs.js` : les sept danseurs, leurs pas et leur dessin, en silhouette ou en contour.
 - `danseurs/` : les corps 3D et les mouvements captés sur de vrais danseurs ([mode d'emploi et droits](danseurs/README.md)).
 - `variante.js` : applique la variante avant de charger le film.
-- `mise-en-scene.js` : les huit récits. Chacun est une suite de plans qui donne la place des danseurs
+- `mise-en-scene.js` : les neuf récits. Chacun est une suite de plans qui donne la place des danseurs
   en mètres et le mouvement d'une caméra en perspective.
 - `commun.js` : format, durée, moments des coupes (calés sur la musique) et écran de fin.
 - `base2d.js` : plans, contours et animation des textes.

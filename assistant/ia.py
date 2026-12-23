@@ -1,7 +1,9 @@
-"""L'IA locale : elle écrit, l'appli contrôle, Christelle décide.
+"""L'IA qui écrit les accroches : elle propose, l'appli contrôle, Christelle décide.
 
 Un petit modèle de langue, exécuté sur l'ordinateur par Ollama, écrit en une fois plusieurs
 accroches, et choisit pour chacune le message qui va avec. Il ne fabrique pas la vidéo.
+En option, Gemini (Google, en ligne) passe en premier ; l'IA locale prend le relais s'il ne répond
+pas. Les deux reçoivent les mêmes questions et leurs textes passent les mêmes contrôles.
 
 Un petit modèle se trompe souvent. On lui demande donc peu, et on vérifie :
 1. le message, qui informe, est choisi parmi des phrases des fiches : rien ne peut y être inventé ;
@@ -14,14 +16,16 @@ Un petit modèle se trompe souvent. On lui demande donc peu, et on vérifie :
 from __future__ import annotations
 
 import json
+import os
 import random
 import re
+import sys
 import threading
 import time
 import tomllib
 import urllib.error
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
@@ -70,6 +74,26 @@ def lire_reglages(chemin: Path) -> Reglages:
                         float(d.get("delai_s", 120)))
     except (OSError, KeyError, TypeError, ValueError):  # fichier absent ou mal écrit : l'appli marche sans IA
         return Reglages()
+
+
+@dataclass(frozen=True)
+class ReglagesGemini:
+    cle: str = field(default="", repr=False)  # jamais affichée
+    modele: str = "gemini-helium"
+    adresse: str = "https://generativelanguage.googleapis.com/v1beta"
+    delai_s: float = 30
+
+
+def lire_reglages_gemini(chemin: Path, fichier_cle: Path) -> ReglagesGemini:
+    """Sans clé (variable GEMINI_API_KEY ou fichier secrets/gemini.key), rien n'est envoyé en ligne."""
+    try:
+        d = tomllib.loads(Path(chemin).read_text(encoding="utf-8")).get("gemini", {})
+        cle = os.environ.get("GEMINI_API_KEY") or (
+            Path(fichier_cle).read_text(encoding="utf-8-sig") if Path(fichier_cle).is_file() else "")
+        return ReglagesGemini(cle.strip() if d.get("active", False) else "", str(d.get("modele", ReglagesGemini.modele)),
+                              delai_s=float(d.get("delai_s", 30)))
+    except (OSError, AttributeError, TypeError, ValueError):
+        return ReglagesGemini()
 
 
 # --- Contrôle des textes ---------------------------------------------------------------------
@@ -189,11 +213,17 @@ def schema(choix: dict[str, int]) -> dict:
 
 
 class IALocale:
+    locale = True  # occupe le processeur : elle attend son tour avec les vidéos
+
     def __init__(self, reglages: Reglages):
         self.reglages = reglages
         self._verrou = threading.Lock()  # une question à la fois : le modèle occupe tout le processeur
         # Sans proxy : l'adresse est sur cet ordinateur.
         self._ouvrir = urllib.request.build_opener(urllib.request.ProxyHandler({})).open
+
+    @property
+    def moteurs(self) -> list[IALocale]:
+        return [self]
 
     def _appel(self, chemin: str, corps: dict | None, delai: float) -> dict:
         requete = urllib.request.Request(self.reglages.adresse + chemin, headers={"Content-Type": "application/json"},
@@ -279,3 +309,45 @@ class IALocale:
             if not problemes:
                 break
         return accroche, message, problemes
+
+
+class IAGemini(IALocale):
+    """Gemini, par l'API Interactions de Google. N'envoie que la fiche d'activité et d'anciennes accroches."""
+
+    locale = False
+
+    def __init__(self, reglages: ReglagesGemini):
+        super().__init__(reglages)
+        self._ouvrir = urllib.request.urlopen
+
+    def prete(self) -> bool:
+        return bool(self.reglages.cle)
+
+    def _converser(self, messages: list[dict], format_: dict, limite: float) -> str:
+        reste = limite - time.monotonic()
+        if reste <= 1:
+            raise IAIndisponible("trop lente")
+        consigne, *echange = [m["content"] for m in messages]
+        # Une seule question sans mémoire chez Google : une correction renvoie donc tout l'échange.
+        corps = {"model": self.reglages.modele, "store": False, "system_instruction": consigne, "input": "\n\n".join(echange),
+                 "response_format": {"type": "text", "mime_type": "application/json", "schema": format_},
+                 "generation_config": {"thinking_level": "low"}}
+        requete = urllib.request.Request(self.reglages.adresse + "/interactions", data=json.dumps(corps).encode(), headers={
+            "Content-Type": "application/json", "x-goog-api-key": self.reglages.cle})
+        try:
+            with self._ouvrir(requete, timeout=reste) as r:
+                etapes = json.load(r)["steps"]
+            return "".join(c.get("text", "") for e in etapes if e["type"] == "model_output" for c in e["content"])
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:  # clé refusée, quota atteint, hors ligne…
+            print(f"Gemini n'a pas répondu ({e}).", file=sys.stderr)
+            raise IAIndisponible(str(e)) from e
+
+
+class Equipe:
+    """Plusieurs IA, dans l'ordre où les essayer."""
+
+    def __init__(self, *moteurs: IALocale):
+        self.moteurs = list(moteurs)
+
+    def prete(self) -> bool:
+        return any(m.prete() for m in self.moteurs)

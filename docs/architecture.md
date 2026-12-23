@@ -166,8 +166,8 @@ flowchart LR
     C2 --> K[Christelle choisit,<br/>modifie] --> R[rendre.mjs<br/>fabrique la vidéo]
 ```
 
-- **Variante** : mise en scène (8), teinte (4), décor (3), danseur vedette (7), pas (4) et animation du
-  texte (5), soit 13 440 combinaisons par style, plus le sens de l'image. On en tire 200 au hasard et
+- **Variante** : mise en scène (9), teinte (4), décor (3), danseur vedette (7), pas (4) et animation du
+  texte (5), soit 15 120 combinaisons par style, plus le sens de l'image. On en tire 200 au hasard et
   on garde la plus différente des huit dernières pubs du style, la mise en scène comptant le plus ;
   une combinaison déjà faite n'est jamais reprise.
 - **IA** : elle n'écrit que l'accroche, avec un sujet et une forme imposés, et choisit le message

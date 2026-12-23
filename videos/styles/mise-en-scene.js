@@ -91,6 +91,15 @@ const RECITS = {
     { duree: 1.875, camera: u => glisse(cam(0.55, 760, 2130), cam(0.75, 760, 2130), u, 1.875), qui: () => [['nadia', 0.65, 0]] },
     fin(['claire', 'marc', 'nadia'], cam(0, 350, 1650)),
   ],
+  // Des plans courts, coupés sur la musique : un couple, des visages, tout le groupe.
+  eclats: [
+    { duree: 1.5, camera: u => glisse(cam(0, 430, 1655), cam(0, 540, 1690), u, 1.5), qui: () => duo() },
+    { duree: 1.5, camera: u => glisse(cam(0.1, 610, 1800), cam(0.35, 640, 1830), u, 1.5), qui: () => [['nadia', -0.25, 0], ['paul', 0.8, 0.4]] },
+    { duree: 1.5, camera: u => glisse(cam(0, 350, 1640), cam(0, 420, 1655), u, 1.5), qui: () => [['claire', -0.95, 0], ['marc', 0.95, 0], ['mei', 0, 1.4]] },
+    { duree: 2.25, camera: u => cam(lerp(-1.1, 1, u / 2.25), 560, 1700), qui: () => [['paul', -1.3, 0], ['ines', -0.2, 0.3], ['nadia', 0.9, 0], ['marc', 1.9, 0.3]] },
+    { duree: 2.25, camera: u => glisse(cam(0, 520, 1690), cam(0, 330, 1645), u, 2), qui: () => [...duo(0, 0), ['nadia', -1.25, 1], ['mei', 1.25, 1]] },
+    fin(['couple', 'nadia', 'mei'], cam(0, 330, 1645)),
+  ],
   // Une petite silhouette au loin s'approche ; les autres apparaissent derrière elle.
   horizon: [
     { duree: 4.5, camera: u => glisse(cam(0, 520, 1600), cam(0, 500, 1670), u, 4), qui: u => [['claire', 0, reglage.assis ? 3 * (1 - ss(u / 4)) : 15 * (1 - ss((u + 0.5) / 4.4))]] },

@@ -32,6 +32,18 @@ def charger(dossier: Path) -> dict | None:
     return catalogue if all(catalogue.values()) else None
 
 
+def de_saison(catalogue: dict | None, style: dict, mois: int) -> dict | None:
+    """Sans les décors hors saison du style : le marché de Noël ne sort qu'en novembre et décembre.
+
+    `style` vient de styles.json ; `decors_saison` y associe un décor à ses mois.
+    """
+    if not catalogue:
+        return catalogue
+    saisons = style.get("decors_saison") or {}
+    decors = {c: nom for c, nom in catalogue["decor"].items() if mois in saisons.get(c, [mois])}
+    return {**catalogue, "decor": decors or catalogue["decor"]}
+
+
 def valider(catalogue: dict, variante) -> dict[str, str]:
     """Ne garde que des choix connus : la demande vient du navigateur."""
     if not isinstance(variante, dict):
