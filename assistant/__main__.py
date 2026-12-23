@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 from . import marque
-from .acces import Acces, MotDePasseInvalide, definir_mot_de_passe
+from .acces import LONGUEUR_MIN, Acces, definir_mot_de_passe
 from .atelier import Atelier
 from .config import ErreurConfiguration, charger_activites, charger_priorites
 from .generation import Generateur
@@ -85,17 +85,41 @@ def commande_serveur(args: argparse.Namespace) -> int:
     return 0
 
 
-def commande_mot_de_passe(args: argparse.Namespace) -> int:
-    mot = getpass.getpass("Nouveau mot de passe : ")
-    if mot != getpass.getpass("Encore une fois : "):
-        print("Les deux saisies sont différentes.", file=sys.stderr)
-        return 2
+def _vider_clavier() -> None:
+    """Oublie les touches tapées avant la question, par exemple Entrée pendant les téléchargements."""
     try:
-        definir_mot_de_passe(args.acces, mot)
-    except MotDePasseInvalide as e:
-        print(e, file=sys.stderr)
+        import msvcrt  # Windows
+    except ImportError:
+        import termios
+        try:
+            termios.tcflush(sys.stdin, termios.TCIFLUSH)
+        except (termios.error, OSError, ValueError):  # l'entrée n'est pas un clavier
+            pass
+        return
+    while msvcrt.kbhit():
+        msvcrt.getwch()
+
+
+def commande_mot_de_passe(args: argparse.Namespace) -> int:
+    print("Rien ne s'affiche pendant la frappe, c'est normal. Terminez par la touche Entrée.")
+    _vider_clavier()
+    try:
+        while True:
+            mot = getpass.getpass("Nouveau mot de passe : ")
+            if not mot:
+                print("Rien n'a été saisi. Recommençons.")
+            elif len(mot) < LONGUEUR_MIN:
+                print(f"Il faut au moins {LONGUEUR_MIN} caractères. Recommençons.")
+            elif mot != getpass.getpass("Le même, encore une fois : "):
+                print("Les deux saisies sont différentes. Recommençons.")
+            else:
+                break
+    except (EOFError, KeyboardInterrupt):
+        print("\nAucun mot de passe enregistré.", file=sys.stderr)
         return 2
-    print(f"Mot de passe enregistré (empreinte seulement) dans {args.acces}. Redémarrez le serveur.")
+    definir_mot_de_passe(args.acces, mot)
+    print(f"Mot de passe enregistré (empreinte seulement) dans {args.acces}. "
+          "Si l'appli est ouverte, relancez-la.")
     return 0
 
 

@@ -76,7 +76,7 @@ ollama pull gemma3:4b || echo L'IA n'a pas pu être installée. L'appli marche s
 
 if not exist secrets\acces.json (
   echo.
-  echo Choisissez le mot de passe de l'appli : 8 caractères au moins.
+  echo Choisissez le mot de passe de l'appli : 8 caractères au moins. Tapez-le deux fois.
   py -3 -m assistant mot-de-passe || goto erreur
 )
 
