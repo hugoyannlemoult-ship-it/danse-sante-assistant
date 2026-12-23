@@ -124,10 +124,20 @@ def test_musique_choisie(generateur, monkeypatch):
     assert "--musique" in generateur.video(g["id"]).read_text()
     assert not (generateur.racine / g["id"] / "m.wav").exists()
     # Une demande enregistrée avant l'arrivée des musiques se fabrique toujours.
+    monkeypatch.setattr(generation.musiques, "numpy_disponible", lambda: True)
     g = generateur.demander(DEMANDE)
     generateur._ecrire({k: v for k, v in g.items() if k != "musique"})
     generateur.fabriquer(g["id"])
     assert "--musique" not in generateur.video(g["id"]).read_text()
+
+
+def test_sans_numpy_la_valse_enregistree_remplace_la_musique_du_style(generateur, monkeypatch):
+    (generateur.styles / "styles.json").write_text('[{"code": "neon", "nom": "Néon"}]')
+    monkeypatch.setattr(generation.musiques, "numpy_disponible", lambda: False)
+    g = generateur.demander(DEMANDE)
+    generateur.fabriquer(g["id"])
+    assert "valse-lente.mp3" in generateur.video(g["id"]).read_text()
+    assert generation.musiques.ecoute("valse-lente").is_file()  # le MP3 du catalogue n'est pas effacé
 
 
 def test_echec_du_moteur_signale(generateur):

@@ -32,6 +32,15 @@ def ecoute(code: str) -> Path:
     return DOSSIER / f"{code}.mp3"
 
 
+def numpy_disponible() -> bool:
+    """Faux si numpy manque, ou si Windows refuse de charger ses fichiers (ils ne sont pas signés)."""
+    try:
+        import numpy  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
 def preparer(code: str, duree: float, dossier: Path) -> Path:
     """Compose le morceau à la durée de la vidéo dans `dossier`, et renvoie le fichier à utiliser."""
     secours = ecoute(code)

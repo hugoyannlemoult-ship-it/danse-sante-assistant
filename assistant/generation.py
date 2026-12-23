@@ -45,6 +45,7 @@ STYLES = {  # secours si videos/styles/styles.json est absent ; durées mesurée
 LIGNE_MAX = 25  # au-delà, le moteur réduit fortement la taille du texte
 MUSIQUE_AUTO = "auto"  # l'appli choisit la musique la moins récemment utilisée
 DUREE_VIDEO = 13.5  # secondes, comme DUREE dans videos/styles/commun.js
+MUSIQUE_DE_SECOURS = "valse-lente"
 DUREE_MAX = 30 * 60  # secondes : au-delà, on considère que le rendu est bloqué
 
 
@@ -297,6 +298,9 @@ class Generateur:
             if g.get("musique"):  # absente des demandes faites avant l'arrivée des musiques
                 composee = musiques.preparer(g["musique"], DUREE_VIDEO, dossier)
                 commande += ["--musique", str(composee)]
+            elif not musiques.numpy_disponible() and self.liste_musiques():
+                # La musique du style se calcule avec numpy : sans lui, la valse enregistrée la remplace.
+                commande += ["--musique", str(musiques.ecoute(MUSIQUE_DE_SECOURS))]
             r = subprocess.run(
                 commande,
                 cwd=self.styles, capture_output=True, timeout=DUREE_MAX,

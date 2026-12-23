@@ -49,10 +49,11 @@ Voir [l'architecture](docs/architecture.md).
 
 ### Installer et lancer sur Windows
 
-1. Télécharger le dépôt (bouton **Code → Download ZIP** sur GitHub), puis **l'extraire** :
-   clic droit sur le ZIP → **Extraire tout…**. Les fichiers ne se lancent pas depuis l'intérieur du ZIP.
-   Si Windows affiche « Windows a protégé votre ordinateur », cliquer sur
-   **Informations complémentaires → Exécuter quand même**.
+1. Télécharger le dépôt (bouton **Code → Download ZIP** sur GitHub). **Avant de l'extraire** :
+   clic droit sur le ZIP → **Propriétés** → cocher **Débloquer** → **OK**. Sans cela, le Contrôle
+   intelligent des applications de Windows 11 peut bloquer l'installation.
+   Ensuite, clic droit sur le ZIP → **Extraire tout…**. Les fichiers ne se lancent pas depuis l'intérieur du ZIP.
+   Un blocage persiste ? Voir [Installer sur Windows](docs/installation-windows.md).
 2. Double-cliquer sur **`installer-windows.bat`** : il installe Python, Node.js et FFmpeg s'ils
    manquent, prépare les styles vidéo et demande de choisir le mot de passe.
    Il propose aussi l'**IA locale** (gratuite, facultative, environ 3,3 Go) qui écrit les idées de pub.

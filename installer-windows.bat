@@ -1,6 +1,7 @@
 @echo off
 rem Installation de l'Assistant Danse Santé sur Windows 10 ou 11 (double-clic).
 rem Installe ce qui manque avec winget (fourni avec Windows), puis prépare l'appli.
+rem Si Windows bloque ce fichier ou un programme : docs\installation-windows.md
 chcp 65001 >nul
 cd /d "%~dp0"
 if not exist "%~dp0assistant\__main__.py" (
@@ -45,14 +46,16 @@ if "%RELANCER%"=="1" (
   exit /b 0
 )
 
-echo Modules Python pour la musique des pubs générées...
-py -3 -m pip install --user --quiet numpy || goto erreur
+echo Module Python pour composer les musiques...
+py -3 -m pip install --user --quiet numpy
 
 if exist videos\styles\package.json (
   echo Styles de pubs vidéo : installation des modules, cela peut prendre quelques minutes...
   pushd videos\styles
   call npm install --no-audit --no-fund || goto erreur
-  call npx playwright install chromium || goto erreur
+  rem Les images des pubs sont dessinées par Edge, déjà présent. Chromium n'est téléchargé que si Edge ne marche pas.
+  echo Essai du moteur vidéo...
+  node rendre.mjs --essai >nul 2>nul || call npx playwright install chromium
   popd
 ) else (
   echo Les styles de pubs vidéo ne sont pas encore dans ce dossier : la génération sera indisponible.
@@ -75,6 +78,22 @@ if not exist secrets\acces.json (
   echo.
   echo Choisissez le mot de passe de l'appli : 8 caractères au moins.
   py -3 -m assistant mot-de-passe || goto erreur
+)
+
+echo.
+echo  === Vérification ===
+set BLOQUE=0
+ffmpeg -version >nul 2>nul && (echo   OK      FFmpeg, pour toutes les vidéos) || (echo   ECHEC   FFmpeg : aucune vidéo ne pourra être fabriquée& set BLOQUE=1)
+py -3 -c "import numpy" >nul 2>nul && (echo   OK      Musiques sur mesure) || (echo   ECHEC   Musiques sur mesure : les musiques enregistrées seront utilisées& set BLOQUE=1)
+if exist videos\styles\rendre.mjs (
+  pushd videos\styles
+  node rendre.mjs --essai >nul 2>nul && (echo   OK      Pubs animées) || (echo   ECHEC   Pubs animées : le moteur vidéo ne démarre pas& set BLOQUE=1)
+  popd
+)
+if "%BLOQUE%"=="1" (
+  echo.
+  echo Un élément ne marche pas. Si Windows a affiché « une partie de cette application a été bloquée »,
+  echo lisez docs\installation-windows.md. Le reste de l'appli fonctionne.
 )
 
 echo.
