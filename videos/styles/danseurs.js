@@ -64,7 +64,9 @@ function formes(nom, t) {
   const cle = nom + TROUPE[nom].corps + TROUPE[nom].assis + pas + graine + t.toFixed(4);
   let f = recentes.get(cle);
   if (!f) {
-    f = distribution(nom).map(({ corps, danse }) => ({ corps, danse, boucles: [...silhouette(corps, danse, t), ...(danse.assis && corps.tenue === 'robe' ? robeAssise(corps, danse, t) : [])] }));
+    f = distribution(nom).map(({ corps, danse }, danseur) => ({ corps, danse, danseur, S: squelette(corps, danse, t), boucles: [...silhouette(corps, danse, t), ...(danse.assis && corps.tenue === 'robe' ? robeAssise(corps, danse, t) : [])] }));
+    // Un couple : le partenaire du fond d'abord, découpé autour de celui de devant (voir `autour`).
+    if (f.length > 1) { f.sort((a, b) => a.S.P[0][2] - b.S.P[0][2]); f[0].devant = f[1].boucles; }
     if (recentes.size > 40) recentes.delete(recentes.keys().next().value);
     recentes.set(cle, f);
   }
@@ -76,33 +78,51 @@ function tracerBoucles(ctx, boucles) {
 }
 // peindre(partie) remplit le chemin courant. Parties : 'chaise', puis 'corps' (une fois par danseur).
 export function dessiner(ctx, nom, t, peindre) {
-  for (const { corps, danse, boucles } of formes(nom, t)) {
+  for (const { corps, danse, boucles, devant } of formes(nom, t)) {
+    if (devant) { ctx.save(); tracerBoucles(ctx, autour(devant)); ctx.clip(); }
     if (danse.assis) for (const planche of chaise(corps, danse.tour)) { tracerBoucles(ctx, [planche]); peindre('chaise'); }
     tracerBoucles(ctx, boucles); peindre('corps');
+    if (devant) ctx.restore();
   }
 }
 
+// Un filet vide sépare les deux partenaires : sans lui, deux silhouettes qui se croisent n'en font qu'une.
+const FILET = 0.024;
+const decoupes = new WeakMap();
+function autour(devant) {
+  if (!decoupes.has(devant)) {
+    const bord = releverBord(devant, c => { c.fill(); c.lineWidth = 2 * FILET; c.lineJoin = 'round'; c.stroke(); });
+    decoupes.set(devant, [[-9, -9, -9, 9, 9, 9, 9, -9], ...bord.map(c => c.flat())]); // tout, sauf cette zone
+  }
+  return decoupes.get(devant);
+}
+
 // Contours fermés, du plus long au plus court : chaque danseur, puis les vides entre bras et buste.
-const FINESSE = 200, MARGES = 4; // pixels par mètre du calque où l'on suit le bord
+const FINESSE = 200, MARGE = 12; // pixels par mètre du calque où l'on suit le bord ; marge en pixels
 let calque;
+function releverBord(boucles, peindre) {
+  let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
+  for (const b of boucles) for (let i = 0; i < b.length; i += 2) { x0 = Math.min(x0, b[i]); x1 = Math.max(x1, b[i]); y0 = Math.min(y0, b[i + 1]); y1 = Math.max(y1, b[i + 1]); }
+  const l = Math.ceil((x1 - x0) * FINESSE) + 2 * MARGE, h = Math.ceil((y1 - y0) * FINESSE) + 2 * MARGE;
+  calque ??= new OffscreenCanvas(l, h).getContext('2d', { willReadFrequently: true });
+  calque.canvas.width = l; calque.canvas.height = h;
+  calque.setTransform(FINESSE, 0, 0, FINESSE, MARGE - x0 * FINESSE, MARGE - y0 * FINESSE);
+  tracerBoucles(calque, boucles); peindre(calque);
+  return suivreBord(calque.getImageData(0, 0, l, h).data, l, h).filter(c => c.length > 40)
+    .map(c => adoucir(c.map(([a, b]) => [(a + 0.5 - MARGE) / FINESSE + x0, (b + 0.5 - MARGE) / FINESSE + y0])));
+}
 const dernieres = new Map();
 export function contours(nom, t) {
   const cle = nom + TROUPE[nom].corps + TROUPE[nom].assis + pas + graine + t.toFixed(4);
   if (dernieres.has(cle)) return dernieres.get(cle);
-  const listes = formes(nom, t).flatMap(({ corps, danse, boucles }, danseur) => {
-    const toutes = danse.assis ? [...boucles, ...chaise(corps, danse.tour)] : boucles;
-    let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
-    for (const b of toutes) for (let i = 0; i < b.length; i += 2) { x0 = Math.min(x0, b[i]); x1 = Math.max(x1, b[i]); y0 = Math.min(y0, b[i + 1]); y1 = Math.max(y1, b[i + 1]); }
-    const l = Math.ceil((x1 - x0) * FINESSE) + 2 * MARGES, h = Math.ceil((y1 - y0) * FINESSE) + 2 * MARGES;
-    calque ??= new OffscreenCanvas(l, h).getContext('2d', { willReadFrequently: true });
-    calque.canvas.width = l; calque.canvas.height = h;
-    calque.setTransform(FINESSE, 0, 0, FINESSE, MARGES - x0 * FINESSE, MARGES - y0 * FINESSE); calque.fillStyle = '#000';
-    tracerBoucles(calque, boucles); calque.fill(); if (danse.assis) for (const p of chaise(corps, danse.tour)) { tracerBoucles(calque, [p]); calque.fill(); }
+  const listes = formes(nom, t).flatMap(({ corps, danse, danseur, S, boucles, devant }) => {
+    const planches = danse.assis ? chaise(corps, danse.tour) : [];
     // Le contour commence au sommet de la tête : les points restent à peu près à leur place d'une image à l'autre.
-    const S = squelette(corps, danse, t), tete = [S.P[6][0], S.P[6][1] + 0.2];
-    return suivreBord(calque.getImageData(0, 0, l, h).data, l, h).filter(c => c.length > 40)
-      .map(c => partirDe(adoucir(c.map(([a, b]) => [(a + 0.5 - MARGES) / FINESSE + x0, (b + 0.5 - MARGES) / FINESSE + y0])), tete))
-      .map(c => Object.assign(c, { danseur })); // 0, ou 1 pour le second partenaire d'un couple
+    const tete = [S.P[6][0], S.P[6][1] + 0.2];
+    return releverBord([...boucles, ...planches], c => {
+      c.fill();
+      if (devant) { c.globalCompositeOperation = 'destination-out'; tracerBoucles(c, devant); c.lineWidth = 2 * FILET; c.lineJoin = 'round'; c.fill(); c.stroke(); }
+    }).map(c => Object.assign(partirDe(c, tete), { danseur })); // 0, ou 1 pour le second partenaire d'un couple
   }).sort((a, b) => b.length - a.length);
   if (dernieres.size > 40) dernieres.delete(dernieres.keys().next().value);
   dernieres.set(cle, listes); return listes;

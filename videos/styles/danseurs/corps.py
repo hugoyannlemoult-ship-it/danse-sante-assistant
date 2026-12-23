@@ -112,7 +112,8 @@ def habiller(p, v, w, t):
         ecart = cote @ etale
         milieu = np.median(ecart[long > 0.08])
         serre = 0.42 * lisse(long, 0.05, 0.15)
-        v[mains] = q - (serre * (ecart - milieu))[:, None] * etale
+        plie = 0.22 * np.maximum(long - 0.09, 0)  # et légèrement repliés
+        v[mains] = q - (serre * (ecart - milieu))[:, None] * etale - plie[:, None] * axe
         # Chaussures : semelle plate et volume autour du pied.
         pied = w[:, i("pied" + c)] * (v[:, 1] < t[i("pied" + c)][1] - 0.01)
         n = v - (t[i("pied" + c)] + [0, -0.05, 0.06])

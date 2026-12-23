@@ -33,3 +33,9 @@ Les données sont déjà là : l'application n'a besoin de lancer aucun de ces d
   [dm_control](https://github.com/google-deepmind/dm_control) (Apache 2.0).
 - **Corps** : [Anny](https://github.com/naver/anny) (Naver, Apache 2.0), d'après MakeHuman (CC0).
 - Vêtements, coiffures, jupes et code : écrits pour ce projet.
+
+## Et de vraies vidéos ?
+
+Pour les futures vidéos de Christelle, il faudra l'accord des personnes filmées. Cette piste n'a pas été
+essayée : les banques de vidéos n'étaient pas accessibles pendant l'essai. Les mouvements captés ont
+deux avantages : on change l'angle, la tenue et la coiffure à volonté, et personne n'est reconnaissable.
