@@ -1,5 +1,5 @@
 // Fabrique les vidéos : node rendre.mjs [style…] [--textes fichier.json] [--images 0,2.5,6] [--sortie dossier]
-//   [--logo image.png] [--musique fichier.mp3]
+//   [--variante fichier.json] [--logo image.png] [--musique fichier.mp3]
 // Avec --images, écrit seulement ces instants en JPEG, pour contrôler avant le rendu complet.
 import { chromium } from 'playwright';
 import http from 'node:http';
@@ -11,9 +11,10 @@ import { parseArgs } from 'node:util';
 
 const ICI = path.dirname(fileURLToPath(import.meta.url)), IPS = 24;
 const TOUS = JSON.parse(fs.readFileSync(path.join(ICI, 'styles.json'), 'utf8')).map(s => s.code);
+const LOGO = 10.5; // instant où le logo arrive, comme dans poserLogo (commun.js)
 const { values: o, positionals } = parseArgs({ allowPositionals: true, options: {
   textes: { type: 'string', default: 'textes.json' }, images: { type: 'string' }, sortie: { type: 'string', default: path.join(ICI, 'sortie') }, ouvriers: { type: 'string', default: '3' },
-  logo: { type: 'string' }, musique: { type: 'string' } } });
+  variante: { type: 'string' }, logo: { type: 'string' }, musique: { type: 'string' } } });
 const styles = positionals.length ? positionals : TOUS;
 for (const s of styles) if (!TOUS.includes(s)) { console.error(`style inconnu : ${s} (choix : ${TOUS.join(', ')})`); process.exit(2); }
 for (const nom of ['logo', 'musique']) if (o[nom] && !fs.existsSync(o[nom])) { console.error(`fichier introuvable (--${nom}) : ${o[nom]}`); process.exit(2); }
@@ -44,7 +45,7 @@ async function ouvrir(style) {
   const page = await navigateur.newPage();
   page.on('pageerror', e => { console.error(`[${style}]`, e.message); process.exit(1); });
   page.on('console', m => m.type() === 'error' && !/favicon/.test(m.location().url) && console.error(`[${style}]`, m.text()));
-  await page.goto(`http://127.0.0.1:${serveur.address().port}/index.html?fige&style=${style}&textes=${encodeURIComponent(o.textes)}${o.logo ? '&logo=/logo' : ''}`);
+  await page.goto(`http://127.0.0.1:${serveur.address().port}/index.html?fige&style=${style}&textes=${encodeURIComponent(o.textes)}${o.variante ? `&variante=${encodeURIComponent(o.variante)}` : ''}${o.logo ? '&logo=/logo' : ''}`);
   await page.waitForFunction(() => window.PRET, null, { timeout: 120000 });
   return page;
 }
@@ -82,8 +83,15 @@ for (const style of styles) {
     if (!o.musique) execFileSync(PYTHON, [path.join(ICI, 'musique.py'), style, son], { stdio: 'inherit' });
     const entree = o.musique ? ['-stream_loop', '-1', '-i', o.musique] : ['-i', son];
     const fondu = o.musique ? `atrim=0:${duree},afade=t=out:st=${duree - 1.2}:d=1.2,` : '';
-    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', muet, ...entree, '-map', '0:v', '-map', '1:a:0', '-c:v', 'copy',
-      '-af', `${fondu}loudnorm=I=-14:TP=-1.5:LRA=11`, '-ar', '48000', '-ac', '2', '-c:a', 'aac', '-b:a', '192k', '-t', String(duree), '-movflags', '+faststart', film], { stdio: 'inherit' });
+    const musique = `${fondu}loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000`;
+    // La musique baisse quand le logo arrive et laisse la place à la signature sonore.
+    const jingle = path.join(o.sortie, `.${style}-signature.wav`);
+    execFileSync(PYTHON, [path.join(ICI, 'musique.py'), 'signature', jingle], { stdio: 'inherit' });
+    const mixage = `[1:a:0]${musique},volume='1-0.8*clip((t-${LOGO - 0.5})/0.5,0,1)':eval=frame[m];`
+      + `[2:a:0]adelay=${LOGO * 1000}:all=1[s];[m][s]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.84:level=0[a]`;
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', muet, ...entree, '-i', jingle, '-filter_complex', mixage, '-map', '0:v', '-map', '[a]', '-c:v', 'copy',
+      '-ar', '48000', '-ac', '2', '-c:a', 'aac', '-b:a', '192k', '-t', String(duree), '-movflags', '+faststart', film], { stdio: 'inherit' });
+    fs.rmSync(jingle, { force: true });
     fs.rmSync(muet); fs.rmSync(son, { force: true });
   }
   console.log(`${style} : ${((Date.now() - debut) / 1000).toFixed(0)} s`);

@@ -18,6 +18,9 @@ function genou([hx, hy], [px, py], cuisse, tibia, cote) {
 // perso : { tenue: 'robe' | 'pantalon', coiffure: 'chignon' | 'court' | 'carre', assis,
 //           mesure (secondes par balancement complet), decalage, bras: 'couronne' | 'alterne' | 'ouvert' }
 export function pose(perso, t) {
+  return pasChoisi ? choregraphie(perso, t) : valse(perso, t);
+}
+function valse(perso, t) {
   const phase = TAU * (t / perso.mesure + perso.decalage);
   const balance = Math.sin(phase);
   const ampleur = perso.assis ? 0.35 : 1;
@@ -55,6 +58,77 @@ export function pose(perso, t) {
   return { phase, balance, hanches, inclinaison, cou, tete, penche, bras, jambes };
 }
 
+// --- Autres pas, au choix d'une variante ------------------------------------------------------
+let pasChoisi = null;
+export const choisirPas = nom => { pasChoisi = PAS[nom] ?? null; };
+
+// Chaque pas donne, à partir de sa phase (un tour = un cycle complet) :
+// - appui : déplacement du corps sur le côté ; pieds : [x, levé] du pied gauche puis du droit ;
+// - hanche : décalage des hanches par rapport aux appuis ; plie : flexion des genoux ;
+// - incline : inclinaison du buste ; bras(cote) : [angle du bras, angle de l'avant-bras],
+//   depuis la verticale vers l'extérieur (0 = le long du corps, 3,14 = vers le ciel).
+const monte = (u, a, b) => ss((u - a) / (b - a));
+const PAS = {
+  cote: { mesure: 3, geste(phase) {
+    const u = (phase / TAU % 1 + 1) % 1, D = 0.3;
+    const d = monte(u, 0, 0.25) - monte(u, 0.5, 0.75), g = monte(u, 0.25, 0.5) - monte(u, 0.75, 1);
+    // À l'aller, le pied droit part et le gauche rejoint ; au retour, l'inverse.
+    const [pd, pg] = [monte(u, 0, 0.25) - monte(u, 0.75, 1), monte(u, 0.25, 0.5) - monte(u, 0.5, 0.75)];
+    const leve = v => 0.05 * Math.sin(Math.PI * Math.min(1, Math.max(0, v)));
+    return { appui: D * ((pd + pg) / 2 - 0.5), pieds: [[-0.1 + D * (pg - 0.5), leve(pg)], [0.1 + D * (pd - 0.5), leve(pd)]], hanche: 0.02 * (d - g), plie: 0.02 * Math.abs(Math.sin(phase * 2)),
+      incline: -0.05 * Math.sin(phase), bras: c => [0.75 + 0.45 * Math.sin(phase + c * 0.5), 1.15 + 0.5 * Math.sin(phase + c * 0.5 - 0.5)] };
+  } },
+  salsa: { mesure: 1.5, geste(phase) {
+    const b = Math.sin(phase);
+    return { appui: 0, pieds: [[-0.12, 0.05 * Math.max(0, b)], [0.12, 0.05 * Math.max(0, -b)]], hanche: 0.085 * b, plie: 0.035, incline: 0.1 * b,
+      bras: c => [0.5 + 0.18 * c * b, 1.75 + 0.45 * c * Math.sin(phase - 0.6)] };
+  } },
+  vague: { mesure: 4.5, geste(phase) {
+    const b = Math.sin(phase);
+    return { appui: 0, pieds: [[-0.2, 0], [0.2, 0]], hanche: 0.09 * b, plie: 0.05 + 0.02 * Math.cos(phase * 2), incline: -0.12 * b,
+      bras: c => [1.5 + 0.42 * Math.sin(phase * 2 + (c > 0 ? 0 : 1.6)), 1.6 + 0.75 * Math.sin(phase * 2 + (c > 0 ? 0 : 1.6) - 1)] };
+  } },
+  ciel: { mesure: 4.5, geste(phase) {
+    const b = Math.sin(phase), h = 0.5 - 0.5 * Math.cos(phase * 2 + 0.9);
+    return { appui: 0, pieds: [[-0.14, 0.05 * Math.max(0, b)], [0.14, 0.05 * Math.max(0, -b)]], hanche: 0.07 * b, plie: 0.015, incline: -0.1 * b,
+      bras: c => [lerp(1.75, 2.6, h) - 0.18 * c * b, lerp(2.3, 3.0, h) - 0.3 * c * b] };
+  } },
+  mains: { mesure: 3, geste(phase) {
+    const b = Math.sin(phase), f = (0.5 + 0.5 * Math.cos(phase * 2)) ** 2;
+    return { appui: 0, pieds: [[-0.13, 0.05 * Math.max(0, b)], [0.13, 0.05 * Math.max(0, -b)]], hanche: 0.06 * b, plie: 0.03 * f, incline: -0.05 * b,
+      bras: () => [lerp(2.1, 2.85, f), lerp(2.7, 3.96, f)] };
+  } },
+  pointe: { mesure: 3, geste(phase) {
+    const b = Math.sin(phase), g = ss(Math.max(0, b)), d = ss(Math.max(0, -b));
+    return { appui: 0, pieds: [[-0.1 - 0.24 * g, 0.012 * g], [0.1 + 0.24 * d, 0.012 * d]], hanche: 0.05 * b, plie: 0.045 * Math.abs(b), incline: 0.06 * b,
+      bras: c => (c * b > 0 ? [lerp(0.8, 2.2, c > 0 ? g : d), lerp(-1.03, 2.6, c > 0 ? g : d)] : [0.8, -1.03]) };
+  } },
+};
+
+function choregraphie(perso, t) {
+  // Les danseurs suivent presque la même cadence : on sent une chorégraphie, pas une copie.
+  const phase = TAU * (t / pasChoisi.mesure + perso.decalage * 0.12), g = pasChoisi.geste(phase), assis = !!perso.assis;
+  const appui = assis ? 0 : g.appui, balance = Math.sin(phase);
+  const hanches = [appui + g.hanche * (assis ? 0.4 : 1), assis ? 0.56 : 0.885 - g.plie], inclinaison = g.incline * (assis ? 1.2 : 1), buste = 0.47;
+  const cou = [hanches[0] - Math.sin(inclinaison) * buste, hanches[1] + Math.cos(inclinaison) * buste];
+  const penche = inclinaison * 0.5 + 0.08 * Math.sin(phase - 0.9), tete = [cou[0] - Math.sin(penche) * 0.19, cou[1] + Math.cos(penche) * 0.19];
+  const bras = {}, jambes = {};
+  for (const [nom, cote, [px, leve]] of [['g', -1, g.pieds[0]], ['d', 1, g.pieds[1]]]) {
+    const epaule = [cou[0] + cote * 0.148 * Math.cos(inclinaison), cou[1] - 0.055 + cote * 0.148 * Math.sin(inclinaison)];
+    const [haut, avant] = g.bras(cote), coude = polaire(epaule, haut, 0.27, cote), poignet = polaire(coude, avant, 0.235, cote);
+    bras[nom] = { epaule, coude, poignet, main: polaire(poignet, avant + 0.1, 0.075, cote) };
+    const hanche = [hanches[0] + cote * 0.085, hanches[1] - 0.02];
+    if (assis) {
+      const pied = [cote * 0.15, 0.03 + 0.05 * Math.max(0, -cote * balance)];
+      jambes[nom] = { hanche, genou: [cote * 0.17, 0.46 + pied[1] - 0.03], cheville: [pied[0], pied[1] + 0.04], pied };
+    } else {
+      const pied = [px, 0.03 + leve], cheville = [px, pied[1] + 0.05];
+      jambes[nom] = { hanche, genou: genou(hanche, cheville, 0.425, 0.385, cote), cheville, pied };
+    }
+  }
+  return { phase, balance, hanches, inclinaison, cou, tete, penche, bras, jambes, appui };
+}
+
 function segment(ctx, [ax, ay], [bx, by], ra, rb) {
   const angle = Math.atan2(by - ay, bx - ax);
   ctx.beginPath();
@@ -81,7 +155,7 @@ function membre(ctx, a, b, c, ra, rb, rc) {
 }
 
 const ourlet = (p, k) => { // point de l'ourlet de la robe, k de -1 (gauche) à 1 (droite)
-  const traine = p.hanches[0] * 0.4 - 0.11 * Math.sin(p.phase - 0.75);
+  const traine = (p.appui ?? 0) + (p.hanches[0] - (p.appui ?? 0)) * 0.4 - 0.11 * Math.sin(p.phase - 0.75);
   return [traine + k * (0.31 + 0.04 * Math.abs(Math.sin(p.phase - 0.4))), 0.36 + 0.035 * k * Math.sin(p.phase - 0.6) + 0.02 * k * k];
 };
 
@@ -101,6 +175,12 @@ export function dessinerDanseur(ctx, perso, p, peindre) {
 
   if (perso.coiffure === 'chignon') {
     ctx.beginPath(); ctx.arc(tete[0] - Math.sin(p.penche) * 0.15 + 0.02, tete[1] + 0.15, 0.052, 0, TAU); peindre('cheveux');
+  }
+  if (perso.coiffure === 'long') {
+    ctx.beginPath(); ctx.ellipse(tete[0] - Math.sin(p.penche) * -0.09, tete[1] - 0.09, 0.125, 0.215, p.penche, 0, TAU); peindre('cheveux');
+  }
+  if (perso.coiffure === 'afro') {
+    ctx.beginPath(); ctx.ellipse(tete[0] - Math.sin(p.penche) * 0.04, tete[1] + 0.045, 0.165, 0.155, p.penche, 0, TAU); peindre('cheveux');
   }
   if (perso.coiffure === 'carre') {
     ctx.beginPath(); ctx.ellipse(tete[0], tete[1] - 0.02, 0.128, 0.145, p.penche, 0, TAU); peindre('cheveux');
@@ -161,6 +241,10 @@ export function dessinerDanseur(ctx, perso, p, peindre) {
   if (perso.coiffure === 'court') ctx.bezierCurveTo(0.085, 0.085, -0.06, 0.09, -0.1, 0.0);
   else ctx.bezierCurveTo(0.07, 0.1, -0.02, 0.06, -0.1, 0.0);
   ctx.closePath(); peindre('cheveux');
+  if (perso.coiffure === 'chapeau') {
+    ctx.beginPath(); ctx.ellipse(0, 0.075, 0.185, 0.026, 0, 0, TAU); peindre('cheveux');
+    ctx.beginPath(); ctx.roundRect(-0.098, 0.075, 0.196, 0.115, 0.04); peindre('cheveux');
+  }
   peindre('visage'); // repère local de la tête, pour les styles qui dessinent un sourire
   ctx.restore();
 }
@@ -198,6 +282,13 @@ export function contourDanseur(perso, p) {
   ajoute([tete[0] - 0.045, tete[1] - 0.125]);
   if (perso.coiffure === 'chignon') {
     ajoute(tour(-1.7), tour(-0.75), [tete[0] - 0.045, tete[1] + 0.17], [tete[0] + 0.01, tete[1] + 0.215], [tete[0] + 0.06, tete[1] + 0.17], tour(0.35), tour(1.2), tour(2.1));
+  } else if (perso.coiffure === 'chapeau') {
+    const point = (x, y) => [tete[0] + x * Math.cos(p.penche) - y * Math.sin(p.penche), tete[1] + x * Math.sin(p.penche) + y * Math.cos(p.penche)];
+    ajoute(tour(-1.7), point(-0.1, 0.05), point(-0.19, 0.07), point(-0.1, 0.09), point(-0.09, 0.19), point(0.09, 0.19), point(0.1, 0.09), point(0.19, 0.07), point(0.1, 0.05), tour(1.7), tour(2.3));
+  } else if (perso.coiffure === 'afro') {
+    ajoute(tour(-1.9, 1.25), tour(-1.2, 1.6), tour(-0.55, 1.6), tour(0, 1.6), tour(0.55, 1.6), tour(1.2, 1.6), tour(1.9, 1.25));
+  } else if (perso.coiffure === 'long') {
+    ajoute([tete[0] - 0.1, tete[1] - 0.23], [tete[0] - 0.14, tete[1] - 0.1], tour(-1.2, 1.25), tour(-0.5, 1.1), tour(0.5, 1.1), tour(1.2, 1.25), [tete[0] + 0.14, tete[1] - 0.1], [tete[0] + 0.1, tete[1] - 0.23]);
   } else {
     ajoute(tour(-1.7), tour(-0.85), tour(0), tour(0.85), tour(1.7), tour(2.3));
   }
@@ -233,6 +324,17 @@ export function lisser(pts) {
   }
   return sortie;
 }
+// Les personnages parmi lesquels une variante distribue les cinq rôles de TROUPE. Les styles les
+// montrent en silhouette : ils se distinguent par la tenue et la coiffure.
+export const PERSONNAGES = {
+  claire: { tenue: 'robe', coiffure: 'chignon', manches: false },
+  marc: { tenue: 'pantalon', coiffure: 'court', manches: true },
+  odile: { tenue: 'robe', coiffure: 'carre', manches: false },
+  ines: { tenue: 'robe', coiffure: 'long', manches: false },
+  nadia: { tenue: 'robe', coiffure: 'afro', manches: false },
+  mei: { tenue: 'pantalon', coiffure: 'chignon', manches: true },
+  paul: { tenue: 'pantalon', coiffure: 'chapeau', manches: true },
+};
 export const TROUPE = {
   claire: { tenue: 'robe', coiffure: 'chignon', bras: 'couronne', mesure: 4.5, decalage: 0.06 },
   marc: { tenue: 'pantalon', manches: true, coiffure: 'court', bras: 'alterne', mesure: 3, decalage: 0.3 },

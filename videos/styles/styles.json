@@ -3,109 +3,13 @@
     "code": "silhouettes",
     "nom": "Coucher de soleil",
     "description": "Des silhouettes dansent devant la mer, dans la lumière du soir.",
-    "duree_rendu_s": 360
-  },
-  {
-    "code": "serigraphie",
-    "nom": "Affiche sérigraphiée",
-    "description": "Des couleurs franches et un grain d'impression, comme une affiche d'atelier.",
-    "duree_rendu_s": 110
-  },
-  {
-    "code": "trait",
-    "nom": "Dessin au trait",
-    "description": "Un seul trait se dessine sur le papier et devient danseuse.",
-    "duree_rendu_s": 20
-  },
-  {
-    "code": "popup",
-    "nom": "Livre animé",
-    "description": "Des danseurs en papier se relèvent dans un livre qui s'ouvre.",
-    "duree_rendu_s": 180
-  },
-  {
-    "code": "vitrail",
-    "nom": "Vitrail",
-    "description": "Une grande fenêtre de verre coloré, traversée par la lumière.",
-    "duree_rendu_s": 19
-  },
-  {
-    "code": "aquarelle",
-    "nom": "Aquarelle",
-    "description": "Des couleurs douces et transparentes, posées à l'eau sur du papier.",
-    "duree_rendu_s": 24
-  },
-  {
-    "code": "encre",
-    "nom": "Encre japonaise",
-    "description": "Des silhouettes au pinceau, des montagnes dans la brume et un soleil rouge.",
-    "duree_rendu_s": 21
-  },
-  {
-    "code": "lanterne",
-    "nom": "Papier et lumière",
-    "description": "Un paysage en papier découpé, éclairé de l'intérieur.",
-    "duree_rendu_s": 19
-  },
-  {
-    "code": "gravure",
-    "nom": "Gravure ancienne",
-    "description": "Des hachures fines, comme dans un vieux livre illustré.",
-    "duree_rendu_s": 15
-  },
-  {
-    "code": "affiche",
-    "nom": "Affiche de voyage",
-    "description": "Un paysage ensoleillé, dans l'esprit des anciennes affiches de vacances.",
-    "duree_rendu_s": 13
-  },
-  {
-    "code": "popart",
-    "nom": "Pop art",
-    "description": "Des couleurs vives, des points et des rayons, comme dans une bande dessinée.",
-    "duree_rendu_s": 21
-  },
-  {
-    "code": "artdeco",
-    "nom": "Art déco",
-    "description": "De l'or sur fond de nuit, pour une ambiance de bal des années 20.",
-    "duree_rendu_s": 21
-  },
-  {
-    "code": "bauhaus",
-    "nom": "Formes géométriques",
-    "description": "Des cercles, des triangles et trois couleurs primaires qui dansent.",
-    "duree_rendu_s": 14
-  },
-  {
-    "code": "suisse",
-    "nom": "Grandes lettres",
-    "description": "De très gros mots et peu d'images, pour un message qui se lit vite.",
-    "duree_rendu_s": 10
-  },
-  {
-    "code": "papiers",
-    "nom": "Papiers découpés",
-    "description": "Des morceaux de papier colorés, comme un générique des années 60.",
-    "duree_rendu_s": 13
-  },
-  {
-    "code": "pictogramme",
-    "nom": "Pictogrammes",
-    "description": "Les petits bonshommes des panneaux se mettent à danser.",
-    "duree_rendu_s": 9
-  },
-  {
-    "code": "craie",
-    "nom": "Tableau noir",
-    "description": "Un dessin à la craie qui se trace et s'anime.",
-    "duree_rendu_s": 12
+    "duree_rendu_s": 35
   },
   {
     "code": "neon",
     "nom": "Néons",
     "description": "Des enseignes lumineuses qui s'allument sur un mur de briques.",
-    "duree_rendu_s": 16
+    "duree_rendu_s": 14
   },
   {
     "code": "lucioles",
@@ -114,33 +18,9 @@
     "duree_rendu_s": 13
   },
   {
-    "code": "retro",
-    "nom": "Années 50",
-    "description": "Un dessin animé rétro, gai, aux couleurs pastel.",
-    "duree_rendu_s": 13
-  },
-  {
-    "code": "pixel",
-    "nom": "Jeu vidéo rétro",
-    "description": "De gros pixels et une boîte de dialogue, comme sur une vieille console.",
-    "duree_rendu_s": 8
-  },
-  {
-    "code": "crayon",
-    "nom": "Crayons de couleur",
-    "description": "Un dessin d'enfant, avec un soleil, une maison et un arc-en-ciel.",
-    "duree_rendu_s": 16
-  },
-  {
-    "code": "huile",
-    "nom": "Peinture à l'huile",
-    "description": "Un tableau repeint sans cesse, avec des touches épaisses et colorées.",
-    "duree_rendu_s": 26
-  },
-  {
-    "code": "estampe",
-    "nom": "Estampe japonaise",
-    "description": "Une grande vague bleue, un soleil rouge et des vêtements à motifs.",
-    "duree_rendu_s": 15
+    "code": "lanterne",
+    "nom": "Papier et lumière",
+    "description": "Un paysage en papier découpé, éclairé de l'intérieur.",
+    "duree_rendu_s": 17
   }
 ]

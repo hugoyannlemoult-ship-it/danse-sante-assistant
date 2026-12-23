@@ -29,7 +29,7 @@ Christelle (étape 04).
 | P1 | Générer les textes par réseau — **fait (v0.3)** | F2 |
 | P1 | Monter automatiquement des vidéos publicitaires courtes à partir des médias existants — **fait (v0.3)**, à essayer avec de vraies vidéos | F2 |
 | P1 | Mot de passe de l'interface, avant tout dépôt de vraies vidéos — **fait (v0.4)** | F3 |
-| P1 | Générer des visuels ou vidéos quand la matière manque — **pubs animées à partir des styles (v0.4)**, après fusion de la PR 25 | F2 |
+| P1 | Générer des visuels ou vidéos quand la matière manque — **pubs animées (v0.4)**, quatre styles qui varient à chaque vidéo et idées écrites par une IA locale (v0.6) | F2 |
 | ? | Signaler les médias manquants | F2 |
 | P1 | Écran de validation (modifier, reporter, refuser) — **fait (v0.4)** | F3, R1, R2 |
 | P1 | Publication automatique et signalement des échecs — **simulation faite (v0.4)**, envoi réel quand Hugo fournira les accès | F3 |

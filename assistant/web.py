@@ -19,11 +19,12 @@ from urllib.parse import parse_qs
 from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import musiques
+from . import idees, musiques
 from .export import MOIS, en_csv
 from .atelier import Atelier
 from .acces import COOKIE, DUREE_SESSION, PAGE_CONNEXION, Acces, jeton_du_cookie
 from .generation import ErreurGeneration, Generateur
+from .ia import IALocale
 from .habillage import STATIQUE, en_json, page
 from .modeles import Activite, Publication, Statut
 from .publication import publier_le_jour
@@ -173,6 +174,7 @@ def fabrique_gestionnaire(
     acces: Acces | None = None,
     diffuseur=None,
     generateur: Generateur | None = None,
+    ia: IALocale | None = None,
 ):
     """Crée la classe qui répond aux requêtes. `calculer` relit les fichiers à chaque visite,
     pour qu'une modification des priorités apparaisse sans redémarrer le serveur.
@@ -250,6 +252,7 @@ def fabrique_gestionnaire(
                 "styles": {c: s["nom"] for c, s in styles.items()},
                 "styles_details": styles,
                 "musiques": list(generateur.liste_musiques().values()) if generateur else [],
+                "ia": ia is not None and ia.prete(),
                 "verifications": VERIFICATIONS,
                 "activites": [{"code": a.code, "nom": a.nom, "couleur": COULEURS.get(a.code, "#666"),
                                "accroche": list(a.pub_accroche), "message": list(a.pub_message)}
@@ -300,6 +303,25 @@ def fabrique_gestionnaire(
                 self._erreur(400, "Demande invalide.")
             except Exception as e:  # demande trop longue (ErreurMontage)
                 self._erreur(400, str(e))
+
+        def _idees(self) -> None:
+            """Trois idées de pub différentes ; avec l'IA locale, la réponse peut prendre une minute."""
+            if generateur is None:
+                return self._erreur(404, "Génération indisponible.")
+            if self.headers.get("X-Assistant") != "1":
+                return self._erreur(403, "Demande refusée.")
+            try:
+                corps = self._corps_json()
+                activite = calculer()[1].get(str(corps.get("activite")))
+                if activite is None:
+                    return self._erreur(400, "Choisissez une activité.")
+                vues = corps.get("vues") if isinstance(corps.get("vues"), list) else []
+                vues = [v[:80] for v in vues[:9] if isinstance(v, str)]
+                self._json(200, idees.proposer(generateur, ia, activite, str(corps.get("style")), vues))
+            except ErreurGeneration as e:
+                self._erreur(400, str(e))
+            except ValueError:
+                self._erreur(400, "Demande invalide.")
 
         # --- Requêtes ----------------------------------------------------------------
         def do_GET(self):  # noqa: N802 (nom imposé par http.server)
@@ -355,6 +377,8 @@ def fabrique_gestionnaire(
                 if acces is not None:
                     acces.deconnecter(jeton_du_cookie(self.headers.get("Cookie")))
                 return self._envoyer(303, "text/plain", "", {"Location": "/connexion", "Set-Cookie": self._cookie("", 0)})
+            if chemin == "/api/idees":
+                return self._idees()
             if chemin.startswith("/api/generations"):
                 return self._generations("POST", chemin)
             if registre is not None and (chemin == "/api/publier" or chemin.startswith("/api/publications/")):
@@ -400,8 +424,8 @@ def fabrique_gestionnaire(
 
 def servir(calculer, hote: str = "0.0.0.0", port: int = 8000, atelier: Atelier | None = None,
            registre: Registre | None = None, acces: Acces | None = None, diffuseur=None,
-           generateur: Generateur | None = None) -> None:
-    gestionnaire = fabrique_gestionnaire(calculer, atelier, registre, acces, diffuseur, generateur)
+           generateur: Generateur | None = None, ia: IALocale | None = None) -> None:
+    gestionnaire = fabrique_gestionnaire(calculer, atelier, registre, acces, diffuseur, generateur, ia)
     serveur = ThreadingHTTPServer((hote, port), gestionnaire)
     print("Assistant Danse Santé disponible :")
     for url in adresses_locales(port):

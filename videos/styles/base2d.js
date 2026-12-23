@@ -13,17 +13,13 @@ export function plan(t) {
 export const SOLO = [['claire', 540, 1600, 520]];
 export const TRIO = [['claire', 235, 1600, 300], ['odile', 540, 1640, 300], ['marc', 835, 1600, 300]];
 export const DIAGONALE = [['claire', 290, 1090, 285], ['marc', 775, 1370, 285], ['odile', 320, 1700, 300]];
-export const RONDE = [['nadia', 345, 1330, 225], ['paul', 735, 1330, 225], ['claire', 200, 1510, 280], ['marc', 880, 1510, 280], ['odile', 540, 1690, 320]];
 
-export const PEAUX = { claire: '#f2c9a5', marc: '#a9714b', odile: '#f0c4a0', nadia: '#7d4f36', paul: '#eebd97' };
-// Teintes complètes à partir de quelques couleurs de vêtements.
-export function habiller(vetements, commun = {}) {
-  const t = {};
-  for (const nom of Object.keys(PEAUX)) {
-    t[nom] = { peau: PEAUX[nom], jambe: TROUPE[nom].tenue === 'robe' ? PEAUX[nom] : '#3c4a63', cheveux: { claire: '#d9d6d2', marc: '#3f322e', odile: '#a85b34', nadia: '#2b2220', paul: '#8d8a88' }[nom], chaise: '#b98149', chaussure: '#41313a', ...commun };
-    t[nom].robe = t[nom].haut = vetements[nom] ?? vetements.claire;
-  }
-  return t;
+// Retourne le dessin déjà posé sur un calque (gauche et droite échangées), avant d'écrire les textes.
+let copie;
+export function retourner(ctx) {
+  if (!retourner.actif) return;
+  const c = copie ??= toile(), x = effacer(c); x.drawImage(ctx.canvas, 0, 0);
+  ctx.save(); ctx.setTransform(-1, 0, 0, 1, L, 0); ctx.globalAlpha = 1; ctx.filter = 'none'; ctx.shadowColor = 'transparent'; ctx.globalCompositeOperation = 'copy'; ctx.drawImage(c, 0, 0); ctx.restore();
 }
 
 // Le solo démarre bras ouverts, pour une première image déjà dansante.
@@ -37,16 +33,6 @@ export function danser(ctx, [nom, x, y, k], t, peindre, ips = 0) {
   ctx.restore();
 }
 export const uni = (ctx, couleur) => (partie, regle) => { if (partie !== 'visage') { ctx.fillStyle = couleur; ctx.fill(regle); } };
-export const colore = (ctx, teintes, trait) => (partie, regle, nom) => {
-  if (partie === 'visage') { if (trait?.visage) visage(ctx, trait.couleur, trait.largeur * 0.6); return; }
-  ctx.fillStyle = teintes[nom][partie]; ctx.fill(regle);
-  if (trait) { ctx.strokeStyle = trait.couleur; ctx.lineWidth = trait.largeur; ctx.lineJoin = ctx.lineCap = 'round'; ctx.stroke(); }
-};
-export function visage(ctx, couleur, largeur = 0.009) {
-  ctx.strokeStyle = couleur; ctx.lineWidth = largeur; ctx.lineCap = 'round';
-  for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(s * 0.036, -0.004, 0.015, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); }
-  ctx.beginPath(); ctx.arc(0, -0.035, 0.034, 1.15 * Math.PI, 1.85 * Math.PI); ctx.stroke();
-}
 // Contour lissé, en pixels.
 export function contour([nom, x, y, k], t, ips = 0) {
   const u = instant(nom, t), perso = TROUPE[nom];
@@ -61,6 +47,7 @@ export function tracer(ctx, pts, de = 0, a = pts.length) {
 // y, x, aligne, largeur, max, majuscules, mode ('monte' | 'pop' | 'coupe' | 'trace' | 'machine'),
 // ligne(ctx, texte, x, y, taille, info) pour un tracé particulier.
 export function ecrire(ctx, t, textes, o) {
+  retourner(ctx);
   const { n, u } = plan(t);
   const { x = L / 2, aligne = 'center', largeur = 900, mode = 'monte', interligne = 1.12 } = o;
   const couleur = Array.isArray(o.couleur) ? o.couleur[n] : o.couleur;
@@ -103,23 +90,7 @@ export function grain(l, h, force = 0.1, graine = 1, taille = 1) {
   if (taille === 1) return c;
   const g = toile(l, h); g.getContext('2d').drawImage(c, 0, 0, l, h); return g;
 }
-// Nuages doux de densité, de 0 à 1 dans l'alpha : pour user une encre ou marbrer un lavis.
-export function nuages(l, h, graine = 1, mailles = [6, 14, 40], force = 1) {
-  const c = toile(l, h), x = c.getContext('2d'), r = mulberry(graine);
-  x.imageSmoothingQuality = 'high';
-  for (const m of mailles) {
-    const n = toile(m, Math.ceil(m * h / l)), y = n.getContext('2d'), im = y.createImageData(n.width, n.height);
-    for (let i = 3; i < im.data.length; i += 4) im.data[i] = r() * 255 * force / mailles.length * 1.6;
-    y.putImageData(im, 0, 0); x.drawImage(n, 0, 0, l, h);
-  }
-  return c;
-}
 // Dessine une seule fois, puis réutilise l'image.
 export function decor(dessin, l = L, h = H) { const c = toile(l, h); dessin(c.getContext('2d'), l, h); return c; }
 export function cercle(ctx, x, y, r) { ctx.beginPath(); ctx.arc(x, y, Math.max(0, r), 0, TAU); }
-export function rayons(ctx, x, y, r, nombre, angle = 0, part = 0.5) {
-  ctx.beginPath();
-  for (let i = 0; i < nombre; i++) { const a = angle + i / nombre * TAU, b = a + part * TAU / nombre; ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); ctx.lineTo(x + Math.cos(b) * r, y + Math.sin(b) * r); }
-  ctx.closePath();
-}
 export function effacer(c) { const x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.filter = 'none'; x.clearRect(0, 0, c.width, c.height); return x; }

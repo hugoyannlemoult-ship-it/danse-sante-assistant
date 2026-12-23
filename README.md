@@ -55,6 +55,7 @@ Voir [l'architecture](docs/architecture.md).
    **Informations complémentaires → Exécuter quand même**.
 2. Double-cliquer sur **`installer-windows.bat`** : il installe Python, Node.js et FFmpeg s'ils
    manquent, prépare les styles vidéo et demande de choisir le mot de passe.
+   Il propose aussi l'**IA locale** (gratuite, facultative, environ 3,3 Go) qui écrit les idées de pub.
    Si des programmes viennent d'être installés, il demande de le relancer une fois.
 3. Double-cliquer sur **`lancer-windows.bat`** : l'appli s'ouvre dans le navigateur
    (`http://localhost:8000`). Garder la fenêtre noire ouverte pendant l'utilisation.
