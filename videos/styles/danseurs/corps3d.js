@@ -177,7 +177,7 @@ export function squelette(corps, danse, t) {
 // jambes. Simulé une fois depuis le début du film, donc identique d'un rendu à l'autre.
 const RANGS = 11, TOURS = 40, PAS = 1 / 30, SOUS = 4;
 const tissus = new Map();
-function jupe(corps, danse, t) {
+export function jupe(corps, danse, t) {
   const cle = [corps.nom, JSON.stringify(danse)].join();
   let s = tissus.get(cle);
   if (!s) tissus.set(cle, s = { images: [], X: null, V: null, t: -1.2 });
