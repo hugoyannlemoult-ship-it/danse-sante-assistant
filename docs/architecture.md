@@ -166,10 +166,12 @@ flowchart LR
     C2 --> K[Christelle choisit,<br/>modifie] --> R[rendre.mjs<br/>fabrique la vidéo]
 ```
 
-- **Variante** : teinte (4), scène d'ouverture (4), danseur vedette (7), pas (7), soit 784
-  combinaisons par style, plus le sens de l'image et le décor. On en tire 200 au hasard et on garde
-  la plus différente des huit dernières pubs du style ; une combinaison déjà faite n'est jamais reprise.
-- **IA** : elle n'écrit que l'accroche et le message, chacun avec un sujet et une forme imposés.
+- **Variante** : mise en scène (8), teinte (4), décor (3), danseur vedette (7), pas (4) et animation du
+  texte (5), soit 13 440 combinaisons par style, plus le sens de l'image. On en tire 200 au hasard et
+  on garde la plus différente des huit dernières pubs du style, la mise en scène comptant le plus ;
+  une combinaison déjà faite n'est jamais reprise.
+- **IA** : elle n'écrit que l'accroche, avec un sujet et une forme imposés, et choisit le message
+  parmi trois phrases des fiches.
   Pourquoi ces limites : [décision 0009](decisions/0009-ia-locale-encadree.md).
 - **Chacun son tour** : l'IA et la fabrication d'une vidéo utilisent tout le processeur. L'IA attend la
   fin de la vidéo en cours, puis passe avant celles qui attendent.

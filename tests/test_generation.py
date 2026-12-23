@@ -160,10 +160,10 @@ def test_deux_pubs_du_meme_style_different(generateur):
 
 def test_variante_choisie_et_danse_assise(generateur):
     shutil.copy(DOSSIER_STYLES / "variantes.json", generateur.styles)
-    choix = {"teinte": "rouge", "scene": "duo", "vedette": "paul", "pas": "../piege", "graine": "x"}
+    choix = {"teinte": "rouge", "scene": "ronde", "vedette": "paul", "pas": "../piege", "graine": "x"}
     g = generateur.demander({**DEMANDE, "activite": "Danse Assise", "variante": choix})
     v = g["variante"]
-    assert (v["teinte"], v["scene"], v["vedette"], v["assis"]) == ("rouge", "duo", "paul", "tous")
+    assert (v["teinte"], v["scene"], v["vedette"], v["assis"]) == ("rouge", "ronde", "paul", "tous")
     assert v["pas"] != "../piege" and isinstance(v["graine"], int)
     assert generateur.demander(DEMANDE)["variante"]["assis"] == "un"
 

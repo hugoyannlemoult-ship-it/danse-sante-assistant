@@ -1,11 +1,11 @@
 // Style « Silhouettes au couchant » (d'après Silhouette Rhythm de Lemo-Opuscar).
 import { SKY } from '../moteurs/ciel.js';
-import { lerp, ss, eio } from '../moteurs/lib-decoupe.js';
-import { L, H, TEMPS, COUPES, DUREE, toile } from '../commun.js';
+import { lerp } from '../moteurs/lib-decoupe.js';
+import { L, H, TEMPS, DUREE, toile } from '../commun.js';
 import { TEXTES, chargerPolice } from '../charte.js';
-import { teinteChoisie } from '../variante.js';
-import { SOLO, TRIO, ecrire } from '../base2d.js';
-import { TROUPE, pose, dessinerDanseur } from '../danseurs.js';
+import { teinteChoisie, decorChoisi } from '../variante.js';
+import { uni, danser, ecrire } from '../base2d.js';
+import { scene, visible } from '../mise-en-scene.js';
 
 const FOCALE = 3 * H;
 // Le ciel, la mer et les reflets sont flous par nature : les calculer en petit puis les agrandir
@@ -27,13 +27,9 @@ export async function creer(textes) {
   for (const c of [R, X, O]) c.scale(REDUCTION, REDUCTION);
   ctx.imageSmoothingQuality = 'high';
 
-  function danseur(perso, t, x, pieds, k) {
-    const p = pose(perso, t);
-    for (const [c, sens] of [[F, -1], [R, 1]]) {
-      c.save(); c.translate(x, pieds); c.scale(k, sens * k); c.fillStyle = '#0a0410';
-      dessinerDanseur(c, perso, p, (partie, regle) => partie !== 'visage' && c.fill(regle || 'nonzero'));
-      c.restore();
-    }
+  function danseur([nom, x, pieds, k], t) {
+    danser(F, [nom, x, pieds, k], t, uni(F, '#0a0410'));
+    R.save(); R.translate(0, 2 * pieds); R.scale(1, -1); danser(R, [nom, x, pieds, k], t, uni(R, '#0a0410')); R.restore();
   }
   // Un rond dans l'eau part des pieds à chaque temps.
   function ronds(t, x, pieds, k, cadence) {
@@ -46,28 +42,16 @@ export async function creer(textes) {
   }
   return function dessine(t) {
     for (const c of [F, R, X, O]) c.clearRect(0, 0, L, H);
-    const avance = t / DUREE;
-    let horizon, soleil, rayon;
-    if (t < COUPES.message) {
-      const zoom = 1 + 0.05 * ss(t / COUPES.message), k = 500 * zoom, pieds = 1500;
-      horizon = 1400; soleil = [0, 400 - 25 * t]; rayon = 420 * zoom;
-      for (const [nom, x, y, taille] of SOLO) {
-        const e = taille / 520, sol = pieds + (y - 1600);
-        danseur(TROUPE[nom], t + (nom === 'claire' ? 1.1 : 0), x, sol, k * e); ronds(t, x, sol, k * e, 3 * TEMPS);
-      }
-    } else {
-      // Plan large : chacun danse à sa cadence, puis tout le monde se retrouve pour la fin.
-      const recul = eio((t - COUPES.message) / 4), k = lerp(345, 310, recul), pieds = 1500;
-      horizon = 1425; soleil = [0, lerp(330, 60, (t - COUPES.message) / (DUREE - COUPES.message))]; rayon = 360;
-      for (const [nom, x, y, taille] of TRIO) {
-        const e = taille / 300, px = L / 2 + (x - L / 2) * k * 1.02 / 295, sol = pieds + (y - 1610) * 0.8;
-        danseur(TROUPE[nom], t, px, sol, k * e); ronds(t, px, sol, k * e, TROUPE[nom].mesure / 2);
-      }
-    }
+    const { camera, qui } = scene(t, -70), avance = t / DUREE, zoom = (camera.zoom / 330) ** 0.35;
+    for (const d of qui) if (visible(d)) { danseur(d, t); ronds(t, d[1], d[2], d[3], 3 * TEMPS); }
+    // Le soleil descend pendant toute la pub ; le décor choisit son côté et sa taille.
+    const [cote, taille] = [[0, 400], [-250, 300], [230, 520]][decorChoisi];
+    const horizon = camera.horizon, rayon = taille * zoom, soleil = [cote * zoom - camera.x * 60, 0];
+    soleil[1] = Math.min(lerp(430, 90, avance) * zoom, horizon - rayon - 620); // jamais derrière les textes
     const battement = Math.exp(-(t % (3 * TEMPS)) * 4);
     O.drawImage(formes, 0, 0);
     peindreCiel({
-      T: t, hor: horizon * REDUCTION, fpx: FOCALE * REDUCTION, ciel: CIELS[teinteChoisie] ?? CIELS.rouge, yaw: 0, cx: 0, ch: 1, sun: [soleil[0] / FOCALE, soleil[1] / FOCALE],
+      T: t, hor: horizon * REDUCTION, fpx: FOCALE * REDUCTION, ciel: CIELS[teinteChoisie] ?? CIELS.rouge, yaw: 0, cx: camera.x, ch: 1, sun: [soleil[0] / FOCALE, soleil[1] / FOCALE],
       sunR: rayon / FOCALE, ph: 0.35 + 0.65 * avance, pulse: battement * 0.6, flash: 0, rays: 1, vs: 3,
     }, [ombres, reflets, lueurs]);
     ctx.drawImage(ciel, 0, 0, L, H); ctx.drawImage(formes, 0, 0);
