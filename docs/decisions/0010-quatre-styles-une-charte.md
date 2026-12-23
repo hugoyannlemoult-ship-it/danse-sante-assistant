@@ -30,4 +30,4 @@ Les quatre styles sont des scènes de lumière sur fond sombre : ils vont nature
 
 ## Conséquences
 - Reprendre un style archivé demande de l'adapter à la charte (`charte.js`, `variante.js`).
-- Le coucher de soleil est calculé en plus petit puis agrandi : 35 s de fabrication au lieu de 6 min.
+- Le coucher de soleil est calculé en plus petit puis agrandi : 48 s de fabrication au lieu de 6 min.
