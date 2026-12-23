@@ -22,7 +22,8 @@ conservés sur la branche `archive/24-styles`.
 police Quicksand ; texte au même endroit ; écran de fin (logo, deux cercles bleu et rouge,
 contact) ; trois notes de signature à la fin ; ton chaleureux, sans promesse de santé.
 
-**Ce qui change à chaque pub** : teinte, danseurs, pas, placements, décor, musique, textes.
+**Ce qui change à chaque pub** : mise en scène (cadrages, mouvements de caméra, groupes),
+teinte, danseurs, pas, décor, musique, textes et façon de les animer.
 
 ## Justification
 Les quatre styles sont des scènes de lumière sur fond sombre : ils vont naturellement ensemble.

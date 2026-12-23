@@ -3,7 +3,7 @@ import { eio, mulberry, lerp, TAU } from '../moteurs/lib-decoupe.js';
 import { TEXTES, chargerPolice } from '../charte.js';
 import { decorChoisi, sansTeinte, suivreTeinte } from '../variante.js';
 import { L, H, toile } from '../commun.js';
-import { contours, danser, ecrire, decor, cercle } from '../base2d.js';
+import { grandsContours, danser, ecrire, decor, cercle } from '../base2d.js';
 import { scene, visible, poserCouche } from '../mise-en-scene.js';
 
 const NOMBRE = 1700, COULEURS = ['#ffe9a3', '#ffb3a6', '#c6bfff'] // dorées, et les deux couleurs du logo en clair;
@@ -20,7 +20,7 @@ export async function creer(textes) {
   const mouches = Array.from({ length: NOMBRE }, (_, i) => ({ v: r(), f: r() * TAU, s: 0.6 + r() * 0.8, x: r() * L, y: 640 + r() * 1080, c: i % 3, d: r() }));
   const libre = (m, t) => [m.x + 90 * Math.sin(t * 0.7 * m.s + m.f), m.y + 70 * Math.cos(t * 0.9 * m.s + m.f * 2)];
   // Les danseurs d'un plan et leurs contours ; chaque luciole y garde sa place d'une image à l'autre.
-  const troupe = s => s.qui.map(d => ({ d, points: visible(d) ? contours(d, s.t).flat() : null }));
+  const troupe = s => s.qui.map(d => ({ d, points: visible(d) ? grandsContours(d, s.t).flat() : null }));
   const cible = (danseurs, m, i) => {
     const { d, points } = danseurs[i % danseurs.length]; if (!points) return null;
     const p = points[Math.floor(points.length * ((Math.floor(i / danseurs.length) + 0.5) / Math.ceil(NOMBRE / danseurs.length)))], flou = 0.012 * d[3];

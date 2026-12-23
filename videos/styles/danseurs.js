@@ -89,7 +89,7 @@ const dernieres = new Map();
 export function contours(nom, t) {
   const cle = nom + TROUPE[nom].corps + TROUPE[nom].assis + pas + graine + t.toFixed(4);
   if (dernieres.has(cle)) return dernieres.get(cle);
-  const listes = formes(nom, t).flatMap(({ corps, danse, boucles }) => {
+  const listes = formes(nom, t).flatMap(({ corps, danse, boucles }, danseur) => {
     const toutes = danse.assis ? [...boucles, ...chaise(corps, danse.tour)] : boucles;
     let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
     for (const b of toutes) for (let i = 0; i < b.length; i += 2) { x0 = Math.min(x0, b[i]); x1 = Math.max(x1, b[i]); y0 = Math.min(y0, b[i + 1]); y1 = Math.max(y1, b[i + 1]); }
@@ -101,7 +101,8 @@ export function contours(nom, t) {
     // Le contour commence au sommet de la tête : les points restent à peu près à leur place d'une image à l'autre.
     const S = squelette(corps, danse, t), tete = [S.P[6][0], S.P[6][1] + 0.2];
     return suivreBord(calque.getImageData(0, 0, l, h).data, l, h).filter(c => c.length > 40)
-      .map(c => partirDe(adoucir(c.map(([a, b]) => [(a + 0.5 - MARGES) / FINESSE + x0, (b + 0.5 - MARGES) / FINESSE + y0])), tete));
+      .map(c => partirDe(adoucir(c.map(([a, b]) => [(a + 0.5 - MARGES) / FINESSE + x0, (b + 0.5 - MARGES) / FINESSE + y0])), tete))
+      .map(c => Object.assign(c, { danseur })); // 0, ou 1 pour le second partenaire d'un couple
   }).sort((a, b) => b.length - a.length);
   if (dernieres.size > 40) dernieres.delete(dernieres.keys().next().value);
   dernieres.set(cle, listes); return listes;

@@ -25,7 +25,11 @@ export function danser(ctx, [nom, x, y, k], t, peindre) {
 }
 export const uni = (ctx, couleur) => (partie, regle) => { ctx.fillStyle = couleur; ctx.fill(regle); };
 // Contours en pixels : tous (danseurs, vides entre bras et buste), ou seulement le tour principal.
-export const contours = ([nom, x, y, k], t) => contoursDe(nom, t).map(c => c.map(([a, b]) => [x + a * k, y - b * k]));
+export const contours = ([nom, x, y, k], t) => contoursDe(nom, t).map(c => Object.assign(c.map(([a, b]) => [x + a * k, y - b * k]), { danseur: c.danseur }));
+// Sans les petits vides entre bras et buste, qui se lisent mal quand seul le bord est dessiné.
+const PETIT = 0.95; // mètres de tour
+const tour = c => c.reduce((s, [a, b], i) => { const [x, y] = c[(i || c.length) - 1]; return s + Math.hypot(a - x, b - y); }, 0);
+export const grandsContours = (place, t) => contours(place, t).filter((c, i) => !i || tour(c) > PETIT * place[3]);
 export const contour = (place, t) => contours(place, t)[0];
 export function tracer(ctx, pts, de = 0, a = pts.length) {
   ctx.beginPath();
