@@ -16,8 +16,10 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path
 
+from .conseils import heure
 from .modeles import Publication, Statut
 from .validation import Registre, identifiant
+from .videotheque import Videotheque
 
 
 class EchecEnvoi(Exception):
@@ -29,8 +31,9 @@ class DiffuseurSimulation:
 
     nom = "simulation"
 
-    def __init__(self, journal: Path):
+    def __init__(self, journal: Path, videos: Videotheque | None = None):
         self.journal = journal
+        self.videos = videos
 
     def envoyer(self, p: Publication) -> str:
         # Les mêmes vérifications qu'un vrai réseau ferait avant d'accepter le contenu.
@@ -38,17 +41,23 @@ class DiffuseurSimulation:
             raise EchecEnvoi("Texte vide")
         if p.alertes:
             raise EchecEnvoi("Texte non conforme : " + " ; ".join(p.alertes))
+        if p.video and self.videos:
+            try:
+                self.videos.chemin(p.video["id"])
+            except LookupError as e:
+                raise EchecEnvoi(str(e)) from e
         self.journal.parent.mkdir(parents=True, exist_ok=True)
         with open(self.journal, "a", encoding="utf-8") as f:
             f.write(json.dumps({
                 "quand": datetime.now().isoformat(timespec="seconds"),
-                "reseau": p.reseau.value, "date_prevue": p.jour.isoformat(),
-                "titre": p.titre, "texte": p.texte, "mode": self.nom,
+                "reseau": p.reseau.value, "date_prevue": p.jour.isoformat(), "heure": heure(p),
+                "titre": p.titre, "texte": p.texte, "video": p.video and p.video["nom"],
+                "musique": p.musique and p.musique["titre"], "mode": self.nom,
             }, ensure_ascii=False) + "\n")
         return f"Simulation : publication {p.reseau.value} écrite dans {self.journal.name}"
 
 
-def choisir_diffuseur(secrets: Path, journal: Path):
+def choisir_diffuseur(secrets: Path, journal: Path, videos: Videotheque | None = None):
     """Simulation tant que les accès aux réseaux ne sont pas fournis.
 
     Les accès iront dans `secrets/reseaux.toml` (modèle : config/reseaux.exemple.toml).
@@ -57,7 +66,7 @@ def choisir_diffuseur(secrets: Path, journal: Path):
     """
     if (secrets / "reseaux.toml").exists():
         print("Accès aux réseaux trouvés, mais l'envoi réel n'est pas encore branché : simulation.")
-    return DiffuseurSimulation(journal)
+    return DiffuseurSimulation(journal, videos)
 
 
 @dataclass

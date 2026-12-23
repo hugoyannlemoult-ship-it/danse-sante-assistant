@@ -17,15 +17,14 @@ from . import marque
 from .acces import LONGUEUR_MIN, Acces, definir_mot_de_passe
 from .atelier import Atelier
 from .config import ErreurConfiguration, charger_activites, charger_priorites
-from .generation import Generateur
-from .ia import IALocale, lire_reglages
 from .export import en_csv, en_markdown, textes_markdown
 from .montage import FORMATS, RYTHMES, ErreurMontage, Reglages, ffmpeg_disponible, monter
 from .planification import planifier
 from .planning import Planning
 from .publication import DiffuseurSimulation, choisir_diffuseur, publier_le_jour
-from .validation import Registre
 from .textes import rediger_tout
+from .validation import Registre
+from .videotheque import Videotheque
 from .web import COULEURS, page_calendrier, servir
 
 RACINE = Path(__file__).resolve().parent.parent
@@ -67,8 +66,13 @@ def _planning(args: argparse.Namespace) -> Planning:
     return Planning(RACINE / "secrets", args.priorites.parent / "planning.json")
 
 
+def _videos(args: argparse.Namespace) -> Videotheque:
+    """Les vidéos prêtes valent pour tous les mois."""
+    return Videotheque(args.medias / "videos")
+
+
 def _diffuseur(args: argparse.Namespace) -> DiffuseurSimulation:
-    return choisir_diffuseur(RACINE / "secrets", args.priorites.parent / "journal-publication.jsonl")
+    return choisir_diffuseur(RACINE / "secrets", args.priorites.parent / "journal-publication.jsonl", _videos(args))
 
 
 def commande_serveur(args: argparse.Namespace) -> int:
@@ -82,15 +86,9 @@ def commande_serveur(args: argparse.Namespace) -> int:
         acces, hote = Acces(args.acces), args.hote
     if not ffmpeg_disponible():
         print("FFmpeg est absent : le montage vidéo ne marchera pas (sudo apt install ffmpeg).", file=sys.stderr)
-    generateur = Generateur(args.generations, RACINE / "videos" / "styles")
-    if generateur.manques():
-        print("Génération de pubs pas encore prête, il manque : " + ", ".join(generateur.manques()), file=sys.stderr)
-    ia = IALocale(lire_reglages(RACINE / "config" / "ia.toml"))
-    if not ia.prete():
-        print("IA locale absente : les idées de pub viendront des textes des fiches.", file=sys.stderr)
     servir(lambda: _calculer(args), hote=hote, port=args.port, atelier=Atelier(args.medias),
-           registre=_registre(args), acces=acces, diffuseur=_diffuseur(args), generateur=generateur, ia=ia,
-           planning=_planning(args))
+           registre=_registre(args), acces=acces, diffuseur=_diffuseur(args),
+           videos=_videos(args), planning=_planning(args))
     return 0
 
 
@@ -182,8 +180,6 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--port", type=int, default=8000)
     s.add_argument("--medias", type=Path, default=RACINE / "medias",
                    help="Dossier des vidéos déposées et montées (défaut : medias/, jamais versionné)")
-    s.add_argument("--generations", type=Path, default=RACINE / "generations",
-                   help="Dossier des pubs générées (défaut : generations/, jamais versionné)")
     s.add_argument("--acces", type=Path, default=RACINE / "secrets" / "acces.json",
                    help="Fichier du mot de passe (défaut : secrets/acces.json, jamais versionné)")
     s.add_argument("--sans-mot-de-passe", action="store_true",
@@ -197,6 +193,7 @@ def main(argv: list[str] | None = None) -> int:
     d = sous.add_parser("publier", help="Publier les contenus validés du jour (simulation, F3)")
     d.add_argument("priorites", type=Path, help="Fichier des priorités du mois (TOML)")
     d.add_argument("--activites", type=Path, default=RACINE / "config" / "activites.toml")
+    d.add_argument("--medias", type=Path, default=RACINE / "medias", help="Dossier des vidéos (défaut : medias/)")
     d.set_defaults(fonction=commande_publier)
 
     m = sous.add_parser("monter", help="Monter des vidéos en un film de 20 à 30 s (F2)")

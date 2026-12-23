@@ -1,19 +1,16 @@
 """Générer une pub à partir d'un style, avec un faux moteur de rendu (rapide, sans navigateur)."""
 
 import json
+import re
 import shutil
-import threading
-import urllib.error
-import urllib.request
-from http.server import ThreadingHTTPServer
+import subprocess
 from pathlib import Path
 
 import pytest
 
-from assistant import generation
-from assistant.generation import ErreurGeneration, Generateur
-from assistant.web import fabrique_gestionnaire
-from test_web import _calculer
+from fabrique import generation
+from fabrique.__main__ import main, rendre_muette
+from fabrique.generation import ErreurGeneration, Generateur
 
 FAUX_MOTEUR = """
 import fs from 'node:fs'; import path from 'node:path';
@@ -187,31 +184,23 @@ def test_reprise_apres_redemarrage(generateur):
     assert repris._file.get_nowait() == g["id"]
 
 
-def test_par_le_web(generateur):
-    srv = ThreadingHTTPServer(("127.0.0.1", 0), fabrique_gestionnaire(_calculer, generateur=generateur))
-    threading.Thread(target=srv.serve_forever, daemon=True).start()
-    url = f"http://127.0.0.1:{srv.server_address[1]}"
-    try:
-        with urllib.request.urlopen(url + "/creer") as r:
-            page = r.read().decode()
-        assert "Générer une pub" in page and "Papier et lumière" in page
-        assert "{{" not in page and 'href="/creer" aria-current="page"' in page
-        apercus = generateur.styles / "apercus"
-        apercus.mkdir()
-        (apercus / "neon.jpg").write_bytes(b"image")
-        with urllib.request.urlopen(url + "/apercus/neon.jpg") as r:
-            assert r.headers.get_content_type() == "image/jpeg" and r.read() == b"image"
-        for absent in ("/apercus/inconnu.jpg", "/apercus/../rendre.jpg"):
-            with pytest.raises(urllib.error.HTTPError) as e:
-                urllib.request.urlopen(url + absent)
-            assert e.value.code == 404
-        req = urllib.request.Request(url + "/api/generations", json.dumps(DEMANDE).encode(),
-                                     {"Content-Type": "application/json", "X-Assistant": "1"}, method="POST")
-        with urllib.request.urlopen(req) as r:
-            ident = json.loads(r.read())["id"]
-        generateur.fabriquer(ident)
-        with urllib.request.urlopen(url + f"/api/generations/{ident}/video") as r:
-            assert r.headers.get_content_type() == "video/mp4"
-    finally:
-        srv.shutdown()
-        srv.server_close()
+def test_en_ligne_de_commande(generateur, tmp_path, capsys):
+    arguments = ["--activite", "bien_etre", "--style", "neon", "--sortie", str(tmp_path / "s")]
+    assert main([*arguments, "--accroche", "Envie de bouger,|sans pression ?"], generateur) == 0
+    assert "sans pression" in next((tmp_path / "s").glob("bien_etre-neon-*.mp4")).read_text()
+    assert main([*arguments, "--accroche", "Cours gratuit !"], generateur) == 2
+    assert main(["--activite", "zumba"], generateur) == 2
+    assert main([*arguments, "--idees"], generateur) == 0
+    assert "Erreur" in capsys.readouterr().err
+
+
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="FFmpeg absent")
+def test_video_muette(tmp_path):
+    """L'image ne change pas, la musique devient une piste silencieuse."""
+    avec, sans = tmp_path / "avec.mp4", tmp_path / "sans.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=d=1:s=90x160:r=10", "-f", "lavfi", "-i",
+                    "sine=d=1", "-pix_fmt", "yuv420p", str(avec)], check=True)
+    rendre_muette(avec, sans)
+    volume = subprocess.run(["ffmpeg", "-i", str(sans), "-af", "volumedetect", "-f", "null", "-"],
+                            capture_output=True, text=True).stderr
+    assert float(re.search(r"max_volume: (\S+) dB", volume)[1]) < -80

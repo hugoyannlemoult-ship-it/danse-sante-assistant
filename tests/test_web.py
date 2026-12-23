@@ -52,7 +52,7 @@ def test_serveur_pages(serveur):
     statut, type_mime, corps = _lire(serveur + "/")
     assert (statut, type_mime) == (200, "text/html") and "/manifest.webmanifest" in corps
     statut, type_mime, corps = _lire(serveur + "/calendrier.csv")
-    assert type_mime == "text/csv" and corps.startswith("date;reseau")
+    assert type_mime == "text/csv" and corps.startswith("date;heure;reseau")
     assert json.loads(_lire(serveur + "/manifest.webmanifest")[2])["display"] == "standalone"
 
 

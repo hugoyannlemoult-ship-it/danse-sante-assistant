@@ -6,27 +6,31 @@ mois. Chaque publication y est repérée par sa date prévue et son réseau (ex.
 
 Ce qui est permis selon le statut :
 
-| Statut                 | Valider | Modifier | Reporter | Refuser |
-|------------------------|---------|----------|----------|---------|
-| proposée, modifiée,    |   oui   |   oui    |   oui    |   oui   |
-| reportée, en échec     |         |          |          |         |
-| validée                |   —     | oui (R2) |   oui    |   oui   |
-| refusée                |   —     | oui (la repropose) | — |  —   |
-| publiée                |   —     |    —     |    —     |    —    |
+| Statut                 | Valider | Modifier | Préparer, vidéo | Reporter | Refuser |
+|------------------------|---------|----------|-----------------|----------|---------|
+| proposée, modifiée,    |   oui   |   oui    |       oui       |   oui    |   oui   |
+| reportée, en échec     |         |          |                 |          |         |
+| validée                |   —     | oui (R2) |    oui (R2)     |   oui    |   oui   |
+| refusée                |   —     | oui (la repropose) | —     |    —     |    —    |
+| publiée                |   —     |    —     |        —        |    —     |    —    |
 
 - Valider demande les trois vérifications de R3 et un texte sans alerte.
 - Modifier une publication, même validée, la remet « modifiée » : à revalider (R2).
+- « Préparer » fixe l'heure et la musique, « vidéo » ajoute ou retire la vidéo. Sur une
+  publication validée, c'est aussi une modification (R2).
 """
 
 from __future__ import annotations
 
 import json
 import os
+import re
 import threading
 from datetime import date, datetime
 from pathlib import Path
 
-from .modeles import Publication, Statut
+from . import conseils, musiques
+from .modeles import Publication, Reseau, Statut
 from .textes import controler
 
 VERIFICATIONS = {
@@ -35,12 +39,21 @@ VERIFICATIONS = {
     "musique": "Droits de la musique utilisée",
 }
 
+MUSIQUES = {  # d'où vient la musique d'une publication
+    "reseau": "Morceau choisi dans Facebook ou Instagram",
+    "maison": "Musique du projet",
+    "video": "Déjà dans la vidéo",
+    "aucune": "Sans musique",
+}
+
+MODIFIABLES = {Statut.PROPOSEE, Statut.MODIFIEE, Statut.REPORTEE, Statut.EN_ECHEC, Statut.VALIDEE}
 ACTIONS = {
     "valider": {Statut.PROPOSEE, Statut.MODIFIEE, Statut.REPORTEE, Statut.EN_ECHEC},
-    "modifier": {Statut.PROPOSEE, Statut.MODIFIEE, Statut.REPORTEE, Statut.EN_ECHEC,
-                 Statut.VALIDEE, Statut.REFUSEE},
-    "reporter": {Statut.PROPOSEE, Statut.MODIFIEE, Statut.REPORTEE, Statut.EN_ECHEC, Statut.VALIDEE},
-    "refuser": {Statut.PROPOSEE, Statut.MODIFIEE, Statut.REPORTEE, Statut.EN_ECHEC, Statut.VALIDEE},
+    "modifier": MODIFIABLES | {Statut.REFUSEE},
+    "preparer": MODIFIABLES,
+    "video": MODIFIABLES,
+    "reporter": MODIFIABLES,
+    "refuser": MODIFIABLES,
 }
 
 LIBELLES = {Statut.PROPOSEE: "à valider", Statut.MODIFIEE: "modifiée", Statut.VALIDEE: "validée",
@@ -56,6 +69,26 @@ def identifiant(p: Publication) -> str:
     """Repère stable : date prévue à l'origine (même après un report) et réseau.
     Une annonce tirée du planning porte son propre repère (voir planning.py)."""
     return p.repere or f"{(p.jour_prevu or p.jour).isoformat()}-{p.reseau.value}"
+
+
+def lire_musique(demande) -> dict | None:
+    """Contrôle la musique choisie. None : pas encore choisie."""
+    if not demande:
+        return None
+    genre = demande.get("type") if isinstance(demande, dict) else None
+    if genre not in MUSIQUES:
+        raise ActionImpossible("Choisissez une musique de la liste.")
+    if genre == "maison":
+        morceau = musiques.catalogue().get(str(demande.get("code")))
+        if morceau is None:
+            raise ActionImpossible("Choisissez une musique de la liste.")
+        return {"type": genre, "code": morceau["code"], "titre": morceau["nom"]}
+    if genre == "reseau":
+        titre = " ".join(str(demande.get("titre", "")).split())[:120]
+        if not titre:
+            raise ActionImpossible("Notez le titre du morceau choisi.")
+        return {"type": genre, "titre": titre}
+    return {"type": genre, "titre": MUSIQUES[genre]}
 
 
 class Registre:
@@ -90,6 +123,7 @@ class Registre:
             if "texte" in d:
                 p.texte = d["texte"]
                 p.titre = d.get("titre", p.titre)
+            p.heure, p.musique, p.video = d.get("heure", ""), d.get("musique"), d.get("video")
             if "report" in d:
                 p.notes.append(f"Prévue initialement le {p.jour.strftime('%d/%m')}")
                 p.jour_prevu, p.jour = p.jour, date.fromisoformat(d["report"])
@@ -127,6 +161,8 @@ class Registre:
                     raise ActionImpossible("À vérifier avant de valider : " + ", ".join(manquantes) + ".")
                 if publication.alertes:
                     raise ActionImpossible("Corrigez d'abord le texte : " + " ; ".join(publication.alertes))
+                if publication.reseau is Reseau.YOUTUBE and not publication.video:
+                    raise ActionImpossible("YouTube n'accepte que des vidéos : ajoutez-la avant de valider.")
                 publication.statut = Statut.VALIDEE
 
             elif action == "modifier":
@@ -139,6 +175,26 @@ class Registre:
                 publication.statut = Statut.MODIFIEE  # R2 : toujours à revalider
                 d["texte"], d["titre"] = publication.texte, publication.titre
                 d.pop("motif", None)
+
+            elif action in ("preparer", "video"):
+                avant = (publication.heure, publication.musique, publication.video)
+                if action == "preparer":
+                    heure = str(demande.get("heure", ""))
+                    if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", heure):
+                        raise ActionImpossible("Heure invalide.")
+                    # L'heure conseillée n'est pas recopiée : elle suivra la date en cas de report.
+                    publication.heure = "" if heure == conseils.heure_conseillee(publication)[0] else heure
+                    publication.musique = lire_musique(demande.get("musique"))
+                    detail = " · ".join([heure, *([publication.musique["titre"]] if publication.musique else [])])
+                else:  # la vidéo a déjà été cherchée dans la vidéothèque par web.py
+                    v = demande.get("video")
+                    publication.video = {"id": v["id"], "nom": v["nom"]} if v else None
+                    detail = v["nom"] if v else "vidéo retirée"
+                if (publication.heure, publication.musique, publication.video) == avant:
+                    return publication  # rien n'a changé : une validation reste valable
+                if publication.statut is Statut.VALIDEE:
+                    publication.statut = Statut.MODIFIEE  # R2
+                d.update(heure=publication.heure, musique=publication.musique, video=publication.video)
 
             elif action == "reporter":
                 try:

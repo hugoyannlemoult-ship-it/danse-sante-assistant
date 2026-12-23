@@ -123,7 +123,7 @@ def test_exports(calendrier, activites):
     md = en_markdown(calendrier, activites, 2027, 3)
     assert "mars 2027" in md and "Danse Assise" in md
     csv = en_csv(calendrier)
-    assert csv.splitlines()[0].startswith("date;reseau;activite")
+    assert csv.splitlines()[0].startswith("date;heure;reseau;activite")
     assert len(csv.splitlines()) == len(calendrier) + 1
 
 

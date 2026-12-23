@@ -18,6 +18,7 @@ Chaque décision importante a son fichier : ce qu'on a choisi, **pourquoi**, et 
 | [0009](0009-ia-locale-encadree.md) | Une IA locale écrit les idées, l'appli les contrôle | Proposée | 23/12/2026 |
 | [0010](0010-quatre-styles-une-charte.md) | Quatre styles et une charte commune | Proposée | 23/12/2026 |
 | [0011](0011-planning-par-agenda-ical.md) | Lire le planning par l'adresse iCal de l'agenda | Proposée | 23/12/2026 |
+| [0012](0012-creation-a-part.md) | Fabriquer les pubs à part, l'appli planifie et conseille | Acceptée | 23/12/2026 |
 
 Statuts possibles : *Proposée*, *Acceptée*, *Remplacée par NNNN*, *Abandonnée*.
 

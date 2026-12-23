@@ -32,9 +32,11 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
-from . import marque, musiques, variantes
-from .textes import ecarts
-from .validation import VERIFICATIONS
+from assistant import marque, musiques
+from assistant.textes import ecarts
+from assistant.validation import VERIFICATIONS
+
+from . import variantes
 
 STYLES = {  # secours si videos/styles/styles.json est absent ; durées mesurées sur un PC à 4 cœurs
     "silhouettes": "Coucher de soleil (environ 48 s)",

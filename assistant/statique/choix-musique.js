@@ -1,4 +1,4 @@
-/* Liste des musiques du projet, avec un bouton pour les écouter (pages « Créer » et « Monter »).
+/* Liste des musiques du projet, avec un bouton pour les écouter (page « Montage »).
    Insérée par habillage.py. Le choix se lit dans le bouton radio `nom`. */
 function choixMusique(zone, musiques, nom) {
   const lecteur = new Audio();

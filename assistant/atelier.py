@@ -39,6 +39,31 @@ class Introuvable(LookupError):
     """Montage ou fichier inexistant."""
 
 
+def recevoir(dossier: Path, nom: str, flux: BinaryIO, taille: int) -> Path:
+    """Copie le fichier par morceaux, sans jamais le charger entier en mémoire."""
+    if taille <= 0:
+        raise ErreurMontage("Le fichier est vide.")
+    if taille > TAILLE_MAX:
+        raise ErreurMontage("Fichier trop lourd : 2 Go maximum.")
+    if shutil.disk_usage(dossier).free < taille + RESERVE_DISQUE:
+        raise ErreurMontage("Il n'y a plus assez de place : supprimez d'anciennes vidéos.")
+    # Le nom d'origine ne sert qu'à l'affichage, jamais comme chemin.
+    chemin = dossier / f"{nom}-{secrets.token_hex(8)}"
+    try:
+        with chemin.open("wb") as sortie:
+            reste = taille
+            while reste:
+                morceau = flux.read(min(reste, 1024 * 1024))
+                if not morceau:
+                    raise ErreurMontage("L'envoi a été interrompu : recommencez.")
+                sortie.write(morceau)
+                reste -= len(morceau)
+    except BaseException:
+        chemin.unlink(missing_ok=True)
+        raise
+    return chemin
+
+
 class Atelier:
     def __init__(self, racine: Path, demarrer: bool = True):
         self.racine = Path(racine)
@@ -101,36 +126,12 @@ class Atelier:
         })
         return self.lire(identifiant)
 
-    def _recevoir(self, dossier: Path, nom: str, flux: BinaryIO, taille: int) -> Path:
-        """Copie le fichier par morceaux, sans jamais le charger entier en mémoire."""
-        if taille <= 0:
-            raise ErreurMontage("Le fichier est vide.")
-        if taille > TAILLE_MAX:
-            raise ErreurMontage("Fichier trop lourd : 2 Go maximum.")
-        if shutil.disk_usage(self.racine).free < taille + RESERVE_DISQUE:
-            raise ErreurMontage("Il n'y a plus assez de place : supprimez d'anciens montages.")
-        # Le nom d'origine ne sert qu'à l'affichage, jamais comme chemin.
-        chemin = dossier / f"{nom}-{secrets.token_hex(4)}"
-        try:
-            with chemin.open("wb") as sortie:
-                reste = taille
-                while reste:
-                    morceau = flux.read(min(reste, 1024 * 1024))
-                    if not morceau:
-                        raise ErreurMontage("L'envoi a été interrompu : recommencez.")
-                    sortie.write(morceau)
-                    reste -= len(morceau)
-        except BaseException:
-            chemin.unlink(missing_ok=True)
-            raise
-        return chemin
-
     def ajouter_video(self, identifiant: str, nom: str, flux: BinaryIO, taille: int) -> dict:
         dossier = self._dossier(identifiant)
         with self._verrou:
             if len(self._modifiable(identifiant)["videos"]) >= VIDEOS_MAX:
                 raise ErreurMontage(f"{VIDEOS_MAX} vidéos au maximum par montage.")
-        chemin = self._recevoir(dossier, "source", flux, taille)
+        chemin = recevoir(dossier, "source", flux, taille)
         vignette = chemin.with_name(chemin.name + ".jpg")
         try:
             infos = lire_infos(chemin)
@@ -151,7 +152,7 @@ class Atelier:
         dossier = self._dossier(identifiant)
         with self._verrou:
             self._modifiable(identifiant)
-        chemin = self._recevoir(dossier, "musique", flux, taille)
+        chemin = recevoir(dossier, "musique", flux, taille)
         try:
             verifier_musique(chemin)
             with self._verrou:
@@ -233,7 +234,7 @@ class Atelier:
     def fichier(self, identifiant: str, nom: str) -> Path:
         """Film ou vignette à montrer dans le navigateur (les sources ne ressortent jamais)."""
         chemin = self._dossier(identifiant) / nom
-        if not re.fullmatch(r"film\.mp4|source-[0-9a-f]{8}\.jpg", nom) or not chemin.is_file():
+        if not re.fullmatch(r"film\.mp4|source-[0-9a-f]{8,16}\.jpg", nom) or not chemin.is_file():
             raise Introuvable("Fichier introuvable.")
         return chemin
 

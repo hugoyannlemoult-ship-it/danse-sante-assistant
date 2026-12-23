@@ -1,0 +1,122 @@
+# Conseils de publication : heure et musique. Modifiable sans toucher au code.
+#
+# Les heures viennent d'études générales sur des millions de publications de marques, relevées
+# le 23/12/2026. Ce ne sont PAS les chiffres de Danse Santé : à corriger ici dès que les
+# statistiques des vraies pages montrent autre chose.
+
+avertissement = "Heures tirées d'études générales de 2026, pas encore des statistiques de Danse Santé. À ajuster après quelques semaines."
+
+[[source]]
+nom = "Iconosquare, 4 millions de publications (novembre 2026)"
+url = "https://www.iconosquare.com/fr/blog/quand-publier-sur-les-reseaux-sociaux"
+
+[[source]]
+nom = "Buffer, 9,6 millions de publications Instagram (janvier 2026)"
+url = "https://buffer.com/fr/resources/meilleure-heure-pour-publier-sur-instagram"
+
+[[source]]
+nom = "Buffer, tous réseaux (mars 2026)"
+url = "https://buffer.com/resources/best-time-to-post-social-media/"
+
+[[source]]
+nom = "Sprout Social (mars 2026)"
+url = "https://sproutsocial.com/insights/best-times-to-post-on-social-media/"
+
+# --- Heures. Chaque réseau doit avoir un créneau pour chacun des sept jours. ------------------
+# « jours_forts » du meilleur au moins bon, « jours_faibles » du plus faible au moins faible :
+# ils servent à conseiller un autre jour quand le rythme du mois n'utilise pas les meilleurs.
+
+[reseau.facebook]
+jours_forts = ["dimanche", "samedi"]
+jours_faibles = ["jeudi", "mercredi"]
+constat = "les soirs de week-end obtiennent environ 10 % de réactions de plus que d'habitude (Iconosquare)"
+
+[[reseau.facebook.creneau]]
+jours = ["lundi", "mardi", "mercredi", "jeudi", "vendredi"]
+heure = "19:00"
+pourquoi = "En semaine, les publications du soir reçoivent le plus de réactions. Le matin, de 8 h à 11 h, est le moins bon moment."
+
+[[reseau.facebook.creneau]]
+jours = ["samedi", "dimanche"]
+heure = "20:00"
+pourquoi = "Le week-end, de 19 h à 22 h, est le meilleur moment de la semaine sur Facebook."
+
+[reseau.instagram]
+jours_forts = ["dimanche", "samedi"]
+jours_faibles = ["mercredi", "jeudi", "vendredi"]
+constat = "les soirs de week-end obtiennent 6 à 8 % de réactions de plus que d'habitude (Iconosquare)"
+
+[[reseau.instagram.creneau]]
+jours = ["lundi", "mardi"]
+heure = "19:00"
+pourquoi = "C'est l'heure qui marche le mieux ce jour-là sur Instagram, selon Buffer."
+
+[[reseau.instagram.creneau]]
+jours = ["mercredi"]
+heure = "18:00"
+pourquoi = "La fin de journée ressort dans deux études, Buffer et Sprout Social."
+
+[[reseau.instagram.creneau]]
+jours = ["jeudi"]
+heure = "12:00"
+pourquoi = "Les études se contredisent pour le jeudi. Midi est un compromis, à tester."
+
+[[reseau.instagram.creneau]]
+jours = ["vendredi"]
+heure = "21:00"
+pourquoi = "Le vendredi, la soirée ressort chez Buffer, mais c'est un jour plus calme."
+
+[[reseau.instagram.creneau]]
+jours = ["samedi", "dimanche"]
+heure = "20:00"
+pourquoi = "La soirée du week-end est le meilleur moment de la semaine sur Instagram."
+
+[reseau.youtube]
+jours_forts = ["dimanche"]
+jours_faibles = ["mardi"]
+constat = "le dimanche ressort dans deux études, Iconosquare et Buffer (vidéos longues)"
+
+[[reseau.youtube.creneau]]
+jours = ["lundi"]
+heure = "19:00"
+pourquoi = "Le lundi, la tranche de 19 h à 22 h ressort. Repère indicatif : peu de chaînes étudiées."
+
+[[reseau.youtube.creneau]]
+jours = ["mardi", "mercredi"]
+heure = "18:00"
+pourquoi = "Aucun créneau ne se détache ce jour-là : la fin de journée est un choix par défaut."
+
+[[reseau.youtube.creneau]]
+jours = ["jeudi", "vendredi"]
+heure = "18:00"
+pourquoi = "La fin de journée ressort en fin de semaine. Repère indicatif : peu de chaînes étudiées."
+
+[[reseau.youtube.creneau]]
+jours = ["samedi", "dimanche"]
+heure = "17:00"
+pourquoi = "Le week-end, de 17 h à 20 h est le meilleur moment sur YouTube. Repère indicatif."
+
+# --- Musique, par activité --------------------------------------------------------------------
+# « recherches » : mots à taper dans la musique proposée par Facebook ou Instagram.
+# « maison »     : musiques originales du projet (musiques/musiques.json), sans question de droits.
+# Les choix tournent d'une publication à l'autre.
+
+[musique.loisir]
+recherches = ["salsa festive", "danse joyeuse", "latino été"]
+maison = ["salsa-soiree", "ligne-soiree"]
+pourquoi = "Un morceau rythmé montre l'ambiance des cours."
+
+[musique.bien_etre]
+recherches = ["valse lente", "bossa nova douce", "guitare chaleureuse"]
+maison = ["salsa-douce", "valse-lente"]
+pourquoi = "Un tempo tranquille rassure ceux qui ont peur de ne pas suivre."
+
+[musique.sante]
+recherches = ["piano doux", "acoustique lumineuse", "valse lente"]
+maison = ["valse-lente", "salsa-douce"]
+pourquoi = "Une musique calme et lumineuse, jamais triste, laisse la place au message."
+
+[musique.assise]
+recherches = ["valse douce", "accordéon léger", "chanson rétro"]
+maison = ["valse-assise", "ligne-assise"]
+pourquoi = "Une mélodie simple, facile à suivre avec les mains."

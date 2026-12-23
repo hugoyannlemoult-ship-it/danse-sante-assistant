@@ -12,7 +12,7 @@ confiance au ZIP, téléchargé depuis le dépôt du projet :
 4. Double-cliquer sur `installer-windows.bat` dans le dossier extrait.
 
 Si le dossier a déjà été extrait, le supprimer et recommencer : débloquer le ZIP ne change
-rien aux fichiers déjà sortis. Garder de côté `secrets`, `medias` et `generations` s'ils existent.
+rien aux fichiers déjà sortis. Garder de côté `secrets`, `medias` et `donnees` s'ils existent.
 
 La case n'apparaît pas ? Le ZIP n'est pas marqué, il n'y a rien à débloquer.
 
@@ -24,23 +24,21 @@ sur les fichiers Windows officiels :
 
 | Élément | Signé ? | S'il est bloqué |
 |---|---|---|
-| Python | Oui | Peu probable |
-| Node.js | Oui | Peu probable |
-| Ollama (IA locale, facultative) | Oui, l'installateur | L'appli marche sans |
-| Navigateur qui dessine les pubs | Edge : signé par Microsoft. Le Chromium de Playwright ne l'est **pas** | L'appli utilise Edge en premier |
-| numpy (musiques sur mesure) | **Non** | Les musiques enregistrées prennent le relais |
-| FFmpeg | **Non** | Aucune vidéo, montée ou générée, ne peut être fabriquée |
+| Python | Oui | Peu probable ; l'appli en a besoin |
+| FFmpeg | **Non** | Seule la page « Montage » ne marche pas. Le calendrier, l'agenda, les conseils et l'ajout de vidéos déjà prêtes marchent |
 
-« Non signé » ne veut pas dire bloqué : FFmpeg et numpy sont très répandus, et Microsoft les
+Node.js, Ollama et numpy ne sont plus installés : ils ne servaient qu'à fabriquer des pubs dans l'appli.
+
+« Non signé » ne veut pas dire bloqué : FFmpeg est très répandu, et Microsoft le
 connaît peut-être. Seul un essai sur l'ordinateur le dit. À la fin, `installer-windows.bat`
 vérifie chaque élément et affiche **OK** ou **ECHEC**.
 
 ## 3. Si FFmpeg est bloqué
 
-Windows ne permet pas d'autoriser un seul programme. Il reste deux choix :
+Le plus simple est de s'en passer : faire monter les vidéos à part, puis les ajouter dans l'appli.
+Windows ne permet pas d'autoriser un seul programme. Pour garder la page « Montage », il reste deux choix :
 
-- utiliser l'appli sur un ordinateur où ce contrôle est désactivé (le calendrier et les textes
-  marchent partout) ;
+- utiliser l'appli sur un ordinateur où ce contrôle est désactivé ;
 - désactiver le contrôle : **Sécurité Windows → Contrôle des applications et du navigateur →
   Contrôle intelligent des applications**. Cela réduit la protection de **tout** l'ordinateur :
   c'est à son propriétaire d'en décider. Les versions récentes de Windows 11 permettent de le

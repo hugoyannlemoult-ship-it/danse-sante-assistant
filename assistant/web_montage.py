@@ -83,7 +83,7 @@ class RoutesMontage:
         if chemin == "/montage" and methode == "GET":
             donnees = en_json({"activites": self.activites_montage(), "ffmpeg": ffmpeg_disponible(),
                                "musiques": list(musiques.catalogue().values())})
-            return self._envoyer(200, "text/html", page("montage.html", "/creer", DONNEES=donnees))
+            return self._envoyer(200, "text/html", page("montage.html", "/montage", DONNEES=donnees))
         if chemin == "/api/montages":
             return self._json(200, atelier.lister() if methode == "GET" else atelier.creer())
 

@@ -9,10 +9,11 @@ from __future__ import annotations
 
 import random
 
+from assistant.modeles import Activite
+
 from . import variantes
 from .generation import ErreurGeneration, Generateur
 from .ia import IAIndisponible, IALocale, Texte, couper, ressemble
-from .modeles import Activite
 
 NOMBRE = 3
 ATTENTE_RENDU = 60  # secondes laissées à la vidéo en cours pour se terminer

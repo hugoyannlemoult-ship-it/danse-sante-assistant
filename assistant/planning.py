@@ -321,7 +321,7 @@ class Planning:
                     sujet=f"{titre} : {quand(o)}",
                     developpement=f"Rendez-vous {quand(o)}" + (f", {lieu}." if lieu else "."),
                     public=activite.public, objectif=activite.action, format=formats.get(reseau, ""),
-                    evenement=True, notes=["D'après le planning"],
+                    evenement=True, notes=["D'après l'agenda"],
                     repere=f"planning-{repere}-{reseau.value}", limite=o.jour,
                 ))
         prises = {(p.jour, p.reseau) for p in ajouts}

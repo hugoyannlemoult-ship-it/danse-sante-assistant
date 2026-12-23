@@ -1,4 +1,4 @@
-"""Musiques originales du projet (dossier `musiques/`), au choix dans « Créer une pub ».
+"""Musiques originales du projet (dossier `musiques/`), au choix pour une publication ou un montage.
 
 `musiques.json` décrit les morceaux ; chaque `CODE.mp3` sert à l'écoute. Pour une vidéo, le
 morceau est recomposé à sa durée exacte par `composer.py` (il faut numpy) ; à défaut, le MP3

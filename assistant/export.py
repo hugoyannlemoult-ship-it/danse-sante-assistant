@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import io
 
+from .conseils import heure, heure_lisible
 from .modeles import Activite, Publication
 from .planification import repartition
 
@@ -13,8 +14,8 @@ MOIS = (
     "janvier", "février", "mars", "avril", "mai", "juin",
     "juillet", "août", "septembre", "octobre", "novembre", "décembre",
 )
-COLONNES = ("date", "reseau", "activite", "sujet", "public", "objectif", "format", "evenement", "statut",
-            "titre", "texte", "alertes")
+COLONNES = ("date", "heure", "reseau", "activite", "sujet", "public", "objectif", "format", "evenement", "statut",
+            "titre", "texte", "alertes", "musique", "video")
 
 
 def _nom_activite(code: str, activites: dict[str, Activite]) -> str:
@@ -33,7 +34,7 @@ def en_markdown(publications: list[Publication], activites: dict[str, Activite],
     for p in publications:
         sujet = f"**{p.sujet}**" if p.evenement else p.sujet
         lignes.append(
-            f"| {JOURS_COURTS[p.jour.weekday()]} {p.jour.day:02d}/{p.jour.month:02d} "
+            f"| {JOURS_COURTS[p.jour.weekday()]} {p.jour.day:02d}/{p.jour.month:02d}, {heure_lisible(heure(p))} "
             f"| {p.reseau.value.capitalize()} | {_nom_activite(p.activite, activites)} "
             f"| {sujet} | {p.objectif} | {p.format} |"
         )
@@ -65,8 +66,9 @@ def en_csv(publications: list[Publication]) -> str:
     ecrivain.writerow(COLONNES)
     for p in publications:
         ecrivain.writerow(
-            (p.jour.isoformat(), p.reseau.value, p.activite, p.sujet, p.public,
+            (p.jour.isoformat(), heure(p), p.reseau.value, p.activite, p.sujet, p.public,
              p.objectif, p.format, "oui" if p.evenement else "", p.statut.value,
-             p.titre, p.texte, " | ".join(p.alertes))
+             p.titre, p.texte, " | ".join(p.alertes),
+             p.musique["titre"] if p.musique else "", p.video["nom"] if p.video else "")
         )
     return sortie.getvalue()

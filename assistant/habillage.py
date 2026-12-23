@@ -17,8 +17,8 @@ STATIQUE = Path(__file__).parent / "statique"
 
 ENTREES = [  # (adresse, nom affiché)
     ("/", "Calendrier"),
-    ("/creer", "Créer une pub"),
-    ("/planning", "Planning"),
+    ("/planning", "Agenda"),
+    ("/montage", "Montage"),
 ]
 
 
