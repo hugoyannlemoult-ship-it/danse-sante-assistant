@@ -6,10 +6,10 @@ charte, et qui varient à chaque vidéo. Les vingt styles retirés le 23/12/2026
 
 | Style | Code | Description | Fabrication (4 cœurs, sans carte graphique) |
 |---|---|---|---|
-| Coucher de soleil | `silhouettes` | Des silhouettes dansent devant la mer, dans la lumière du soir. | 35 s |
-| Néons | `neon` | Des enseignes lumineuses qui s'allument sur un mur de briques. | 14 s |
-| Lucioles | `lucioles` | Des points de lumière se rassemblent la nuit et forment les danseurs. | 13 s |
-| Papier et lumière | `lanterne` | Un paysage en papier découpé, éclairé de l'intérieur. | 17 s |
+| Coucher de soleil | `silhouettes` | Des silhouettes dansent devant la mer, dans la lumière du soir. | 48 s |
+| Néons | `neon` | Des enseignes lumineuses qui s'allument sur un mur de briques. | 24 s |
+| Lucioles | `lucioles` | Des points de lumière se rassemblent la nuit et forment les danseurs. | 22 s |
+| Papier et lumière | `lanterne` | Un paysage en papier découpé, éclairé de l'intérieur. | 26 s |
 
 La liste lue par l'application est `styles.json` ; l'image de chaque style est `apercus/CODE.jpg`.
 
@@ -21,7 +21,7 @@ La liste lue par l'application est `styles.json` ; l'image de chaque style est `
 Une variante décrit le reste. Les choix possibles sont dans `variantes.json` :
 
 ```json
-{"teinte": "violet", "scene": "duo", "vedette": "nadia", "pas": "salsa",
+{"teinte": "violet", "scene": "duo", "vedette": "nadia", "pas": "ensemble",
  "assis": "un", "miroir": false, "graine": 42}
 ```
 
@@ -55,8 +55,8 @@ et `--variante` doivent se trouver dans ce dossier.
 
 ## Comment c'est fait
 
-- `danseurs.js` : les sept danseurs et leurs pas. Une fonction `pose(personnage, t)` calcule la
-  position du corps ; chaque style la dessine à sa façon.
+- `danseurs.js` : les sept danseurs, leurs pas et leur dessin, en silhouette ou en contour.
+- `danseurs/` : les corps 3D et les mouvements captés sur de vrais danseurs ([mode d'emploi et droits](danseurs/README.md)).
 - `variante.js` : applique la variante avant de charger le film.
 - `commun.js` : format, durée, moments des coupes (calés sur la musique) et écran de fin.
 - `base2d.js` : plans, placements et textes.
@@ -71,4 +71,6 @@ et `--variante` doivent se trouver dans ce dossier.
   les films réalisés avec la bibliothèque appartiennent à leur auteur, usage commercial compris, sans
   mention obligatoire.
 - `polices/Quicksand.ttf` : Google Fonts, licence SIL OFL 1.1.
+- Danseurs : mouvements de la base CMU et corps Anny, réutilisables sans restriction
+  ([détail](danseurs/README.md)).
 - Musique : composée et synthétisée pour ce projet. Pas de voix.
