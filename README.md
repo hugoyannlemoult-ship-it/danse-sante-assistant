@@ -59,6 +59,9 @@ Voir [l'architecture](docs/architecture.md).
 3. Double-cliquer sur **`lancer-windows.bat`** : l'appli s'ouvre dans le navigateur
    (`http://localhost:8000`). Garder la fenêtre noire ouverte pendant l'utilisation.
 
+Pour terminer chaque pub par le logo, déposer le fichier dans le dossier [`marque/`](marque/README.md)
+sous le nom `logo.png`.
+
 Un téléphone sur le même Wi-Fi peut aussi l'ouvrir, à l'adresse affichée dans la fenêtre.
 
 ### Pour développer (Linux, macOS ou Windows)

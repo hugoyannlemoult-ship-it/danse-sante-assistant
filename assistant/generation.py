@@ -26,11 +26,13 @@ import threading
 import time
 from datetime import datetime
 from pathlib import Path
+from typing import Callable
 
+from . import marque
 from .textes import ecarts
 from .validation import VERIFICATIONS
 
-STYLES = {  # durée de fabrication mesurée sur un PC à 4 cœurs, sans carte graphique
+STYLES = {  # secours si videos/styles/styles.json est absent ; durées mesurées sur un PC à 4 cœurs
     "trait": "Un seul trait (environ 20 s)",
     "serigraphie": "Sérigraphie (environ 2 min)",
     "popup": "Livre pop-up (environ 3 min)",
@@ -38,6 +40,38 @@ STYLES = {  # durée de fabrication mesurée sur un PC à 4 cœurs, sans carte g
 }
 LIGNE_MAX = 25  # au-delà, le moteur réduit fortement la taille du texte
 DUREE_MAX = 30 * 60  # secondes : au-delà, on considère que le rendu est bloqué
+
+
+def _duree(secondes) -> str:
+    if not isinstance(secondes, (int, float)) or secondes <= 0:
+        return ""
+    return f" (environ {round(secondes)} s)" if secondes < 90 else f" (environ {round(secondes / 60)} min)"
+
+
+def charger_styles(dossier: Path) -> dict[str, dict]:
+    """Styles proposés : ceux de videos/styles/styles.json, sinon les quatre d'origine.
+
+    Chaque style : nom (avec la durée de fabrication), description, duree_rendu_s, apercu
+    (True si videos/styles/apercus/CODE.jpg existe).
+    """
+    fichier = Path(dossier) / "styles.json"
+    styles: dict[str, dict] = {}
+    try:
+        liste = json.loads(fichier.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        liste = None
+    for s in liste if isinstance(liste, list) else []:
+        code = s.get("code") if isinstance(s, dict) else None
+        if not isinstance(code, str) or not re.fullmatch(r"[a-z0-9-]{1,40}", code):
+            continue
+        styles[code] = {"nom": str(s.get("nom") or code) + _duree(s.get("duree_rendu_s")),
+                        "description": str(s.get("description") or ""),
+                        "duree_rendu_s": s.get("duree_rendu_s"),
+                        "apercu": (Path(dossier) / "apercus" / f"{code}.jpg").is_file()}
+    if not styles:
+        styles = {code: {"nom": nom, "description": "", "duree_rendu_s": None, "apercu": False}
+                  for code, nom in STYLES.items()}
+    return styles
 
 
 class ErreurGeneration(ValueError):
@@ -60,9 +94,11 @@ def _lignes(valeur, nombre_max: int, nom: str) -> list[str]:
 
 
 class Generateur:
-    def __init__(self, racine: Path, styles: Path, demarrer: bool = True):
+    def __init__(self, racine: Path, styles: Path, demarrer: bool = True,
+                 logo: Callable[[], Path | None] = marque.logo):
         self.racine = Path(racine)
         self.styles = Path(styles)
+        self.logo = logo  # relu à chaque vidéo : déposer le logo suffit, sans redémarrer
         self.racine.mkdir(parents=True, exist_ok=True)
         self._verrou = threading.RLock()
         self._file: queue.Queue[str] = queue.Queue()
@@ -75,6 +111,9 @@ class Generateur:
             threading.Thread(target=self._travailler, daemon=True).start()
 
     # --- Ce qu'il faut sur l'ordinateur ---------------------------------------------------
+
+    def liste_styles(self) -> dict[str, dict]:
+        return charger_styles(self.styles)
 
     def manques(self) -> list[str]:
         """Ce qui manque pour générer une vidéo (liste vide : tout est prêt)."""
@@ -122,7 +161,8 @@ class Generateur:
 
     def demander(self, demande: dict) -> dict:
         style = demande.get("style")
-        if style not in STYLES:
+        styles = self.liste_styles()
+        if style not in styles:
             raise ErreurGeneration("Choisissez un style.")
         textes = {
             "accroche": _lignes(demande.get("accroche"), 2, "Accroche"),
@@ -138,7 +178,7 @@ class Generateur:
         if manques:
             raise ErreurGeneration("Il manque sur cet ordinateur : " + ", ".join(manques) + ".")
         g = {"id": secrets.token_hex(8), "cree": datetime.now().isoformat(timespec="seconds"),
-             "style": style, "nom_style": STYLES[style], "textes": textes,
+             "style": style, "nom_style": styles[style]["nom"], "textes": textes,
              "etat": "en_attente", "erreur": "", "duree_rendu": None}
         (self.racine / g["id"]).mkdir()
         self._ecrire(g)
@@ -177,10 +217,15 @@ class Generateur:
         # Le moteur exige que le fichier de textes soit dans son propre dossier.
         textes = self.styles / f".textes-{identifiant}.json"
         textes.write_text(json.dumps(g["textes"], ensure_ascii=False), encoding="utf-8")
+        commande = ["node", "rendre.mjs", g["style"], "--textes", textes.name, "--sortie", str(dossier)]
+        logo = self.logo()
+        # Seul le moteur qui publie styles.json sait poser le logo sur l'écran de fin.
+        if logo is not None and (self.styles / "styles.json").is_file():
+            commande += ["--logo", str(Path(logo).resolve())]
         debut = time.monotonic()
         try:
             r = subprocess.run(
-                ["node", "rendre.mjs", g["style"], "--textes", textes.name, "--sortie", str(dossier)],
+                commande,
                 cwd=self.styles, capture_output=True, timeout=DUREE_MAX,
                 # Node écrit en UTF-8 ; sous Windows, Python lirait sinon en cp1252.
                 encoding="utf-8", errors="replace",
