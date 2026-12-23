@@ -73,7 +73,7 @@ def ecrire(image, t):
         zone += (np.float32(BLANC) * (1 - coeur) + teinte * coeur - zone) * (a * u)[..., None]
         zone += (teinte - zone) * ((0.9 if taille > 140 else 0.75) * bord * u)[..., None]
         reflet = np.exp(-((x - pente[d:] - ((t - debut) * 520 % 2600 - 200)) / 38) ** 2)
-        zone += (1 - np.clip(zone, 0, 1)) * (a * u * reflet)[..., None]
+        zone += (0.45 + 0.55 * teinte - zone) * (a * u * reflet)[..., None]  # un reflet coloré, jamais blanc
         eclair = np.exp(-((front - x - 100) / 60) ** 2) * v  # le front de lumière qui écrit
         zone += (1 - np.clip(zone, 0, 1)) * np.float32((0.7, 0.88, 1)) * (np.clip(a + lueur, 0, 1) * eclair * 0.8)[..., None]
 
