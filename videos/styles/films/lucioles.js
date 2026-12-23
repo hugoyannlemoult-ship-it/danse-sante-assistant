@@ -41,7 +41,7 @@ export async function creer(textes) {
         // En chemin, elles s'éparpillent un peu, comme un essaim.
         x = lerp(de[0], x, p) + (a[0] - x) * 0.35 * ecart; y = lerp(de[1], y, p) + (a[1] - y) * 0.35 * ecart; k = 1 - 0.5 * ecart; taille = lerp((de[2] ?? 300) * 0.05, taille, p);
       }
-      taille = Math.min(30, Math.max(11, taille)) * m.s * (0.75 + 0.35 * Math.sin(t * 5 * m.s + m.f));
+      taille = Math.min(21, Math.max(10, taille)) * m.s * (0.75 + 0.35 * Math.sin(t * 5 * m.s + m.f));
       ctx.globalAlpha = 0.45 + 0.55 * k; ctx.drawImage(lueurs[m.c], x - taille, y - taille, taille * 2, taille * 2);
     }); ctx.restore();
     ecrire(ctx, t, textes, { ...TEXTES,

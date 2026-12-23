@@ -128,12 +128,17 @@ regler();
 // danseurs à l'écran [nom, x, pieds, pixels par mètre], du plus loin au plus proche.
 export function scene(t, dy = 0, i = debuts.findLastIndex(d => t >= d)) {
   const p = RECITS[reglage.recit][i], u = Math.max(0, t - debuts[i]), c = p.camera(u);
+  let qui = p.qui(u, t);
+  if (reglage.assis) { // têtes plus basses, chaises plus larges : on descend les gros plans et on espace
+    c.sol -= 0.35 * c.zoom * clamp((c.sol - 1750) / 300);
+    qui = qui.filter(([nom], _, tous) => tous.length < 4 || reglage.recit === 'travelling' || !['paul', 'mei'].includes(nom)).map(([nom, x, z]) => [nom, x * 1.12, z]);
+  }
   c.sol += dy; c.horizon = c.sol - OEIL * c.zoom;
-  const qui = p.qui(u, t).sort((a, b) => b[2] - a[2]).map(([nom, x, z]) => {
+  const places = qui.sort((a, b) => b[2] - a[2]).map(([nom, x, z]) => {
     const r = 1 / Math.max(0.35, 1 + z / RECUL);
     return [nom, L / 2 + (x - c.x) * c.zoom * r, c.horizon + OEIL * c.zoom * r, c.zoom * r];
   });
-  return { plan: i, u, duree: p.duree, camera: c, qui };
+  return { plan: i, u, duree: p.duree, camera: c, qui: places };
 }
 export const visible = ([, x, y, k]) => x > -0.7 * k && x < L + 0.7 * k && y - 2.2 * k < H;
 // Pose une couche de décor à la profondeur z : la caméra la déplace et l'agrandit, de moins en moins
