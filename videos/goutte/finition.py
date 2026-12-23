@@ -22,11 +22,11 @@ L, H, IPS, DUREE = 1080, 1920, 24, 30
 CHUTE, IMPACT, LANCER, LOGO = 4.6, 6.6, 21.08, 24.43  # comme dans film.py
 BLANC = (1.0, 0.985, 0.95)
 EXTRAIT = 204.21  # début de l'extrait dans la valse : l'impact, le lancer et l'accord final (25,2 s) tombent chacun sur un premier temps
-# Phrase, grande ou non, taille, ligne de base, apparition, disparition. Gros, épais, contrasté : lisible par tous.
-TEXTES = [("Qui a dit qu'il fallait", False, 92, 250, 0.15, 4.9), ("se lever ?", True, 206, 445, 0.8, 4.9),
-          ("On danse", False, 118, 265, 11.4, 15.7), ("assis !", True, 250, 485, 11.9, 15.7),
-          ("Avec les bras,", False, 108, 265, 16.1, 20.6), ("à son rythme", True, 148, 430, 16.7, 20.6),
-          ("Danse Assise", True, 146, 832, LOGO + 0.2, 99), ("Contactez Christelle", False, 86, 938, LOGO + 0.45, 99), ("dansesante.fr", False, 86, 1032, LOGO + 0.6, 99)]
+# Phrase, taille, ligne de base, apparition, disparition. Gros, épais, contrasté : lisible par tous.
+TEXTES = [("Qui a dit qu'il fallait", 92, 250, 0.15, 4.9), ("se lever ?", 206, 445, 0.8, 4.9),
+          ("On danse", 118, 265, 11.4, 15.7), ("assis !", 250, 485, 11.9, 15.7),
+          ("Avec les bras,", 108, 265, 16.1, 20.6), ("à son rythme", 148, 430, 16.7, 20.6),
+          ("Danse Assise", 146, 832, LOGO + 0.2, 99), ("Contactez Christelle", 86, 938, LOGO + 0.45, 99), ("dansesante.fr", 86, 1032, LOGO + 0.6, 99)]
 
 
 def ss(u):
@@ -45,37 +45,35 @@ def phrase(s, taille):
     a = np.asarray(im)
     dedans = cv2.distanceTransform((a > 127).astype(np.uint8), cv2.DIST_L2, 5)
     a = a.astype(np.float32) / 255
-    bord = a * np.exp(-((dedans - 1) / (taille * 0.024)) ** 2)
+    bord = a * np.exp(-((dedans - 1) / max(taille * 0.026, 3.4)) ** 2)
     lueur = cv2.GaussianBlur(a, (0, 0), taille * 0.11)
     return a, cv2.GaussianBlur(bord, (0, 0), 0.8), lueur, np.clip(cv2.GaussianBlur(a, (0, 0), 26) * 1.7, 0, 1), base
 
 
 def ecrire(image, t):
-    """Toutes les lettres ont un cœur blanc ; les mots forts ont en plus un bord d'eau bleu et rose, où court un reflet."""
+    """Toutes les lettres ont un cœur clair et un bord d'eau bleu et rose, où court un reflet."""
     x = np.arange(L, dtype=np.float32)[None]
-    for s, grande, taille, y, debut, fin in TEXTES:
+    for s, taille, y, debut, fin in TEXTES:
         if not debut < t < fin:
             continue
         a, bord, lueur, ombre, base = phrase(s, taille)
         v = float(ss((fin - t) / 0.4))
         pente = 0.35 * (np.arange(a.shape[0], dtype=np.float32)[:, None] - base)
-        front = 40 + (t - debut) / (0.85 if grande else 0.6) * 1200  # la phrase se découvre de gauche à droite
+        front = 40 + (t - debut) / (0.85 if taille > 140 else 0.6) * 1200  # la phrase se découvre de gauche à droite
         u = ss((front - x + pente) / 200)
         y0 = round(y - base + 16 * (1 - float(ss((t - debut) / 0.7))))
         d = max(0, -y0)
         zone = image[y0 + d:y0 + a.shape[0]]
         a, bord, lueur, ombre, u = (k[d:] * (v if k is u else 1) for k in (a, bord, lueur, ombre, u))
         zone *= 1 - 0.66 * (ombre * u)[..., None]
-        if grande:
-            m = 0.5 + 0.5 * np.sin(x / 210 - 1.6 * t + pente[d:] / 90)
-            teinte = np.float32((0.16, 0.62, 1.0)) * (1 - m[..., None]) + np.float32((1.0, 0.16, 0.55)) * m[..., None]
-            zone += (1 - np.clip(zone, 0, 1)) * teinte * (0.55 * lueur * u)[..., None]
-            zone += (np.float32(BLANC) - zone) * (a * u)[..., None]
-            zone += (teinte - zone) * (0.80 * bord * u)[..., None]
-            reflet = np.exp(-((x - pente[d:] - ((t - debut) * 520 % 2600 - 200)) / 38) ** 2)
-            zone += (1 - np.clip(zone, 0, 1)) * (a * u * reflet)[..., None]
-        else:
-            zone += (np.float32(BLANC) - zone) * (a * u)[..., None]
+        coeur = 0.24 if taille > 140 else 0.14  # les petites lettres restent plus claires, pour être lues
+        m = 0.5 + 0.5 * np.sin(x / 210 - 1.6 * t + pente[d:] / 90)
+        teinte = np.float32((0.16, 0.62, 1.0)) * (1 - m[..., None]) + np.float32((1.0, 0.16, 0.55)) * m[..., None]
+        zone += (1 - np.clip(zone, 0, 1)) * teinte * (0.55 * lueur * u)[..., None]
+        zone += (np.float32(BLANC) * (1 - coeur) + teinte * coeur - zone) * (a * u)[..., None]
+        zone += (teinte - zone) * ((0.9 if taille > 140 else 0.75) * bord * u)[..., None]
+        reflet = np.exp(-((x - pente[d:] - ((t - debut) * 520 % 2600 - 200)) / 38) ** 2)
+        zone += (1 - np.clip(zone, 0, 1)) * (a * u * reflet)[..., None]
         eclair = np.exp(-((front - x - 100) / 60) ** 2) * v  # le front de lumière qui écrit
         zone += (1 - np.clip(zone, 0, 1)) * np.float32((0.7, 0.88, 1)) * (np.clip(a + lueur, 0, 1) * eclair * 0.8)[..., None]
 

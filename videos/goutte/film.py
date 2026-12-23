@@ -216,15 +216,14 @@ class Danseur:
         i, u = int(k), k % 1
         return self.os[i, j] * (1 - u) + self.os[i + 1, j] * u
 
+    def emerge(self, t):
+        """Il jaillit de la flaque déjà assis, entier, la tête la première, avec un léger élan."""
+        u = min(1.0, max(0.0, (t - NAISSANCE) / 1.35)) - 1
+        return 1.75 * (u**3 * 1.9 + u**2 * 0.9)
+
     def corps(self, t):
         v = self.brut[round(self.rang(t)), : CRANE.stop].astype(np.float32) / 1e4
-        monte = 1.95 * ss((t - NAISSANCE) / 2.3)
-        if monte < 1.9:  # l'eau remonte : ce qui n'est pas encore né reste une surface agitée
-            niveau = monte - 0.12 + 0.05 * np.sin(9 * v[:, 0] + 5 * t) + 0.04 * np.sin(11 * v[:, 1] - 4 * t)
-            trop = np.maximum(v[:, 2] - niveau, 0)
-            v[:, 2] -= trop * (1 - 0.06)
-            serre = np.exp(-1.2 * trop)[:, None]
-            v[:, :2] = v[:, :2] * (0.55 + 0.45 * serre)
+        v[:, 2] += self.emerge(t)
         return v
 
     def tete(self, t):
@@ -232,13 +231,10 @@ class Danseur:
         a, b = self.repos, self.brut[round(self.rang(t)), CRANE].astype(np.float64) / 1e4
         u, _, v = np.linalg.svd((a - a.mean(0)).T @ (b - b.mean(0)))
         q = v.T @ np.diag([1, 1, np.sign(np.linalg.det(v.T @ u.T))]) @ u.T
-        return q, b.mean(0) - q @ a.mean(0)
+        return q, b.mean(0) - q @ a.mean(0) + [0, 0, self.emerge(t)]
 
     def cheveux(self, t):
         """Des mèches d'eau coiffées en arrière, qui suivent la tête avec un peu de retard."""
-        pousse = ss((t - NAISSANCE - 1.5) / 1.0)
-        if pousse <= 0:
-            return
         h, (q, d), (q0, d0) = np.random.default_rng(12), self.tete(t), self.tete(t - 0.12)
         p, r = [], []
         for k in range(120):
@@ -247,12 +243,12 @@ class Danseur:
             long, gros, vague, haut = h.uniform(0.85, 1.45), h.uniform(0.0095, 0.0140), h.uniform(0, 6.28), h.uniform(0.7, 1.25)
             front = math.exp(-((f0 - 1.0) / 0.45) ** 2)
             for u in np.linspace(0, 1, 26):
-                f = f0 + long * u * pousse
+                f = f0 + long * u
                 c = a + 0.10 * math.sin(5 * u + vague) * u
                 leve = 1.0 + haut * (0.17 + 0.34 * front) * math.sin(min(1.0, 1.5 * u) * math.pi / 2) + 0.05 * u * math.sin(2.2 * t + vague)
                 m = np.array([0, 0.028, 1.655]) + np.array([0.090 * math.sin(c), -0.106 * math.cos(c) * math.cos(f), 0.106 * math.cos(c) * math.sin(f)]) * leve
                 p.append((q @ m + d) * (1 - 0.6 * u * u) + (q0 @ m + d0) * 0.6 * u * u)
-                r.append(gros * (1 - 0.72 * u**1.6) * (0.4 + 0.6 * pousse))
+                r.append(gros * (1 - 0.72 * u**1.6))
         o = self.eau.gouttes(np.array(p), np.array(r), mat=self.eau.argent, nom="cheveux")
         x = o.modifiers.new("fusion", "REMESH")
         x.mode, x.voxel_size, x.use_smooth_shade = "VOXEL", 0.0042, True
@@ -273,7 +269,7 @@ class Danseur:
         o = self.eau.maillage("corps", self.corps(t), self.faces, self.eau.vive)
         self.cheveux(t)
         # Un pli d'eau entre les cuisses : la silhouette est celle d'un homme habillé, pas d'un corps nu.
-        pli = PETITE * (0.17, 0.20, 0.075) + [0, -0.13, min(0.765, 1.95 * ss((t - NAISSANCE) / 2.3) - 0.15)]
+        pli = PETITE * (0.17, 0.20, 0.075) + [0, -0.13, 0.765 + self.emerge(t)]
         self.souder(o, self.eau.maillage("pli", pli, FACES, self.eau.vive))
         x = o.modifiers.new("fusion", "REMESH")
         x.mode, x.voxel_size, x.use_smooth_shade = "VOXEL", 0.0095, True
@@ -410,14 +406,17 @@ def main():
         for l, w in zip((*lames, haut), (260, 230, 130)):
             l.data.energy = w * s * fin
             l.hide_render = s <= 0
+        # Devant le stand de crêpes, la rue est dorée ; ensuite, ce sont les néons roses.
+        k = ss((t - 15.6) / 1.6)
+        lames[1].data.color = tuple(a + (b - a) * k for a, b in zip((1, 0.50, 0.16), (1, 0.06, 0.38)))
         for l in hautes:
             l.data.energy = 360 * ss((t - LANCER) / 0.3)
             l.hide_render = t <= LANCER
         # Le néon s'allume en hésitant, puis respire avec la musique.
-        a = t - 9.7
+        a = t - 9.0
         allume = 0 if a < 0 else (1 if a > 0.7 else float(math.sin(a * 47) > 0.1) * 0.8)
-        neon.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 4.0 * allume * (0.88 + 0.12 * math.cos(math.tau * (t - DANSE) / TEMPO)) * fin
-        siege.hide_render = a < 0
+        neon.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 4.0 * max(allume, 0.3) * (0.88 + 0.12 * math.cos(math.tau * (t - DANSE) / TEMPO)) * fin
+        siege.hide_render, siege.location.z = t <= NAISSANCE, danseur.emerge(t)  # la chaise sort de l'eau avec lui
         ou, vers, champ, ouverture = camera(t)
         vue.location = ou
         axe = Vector(vers) - Vector(ou)
