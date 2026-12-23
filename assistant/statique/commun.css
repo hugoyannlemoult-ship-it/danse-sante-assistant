@@ -63,7 +63,15 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;c
 .facons a{color:#fff;text-decoration:none;font-weight:700;line-height:1.25;border:1px solid #6e7fa6;border-radius:12px;min-height:56px;padding:8px 12px;display:grid;place-items:center;text-align:center}
 .facons a:hover{border-color:#fff}
 .facons a[aria-current]{background:#fff;color:var(--nuit);border-color:#fff}
-@media(prefers-reduced-motion:no-preference){button,.bouton,.choix span{transition:background .15s,border-color .15s}}
+@media(min-width:900px){ /* titre et façons sur une ligne : le formulaire commence plus haut */
+ header .large:has(.facons){display:grid;grid-template-columns:auto minmax(0,560px);justify-content:space-between;align-items:center;column-gap:40px}
+ header .large:has(.facons) .menu{grid-column:1/-1}
+ .facons{width:560px;max-width:100%}.facons a{min-height:48px}
+}
+@media(prefers-reduced-motion:no-preference){
+ button,.bouton,.choix span{transition:background .15s,border-color .15s,transform .12s cubic-bezier(.23,1,.32,1)}
+ :is(button,.bouton):active:not(:disabled){transform:scale(.98)}
+}
 
 /* Choix d'une musique du projet (choix-musique.js) */
 .musiques{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:8px}
