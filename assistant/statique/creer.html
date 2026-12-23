@@ -85,7 +85,9 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;margin:0}
       <fieldset><legend>1. Quelle activité ?</legend><div class="choix" id="acts"></div></fieldset>
       <fieldset><legend>2. Quel style ?</legend><div id="styles"></div>
         <button type="button" id="tous" hidden></button></fieldset>
-      <fieldset><legend>3. Quels textes ?</legend>
+      <fieldset id="bloc-musique"><legend>3. Quelle musique ?</legend><div class="musiques" id="musiques"></div>
+        <p class="aide">Musiques composées pour Danse Santé : aucun droit à payer.</p></fieldset>
+      <fieldset><legend><span id="etape-textes">4</span>. Quels textes ?</legend>
         <div class="textes">
           <div><label for="accroche">Au début</label>
             <textarea id="accroche" name="accroche" rows="3" data-max="2" aria-describedby="n-accroche"></textarea>
@@ -122,6 +124,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;margin:0}
 <script id="donnees" type="application/json">{{DONNEES}}</script>
 <script>
 {
+{{CHOIX_MUSIQUE}}
 const D = JSON.parse(document.getElementById("donnees").textContent);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $ = id => document.getElementById(id);
@@ -161,6 +164,10 @@ $("acts").innerHTML = D.activites.map((a, i) =>
   `<label><input type="radio" name="activite" value="${esc(a.code)}" ${i === 1 ? "checked" : ""}><span><i class="pt" style="background:${a.couleur}"></i>${esc(a.nom)}</span></label>`).join("");
 $("styles").innerHTML = STYLES.map((s, i) => `<label><input type="radio" name="style" value="${esc(s.code)}" ${i ? "" : "checked"}>
   <span class="vignette">${image(s.code)}</span><b>${esc(s.nom)}</b>${dureeEnMots(s) ? `<small>Prête en ${esc(dureeEnMots(s))}</small>` : ""}</label>`).join("");
+
+const arreterMusique = choixMusique($("musiques"), [{code: "", nom: "La musique du style", ambiance: "Une petite valse, propre à chaque style"},
+  ...D.musiques], "musique");
+if (!D.musiques.length) { $("bloc-musique").hidden = true; $("etape-textes").textContent = "3"; }
 
 let tousLesStyles = false;
 function montrerStyles() {
@@ -244,7 +251,8 @@ $("formulaire").addEventListener("submit", async e => {
   $("lancer").disabled = true; $("lancer").textContent = "Envoi…";
   try {
     await api("", {style: style().code, activite: activite().nom, accroche: champ("accroche"),
-                   message: champ("message"), contact: champ("contact")});
+                   message: champ("message"), contact: champ("contact"), musique: champ("musique")});
+    arreterMusique();
     await charger();
     $("titre-pubs").focus({preventScroll: true});
     $("mes-pubs").scrollIntoView();
@@ -327,6 +335,7 @@ $("liste").addEventListener("click", async e => {
     const cocher = (nom, valeur) => { const c = [...document.getElementsByName(nom)].find(x => x.value === valeur); if (c) c.checked = true; };
     cocher("activite", D.activites.find(a => a.nom === g.textes.activite)?.code);
     cocher("style", g.style);
+    cocher("musique", g.musique || "");
     derniers = proposes();
     $("accroche").value = g.textes.accroche.join("\n"); $("message").value = g.textes.message.join("\n");
     $("contact").value = g.textes.contact;

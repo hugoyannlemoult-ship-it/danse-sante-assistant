@@ -17,5 +17,5 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg  # montage vidéo
-      - run: pip install pytest
+      - run: pip install pytest numpy  # numpy : composition des musiques
       - run: python -m pytest -q

@@ -136,3 +136,31 @@ def test_demandes_refusees(adresse):
         assert demander(f"{api}/{ident}/lancer", "POST", corps)[0] == 400
     assert demander(f"{api}/..%2f..%2fetc", "GET")[0] == 404
     assert demander(adresse + "/ailleurs", "POST")[0] == 404
+
+
+def test_musique_du_projet(atelier, monkeypatch):
+    """La musique choisie est composée à la durée du film, puis effacée avec le dossier de travail."""
+    from assistant import musiques
+    vus = []
+
+    def preparer(code, duree, dossier):
+        (dossier / "m.wav").write_bytes(b"wav")
+        return dossier / "m.wav"
+
+    def faux_montage(sources, reglages, sortie, suivi):
+        vus.append((reglages.son, reglages.musique, reglages.musique.is_file()))
+        sortie.write_bytes(b"film")
+        return [Plan(0, 1.0, 4.0)], 25.0
+
+    monkeypatch.setattr(musiques, "preparer", preparer)
+    monkeypatch.setattr(module, "monter", faux_montage)
+    ident = atelier.creer()["id"]
+    a = deposer(atelier, ident)
+    with pytest.raises(ErreurMontage, match="musique"):
+        atelier.lancer(ident, {**REGLAGES, "son": "maison", "morceau": "inconnu"}, [a])
+    atelier.lancer(ident, {**REGLAGES, "son": "maison", "morceau": "valse-lente"}, [a])
+    atelier.traiter(ident)
+    fini = atelier.lire(ident)
+    assert fini["etat"] == "a_valider" and fini["reglages"]["morceau"] == "valse-lente"
+    (son, chemin, present), = vus
+    assert son == "musique" and present and not chemin.exists()

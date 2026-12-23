@@ -19,6 +19,7 @@ from urllib.parse import parse_qs
 from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from . import musiques
 from .export import MOIS, en_csv
 from .atelier import Atelier
 from .acces import COOKIE, DUREE_SESSION, PAGE_CONNEXION, Acces, jeton_du_cookie
@@ -248,6 +249,7 @@ def fabrique_gestionnaire(
                 # code → nom (lu par la page actuelle) ; détails : description, durée, aperçu
                 "styles": {c: s["nom"] for c, s in styles.items()},
                 "styles_details": styles,
+                "musiques": list(generateur.liste_musiques().values()) if generateur else [],
                 "verifications": VERIFICATIONS,
                 "activites": [{"code": a.code, "nom": a.nom, "couleur": COULEURS.get(a.code, "#666"),
                                "accroche": list(a.pub_accroche), "message": list(a.pub_message)}
@@ -261,6 +263,13 @@ def fabrique_gestionnaire(
             if image is None or not image.is_file():
                 return self._envoyer(404, "text/plain", "Pas d'aperçu pour ce style")
             self._envoyer(200, "image/jpeg", image.read_bytes())
+
+        def _ecoute(self, code: str) -> None:
+            """Extrait d'une musique du projet, à écouter avant de la choisir."""
+            try:
+                self._fichier(musiques.ecoute(code), False)
+            except KeyError as e:
+                self._envoyer(404, "text/plain", e.args[0])
 
         def _generations(self, methode: str, chemin: str) -> None:
             if generateur is None:
@@ -305,6 +314,8 @@ def fabrique_gestionnaire(
                 return self._page_creer()
             if apercu := re.fullmatch(r"/apercus/([a-z0-9_-]+)\.jpg", chemin):
                 return self._apercu_style(apercu[1])
+            if morceau := re.fullmatch(r"/musiques/([a-z0-9-]+)\.mp3", chemin):
+                return self._ecoute(morceau[1])
             if chemin.startswith("/api/generations"):
                 return self._generations("GET", chemin)
             if chemin == "/api/publications":

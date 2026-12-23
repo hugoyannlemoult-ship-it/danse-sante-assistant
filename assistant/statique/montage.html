@@ -107,7 +107,10 @@ progress{width:100%;height:12px;accent-color:var(--choisi)}
     <fieldset><legend>Son</legend><div class="choix">
       <label><input type="radio" name="son" value="aucun" checked><span>Sans son</span></label>
       <label><input type="radio" name="son" value="original"><span>Le son des vidéos</span></label>
-      <label><input type="radio" name="son" value="musique"><span>Ma musique</span></label></div>
+      <label id="son-maison"><input type="radio" name="son" value="maison"><span>Musique Danse Santé</span></label>
+      <label><input type="radio" name="son" value="musique"><span>Mon fichier</span></label></div>
+      <div id="bloc-maison" style="margin-top:12px" hidden><div class="musiques" id="musiques"></div>
+        <p class="aide">Musiques composées pour Danse Santé : aucun droit à payer.</p></div>
       <p class="aide" id="aide-original" hidden>Attention : la musique d'un cours est souvent protégée, et le réseau peut couper le son.</p>
       <div id="bloc-musique" hidden><p class="aide" id="nom-musique">Aucune musique choisie.</p>
         <label class="bouton" style="position:relative;margin-top:8px">Choisir un fichier de musique<input class="cache" type="file" id="musique" accept="audio/*"></label></div>
@@ -122,6 +125,7 @@ progress{width:100%;height:12px;accent-color:var(--choisi)}
 <script id="donnees" type="application/json">{{DONNEES}}</script>
 <script>
 {
+{{CHOIX_MUSIQUE}}
 const D = JSON.parse(document.getElementById("donnees").textContent);
 const $ = id => document.getElementById(id);
 const ETATS = {brouillon: "Brouillon", en_attente: "En attente", en_cours: "Montage en cours",
@@ -248,7 +252,11 @@ function idees() {
   $("idees").replaceChildren(...activite().angles.map(t =>
     element("button", {type: "button", textContent: t, onclick: () => $("titre").value = t})));
 }
+const arreterMusique = choixMusique($("musiques"), D.musiques, "morceau");
+$("son-maison").hidden = !D.musiques.length;
 function blocSon() {
+  $("bloc-maison").hidden = choix("son") !== "maison";
+  if (choix("son") !== "maison") arreterMusique();
   $("bloc-musique").hidden = choix("son") !== "musique";
   $("aide-original").hidden = choix("son") !== "original";
 }
@@ -277,7 +285,9 @@ async function lancer(autre, zoneErreur) {
   const a = activite();
   const reglages = autre ? montage.reglages : {
     titre: $("titre").value, action: $("action").value, activite: a.nom, couleur: a.couleur,
-    rythme: choix("rythme"), format: choix("format"), duree: Number(choix("duree")), son: choix("son")};
+    rythme: choix("rythme"), format: choix("format"), duree: Number(choix("duree")), son: choix("son"),
+    morceau: choix("morceau")};
+  arreterMusique();
   try {
     const recu = await api("POST", `/${montage.id}/lancer`, {reglages, ordre: videos.map(v => v.fichier), autre});
     edition = false; montrer(recu); scrollTo({top: 0});
@@ -358,7 +368,7 @@ function remplir(m) {
   const r = m.reglages;
   const a = D.activites.find(a => a.nom === r.activite);
   if (a) {
-    for (const [nom, valeur] of Object.entries({activite: a.code, rythme: r.rythme, duree: Math.round(r.duree), format: r.format, son: r.son})) {
+    for (const [nom, valeur] of Object.entries({activite: a.code, rythme: r.rythme, duree: Math.round(r.duree), format: r.format, son: r.son, morceau: r.morceau})) {
       const champ = document.querySelector(`input[name=${nom}][value="${valeur}"]`);
       if (champ) champ.checked = true;
     }

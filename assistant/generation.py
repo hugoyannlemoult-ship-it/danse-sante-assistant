@@ -28,7 +28,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
-from . import marque
+from . import marque, musiques
 from .textes import ecarts
 from .validation import VERIFICATIONS
 
@@ -39,6 +39,7 @@ STYLES = {  # secours si videos/styles/styles.json est absent ; durées mesurée
     "silhouettes": "Silhouettes au couchant (environ 6 min)",
 }
 LIGNE_MAX = 25  # au-delà, le moteur réduit fortement la taille du texte
+DUREE_VIDEO = 13.5  # secondes, comme DUREE dans videos/styles/commun.js
 DUREE_MAX = 30 * 60  # secondes : au-delà, on considère que le rendu est bloqué
 
 
@@ -115,6 +116,10 @@ class Generateur:
     def liste_styles(self) -> dict[str, dict]:
         return charger_styles(self.styles)
 
+    def liste_musiques(self) -> dict[str, dict]:
+        """Les musiques au choix ; aucune si le moteur des styles ne sait pas les recevoir."""
+        return musiques.catalogue() if (self.styles / "styles.json").is_file() else {}
+
     def manques(self) -> list[str]:
         """Ce qui manque pour générer une vidéo (liste vide : tout est prêt)."""
         manques = []
@@ -164,6 +169,9 @@ class Generateur:
         styles = self.liste_styles()
         if style not in styles:
             raise ErreurGeneration("Choisissez un style.")
+        musique = str(demande.get("musique") or "")  # vide : la musique du style
+        if musique and musique not in self.liste_musiques():
+            raise ErreurGeneration("Choisissez une musique de la liste.")
         textes = {
             "accroche": _lignes(demande.get("accroche"), 2, "Accroche"),
             "message": _lignes(demande.get("message"), 3, "Message"),
@@ -178,7 +186,7 @@ class Generateur:
         if manques:
             raise ErreurGeneration("Il manque sur cet ordinateur : " + ", ".join(manques) + ".")
         g = {"id": secrets.token_hex(8), "cree": datetime.now().isoformat(timespec="seconds"),
-             "style": style, "nom_style": styles[style]["nom"], "textes": textes,
+             "style": style, "nom_style": styles[style]["nom"], "textes": textes, "musique": musique,
              "etat": "en_attente", "erreur": "", "duree_rendu": None}
         (self.racine / g["id"]).mkdir()
         self._ecrire(g)
@@ -223,7 +231,11 @@ class Generateur:
         if logo is not None and (self.styles / "styles.json").is_file():
             commande += ["--logo", str(Path(logo).resolve())]
         debut = time.monotonic()
+        composee = None
         try:
+            if g.get("musique"):  # absente des demandes faites avant l'arrivée des musiques
+                composee = musiques.preparer(g["musique"], DUREE_VIDEO, dossier)
+                commande += ["--musique", str(composee)]
             r = subprocess.run(
                 commande,
                 cwd=self.styles, capture_output=True, timeout=DUREE_MAX,
@@ -243,5 +255,7 @@ class Generateur:
             g.update(etat="echec", erreur=str(e) or e.__class__.__name__)
         finally:
             textes.unlink(missing_ok=True)
+            if composee is not None and composee.parent == dossier.resolve():
+                composee.unlink(missing_ok=True)  # la musique est dans la vidéo ; jamais le MP3 du catalogue
         with self._verrou:
             self._ecrire(g)
