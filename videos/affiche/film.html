@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Pub Danse Assise</title>
+<style>@font-face { font-family: Quicksand; src: url(../styles/polices/Quicksand.ttf); font-weight: 300 700; } body { margin: 0; background: #111; } canvas { display: block; height: 100vh; margin: auto; }</style>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script type="module">
+  // ?t=3.2 montre un instant ; sans rien, la pub se joue en boucle.
+  import { dessiner } from "./film.js";
+  import { DUREE } from "./danse.js";
+  const c = document.getElementById("c").getContext("2d"), logo = new Image();
+  logo.src = "../../marque/logo.png";
+  await Promise.all([logo.decode(), document.fonts.load("700 100px Quicksand")]);
+  window.image = (t, q = 0.95) => { dessiner(c, t, logo); return c.canvas.toDataURL("image/jpeg", q); };
+  const t = new URLSearchParams(location.search).get("t");
+  if (t !== null) dessiner(c, +t, logo);
+  else if (!navigator.webdriver) { const d = performance.now(); (function f(m) { dessiner(c, ((m - d) / 1000) % DUREE, logo); requestAnimationFrame(f); })(d); }
+  window.pret = true;
+</script>
