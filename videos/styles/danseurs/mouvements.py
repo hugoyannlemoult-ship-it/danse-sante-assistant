@@ -41,6 +41,9 @@ def meilleurs_departs(rot, pos, combien=4):
     note = gaussian_filter1d(vitesse / vitesse.mean() + 1.5 * mains / mains.mean() - 6 * bas, 5)
     film, accroche, pas = int(DUREE_FILM * IPS), int(4.5 * IPS), int(0.5 * IPS)
     departs = list(range(0, max(1, len(note) - film + 1), pas))
+    # Jamais d'accroupi pendant le film : les robes traverseraient le sol.
+    accroupi = pos[1:, 0, 1] < np.median(pos[:, 0, 1]) - 0.25
+    departs = [d for d in departs if not accroupi[d:d + film].any()] or departs
     valeur = [note[d:d + film].mean() + note[d:d + accroche].mean() + 0.5 * mains[d] / mains.mean() for d in departs]
     gardes = []
     for k in np.argsort(valeur)[::-1]:
