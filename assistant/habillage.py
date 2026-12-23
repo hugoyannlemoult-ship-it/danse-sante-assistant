@@ -16,10 +16,18 @@ from pathlib import Path
 STATIQUE = Path(__file__).parent / "statique"
 
 ENTREES = [  # (adresse, nom affiché)
-    ("/", "Calendrier"),
+    ("/", "Pubs"),
+    ("/calendrier", "Calendrier"),
     ("/planning", "Agenda"),
     ("/montage", "Montage"),
 ]
+
+# Appli installable : à mettre dans l'en-tête des pages servies par le serveur.
+TETE_APPLI = """<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icone.svg">
+<link rel="apple-touch-icon" href="/icone-192.png">
+<meta name="theme-color" content="#14213d">
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js')</script>"""
 
 
 def menu(actif: str) -> str:
@@ -43,6 +51,7 @@ def page(gabarit: str, menu_actif: str | None = None, **reperes: str) -> str:
     """Page complète à partir de `statique/<gabarit>`. Sans `menu_actif`, pas de menu."""
     html = (STATIQUE / gabarit).read_text(encoding="utf-8")
     html = html.replace("{{COMMUN}}", (STATIQUE / "commun.css").read_text(encoding="utf-8"))
+    html = html.replace("{{OUTILS}}", (STATIQUE / "outils.js").read_text(encoding="utf-8"))
     html = html.replace("{{CHOIX_MUSIQUE}}", (STATIQUE / "choix-musique.js").read_text(encoding="utf-8"))
     html = html.replace("{{MENU}}", menu(menu_actif) if menu_actif else "")
     # Les données en dernier : un texte de Christelle contenant « {{…}} » reste tel quel.

@@ -28,6 +28,7 @@ Christelle (étape 04).
 | P1 | Proposer un calendrier mensuel à partir des priorités — **fait (v0.1)** | F1 |
 | P1 | Connecter le planning des cours et annoncer ses événements — **fait (v0.5)**, à essayer avec le vrai agenda | F1 |
 | P1 | Conseiller l'heure, la musique et les étapes de publication — **fait (v0.7)** à partir d'études générales ; à remplacer par les vraies statistiques | F1 |
+| P1 | Planning des huit pubs de l'année et parcours « ma vidéo, le son, publier » — **fait (v0.8)** | F1, F3 |
 | P1 | Ajouter une vidéo déjà prête à une publication — **fait (v0.7)** | F2 |
 | P2 | Instagram : chercher et attacher un morceau autorisé par l'API, une fois le compte relié | F3 |
 | P1 | Générer les textes par réseau — **fait (v0.3)** | F2 |
@@ -36,7 +37,7 @@ Christelle (étape 04).
 | P1 | Générer des visuels ou vidéos quand la matière manque — **pubs animées (v0.4)**, quatre styles qui varient à chaque vidéo (v0.6), fabriquées à part de l'appli (v0.7, décision 0012) | F2 |
 | ? | Signaler les médias manquants | F2 |
 | P1 | Écran de validation (modifier, reporter, refuser) — **fait (v0.4)** | F3, R1, R2 |
-| P1 | Publication automatique et signalement des échecs — **simulation faite (v0.4)**, envoi réel quand Hugo fournira les accès | F3 |
+| P1 | Publication automatique et signalement des échecs — **simulation faite (v0.4)**, envoi vers Facebook et Instagram écrit (v0.8), à essayer quand Hugo aura relié les comptes | F3 |
 | ? | Bilan mensuel des statistiques | F4 |
 
 ## Hors première version

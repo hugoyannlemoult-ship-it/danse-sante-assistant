@@ -47,6 +47,10 @@ flowchart LR
 | `assistant/videotheque.py` | **F2** : vidéos déjà prêtes, ajoutées aux publications (`medias/videos/`) | ✅ v0.7 |
 | `assistant/conseils.py`, `config/conseils.toml` | **F1** : heure, musique et jours conseillés, avec leurs sources | ✅ v0.7 |
 | `fabrique/`, `videos/styles/` | **F2** : pubs animées, fabriquées à part de l'appli (styles, variantes, idées, IA locale) | ✅ v0.7 |
+| `assistant/pubs.py`, `config/pubs.toml` | **F1, F3** : les huit pubs de l'année, dates et textes proposés, envoi à l'heure dite | ✅ v0.8 |
+| `assistant/web_pubs.py`, `statique/pubs.html` | Page d'accueil : planning, « Publier une vidéo », validation | ✅ v0.8 |
+| `assistant/son.py` | **F2** : met une musique du projet dans une vidéo muette, sans toucher à l'image | ✅ v0.8 |
+| `assistant/meta.py` | **F3** : envoi vers Facebook et Instagram, éteint par défaut | ✅ v0.8, à essayer avec les vrais comptes |
 | `assistant/marque.py`, `marque/` | Logo déposé dans `marque/logo.png`, posé sur l'écran de fin de chaque pub | ✅ v0.5 |
 | `assistant/musiques.py`, `musiques/` | Six musiques originales, recomposées à la durée exacte de chaque vidéo | ✅ v0.5 |
 | `assistant/statique/calendrier.html` | Page du calendrier : textes, vidéos, conseils, validation | ✅ v0.4 |
@@ -136,10 +140,24 @@ informations, autorisations d'image, droits musicaux.
    étapes. Sur une publication validée, chaque changement demande une nouvelle validation (R2).
 4. **Publier** : le bouton (ou `python -m assistant publier`, à planifier chaque jour) envoie les
    publications validées dont la date est arrivée. Simulation pour l'instant :
-   [brancher les réseaux](publication-reseaux.md).
+   [relier les réseaux](publication-reseaux.md).
 
 Les requêtes qui modifient quelque chose exigent l'en-tête `X-Assistant`, qu'un autre site ne
 peut pas ajouter : une page piégée ne peut rien valider ni publier à la place de Christelle.
+
+## Les pubs de l'année
+
+Page d'accueil ([décision 0013](decisions/0013-pubs-de-l-annee.md)). Le planning vient de `config/pubs.toml`.
+
+1. **Ma vidéo** : on choisit la pub et le fichier. Les consignes de Christelle sont affichées à côté.
+2. **Le son** : FFmpeg mesure si la vidéo est muette. Si oui, l'appli propose une musique selon l'ambiance
+   et la fait entendre avec la vidéo. À la fin, elle crée une copie avec ce son ; l'original est gardé.
+3. **Où et quand** : premier soir fort du réseau, à 7 jours au moins d'une autre pub et 14 jours de la
+   même. Le texte tourne à chaque passage.
+4. **Validation** par Christelle (R1 à R3), puis envoi à l'heure dite par un fil qui regarde toutes les
+   30 secondes. Voir [Publier directement](publication-reseaux.md).
+
+Les vidéos, passages et décisions sont dans `medias/`, jamais versionné.
 
 ## Agenda des cours et événements
 

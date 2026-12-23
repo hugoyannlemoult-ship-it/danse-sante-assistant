@@ -91,8 +91,8 @@ informations, autorisations d'image et droits musicaux. Une publication modifié
 <script id="donnees" type="application/json">{{DONNEES}}</script>
 <script>
 {
+{{OUTILS}}
 const D = JSON.parse(document.getElementById("donnees").textContent);
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const act = Object.fromEntries(D.activites.map(a => [a.code, a]));
 const RES = {facebook: "Facebook", instagram: "Instagram", youtube: "YouTube"};
 const JOURS = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."];
@@ -106,41 +106,13 @@ const deplies = new Set(); // textes affichés en entier
 let ouvert = null; // {id, action} : le panneau ouvert sur une carte
 try { Object.assign(filtre, JSON.parse(localStorage.getItem("ds-filtre") || "{}")); } catch (e) {}
 
-const jourDe = iso => { const [a, m, j] = iso.split("-").map(Number); return new Date(a, m - 1, j); };
 const lundi = d => { const x = new Date(d); x.setDate(d.getDate() - (d.getDay() + 6) % 7); return x; };
 const lendemain = iso => { const d = jourDe(iso); d.setDate(d.getDate() + 1);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-const heure = h => { const [a, b] = h.split(":"); return `${+a} h${b === "00" ? "" : " " + b}`; };
 const morceau = code => D.musiques.maison.find(m => m.code === code);
 const info = t => document.getElementById("info").textContent = t;
 
-// --- Échanges avec le serveur (ou simulation locale dans l'aperçu) ---------------------
-async function appeler(chemin, corps) {
-  const r = await fetch(chemin, {method: "POST", body: JSON.stringify(corps || {}),
-    headers: {"Content-Type": "application/json", "X-Assistant": "1"}});
-  if (r.status === 401) { location.href = "/connexion"; throw new Error("Session expirée"); }
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.erreur || "Le serveur ne répond pas correctement.");
-  return j;
-}
 
-// XMLHttpRequest plutôt que fetch : lui seul donne l'avancement d'un envoi.
-function deposer(fichier, suivi) {
-  return new Promise((ok, echec) => {
-    const x = new XMLHttpRequest();
-    x.open("POST", "/api/videos?nom=" + encodeURIComponent(fichier.name));
-    x.setRequestHeader("X-Assistant", "1");
-    x.upload.onprogress = e => suivi(e.loaded / e.total);
-    x.onload = () => {
-      let r = {};
-      try { r = JSON.parse(x.responseText); } catch (e) {}
-      if (x.status === 401) location.href = "/connexion";
-      x.status === 200 ? ok(r) : echec(new Error(r.erreur || "L'envoi a échoué."));
-    };
-    x.onerror = () => echec(new Error("L'envoi a été interrompu : recommencez."));
-    x.send(fichier);
-  });
-}
 const adresseVideo = v => v.url || "/api/videos/" + v.id;
 
 function demo(p, action, corps) {

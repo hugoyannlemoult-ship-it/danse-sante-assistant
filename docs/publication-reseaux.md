@@ -1,42 +1,73 @@
-# Brancher Facebook, Instagram et YouTube
+# Publier directement sur Facebook et Instagram
 
-> État : **simulation**. L'appli fait tout le parcours (valider, publier à la date prévue,
-> signaler les échecs) mais n'envoie rien : chaque « envoi » est écrit dans
-> `donnees/<mois>/journal-publication.jsonl`.
+> État au 23/12/2026 : **mode essai**. Le parcours est complet (ma vidéo, le son, la validation,
+> l'envoi à l'heure dite) et l'envoi vers Meta est écrit, mais il n'a été essayé que contre un faux
+> serveur. Rien ne part tant que les comptes ne sont pas reliés **et** l'envoi réel activé.
 
-## Où vont les accès
+## C'est possible, et la vidéo part de l'ordinateur
 
-- Modèle : [`config/reseaux.exemple.toml`](../config/reseaux.exemple.toml).
-- Copie remplie : `secrets/reseaux.toml`, **sur l'ordinateur qui fait tourner l'appli**.
-  Le dossier `secrets/` n'est jamais versionné.
-- Les accès ne passent **jamais** par un chat, un e-mail ou le dépôt GitHub.
-
-## Ce qu'il faudra préparer (à vérifier au moment du branchement)
-
-| Réseau | À préparer | Point d'attention |
+| | Facebook (Page) | Instagram |
 |---|---|---|
-| Facebook | Une Page Facebook, une application sur le portail développeurs de Meta, un jeton d'accès de la Page | Droits de publication sur la Page à demander dans l'application |
-| Instagram | Un compte Instagram **professionnel** relié à la Page Facebook | L'API de publication d'Instagram va chercher l'image ou la vidéo à une **adresse publique** : il faudra héberger le fichier en ligne au moment de l'envoi |
-| YouTube | Un projet Google Cloud avec l'API YouTube Data v3 et un identifiant OAuth | Les vidéos envoyées par une application non vérifiée par Google peuvent rester privées tant que l'application n'a pas passé son contrôle |
+| Compte nécessaire | Une **Page**, pas un profil personnel | Un compte **professionnel** relié à cette Page |
+| Envoi du fichier | Direct, sans hébergement en ligne | Direct aussi, avec `upload_type=resumable` |
+| Vidéo | Verticale, de 3 à 90 s | De 3 s à 15 min, 300 Mo au plus |
+| Limite | 30 reels par jour | 100 publications par jour |
+| Musique du réseau | Rien de prévu dans la documentation | Possible par l'API, pas encore branché |
+| Programmation | Par l'appli, qui doit être ouverte à l'heure prévue | Idem |
 
-## La musique (vérifié le 23/12/2026)
+Les pages de documentation lues n'indiquent aucun prix pour ces envois.
 
-| Réseau | Ce que l'API permet | Ce que fait l'appli |
-|---|---|---|
-| Instagram | Chercher un morceau autorisé (`GET /ig_audio`) et l'attacher à un Reel (`audio_configuration`). Il faut un compte professionnel relié à une Page Facebook. Le choix peut être plus réduit que dans l'appli Instagram, et `is_ads_eligible` dit si le morceau est permis dans une publicité | Aujourd'hui, note le morceau à ajouter à la main. L'ajout automatique viendra avec le compte |
-| Facebook | La documentation des Reels ne décrit **aucun** réglage pour ajouter une musique | Donne le morceau à ajouter à la main dans Facebook, ou une musique du projet déjà dans la vidéo |
-| YouTube | Non étudié : réseau moins prioritaire | Conseille une musique du projet, déjà dans la vidéo |
+**Le son** : l'appli met une musique du projet dans la vidéo avant l'envoi, donc la pub part toute
+seule. Avec un morceau du catalogue de Facebook ou d'Instagram, l'appli prépare tout, mais la
+publication se fait à la main dans leur appli.
 
-Sources : [Instagram, Audio API](https://developers.secure.facebook.com/documentation/instagram-platform/content-publishing/audio-api),
-[Facebook, Reels Publishing API](https://developers.facebook.com/documentation/video-api/guides/reels-publishing).
-Un reel publié par l'API Facebook dure de 3 à 90 secondes.
+## Ce que Hugo doit faire, une fois
 
-Pour une page professionnelle, le catalogue complet est en général réservé à un usage personnel :
-prendre un morceau de la Collection de sons de Meta
-([Epidemic Sound](https://www.epidemicsound.com/blog/brands-using-music-on-social-media/), source tierce).
+Les noms des écrans de Meta changent souvent : suivre l'idée plus que le mot exact.
+
+1. **Vérifier les comptes.** Être administrateur de la Page Facebook de Danse Santé. Passer le compte
+   Instagram en compte professionnel et le relier à la Page.
+2. **Créer une application** sur [developers.facebook.com](https://developers.facebook.com/), avec son
+   compte Facebook. Y ajouter la connexion Facebook pour les entreprises.
+3. **Publier l'application** (passer du mode « Développement » au mode « En ligne »). Sans cela, les
+   pubs ne seraient visibles que des personnes ayant un rôle dans l'application. Meta demande une icône,
+   une catégorie, l'adresse d'une page de confidentialité et celle d'instructions pour supprimer ses données.
+4. **Obtenir un jeton provisoire** dans l'explorateur de l'API Graph, avec ces autorisations :
+   `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `instagram_basic`,
+   `instagram_content_publish`.
+5. **Relier l'appli** : double-cliquer sur `relier-windows.bat` (ou `python -m assistant relier-reseaux`).
+   Il demande l'identifiant et la clé secrète de l'application, puis le jeton provisoire. Il les échange
+   contre un accès durable à la Page, trouve le compte Instagram et écrit `secrets/reseaux.toml`.
+6. **Activer l'envoi réel** : répondre OUI à la dernière question. Sans OUI, l'appli reste en mode essai.
+
+Ces codes se tapent **sur l'ordinateur seulement**, jamais dans un chat, un e-mail ou le dépôt GitHub.
+
+La vérification complète de l'application par Meta ne devrait pas être nécessaire : l'accès standard
+suffit quand la personne connectée a un rôle dans l'application. **À confirmer au premier essai réel.**
+
+## Ce que l'appli garantit
+
+- Rien ne part sans la validation de Christelle et ses trois vérifications (R1, R3) ; toute
+  modification la redemande (R2).
+- Une pub validée en mode essai ne part pas quand on active l'envoi réel : il faut la valider à nouveau.
+- Envoi coupé au milieu, ou réponse perdue : l'appli ne recommence jamais seule, pour ne pas publier
+  deux fois. Elle demande de regarder la Page.
+- Appli fermée à l'heure prévue : la pub part à la réouverture dans les 12 heures, sinon elle attend une
+  nouvelle date.
+- Le calendrier du mois et YouTube restent en simulation.
+
+## Sources
+
+| Sujet | Page |
+|---|---|
+| Reels Facebook | [Reels Publishing API](https://developers.facebook.com/documentation/video-api/guides/reels-publishing) |
+| Publication Instagram | [Content Publishing](https://developers.facebook.com/documentation/instagram-platform/content-publishing/) |
+| Musique Instagram | [Audio API](https://developers.secure.facebook.com/documentation/instagram-platform/content-publishing/audio-api) |
+| Accès standard sans vérification | [Access Levels](https://developers.facebook.com/documentation/development/graph-api/overview/access-levels) |
+| Jeton durable de la Page | [Long-Lived Access Tokens](https://developers.facebook.com/documentation/facebook-login/guides/access-tokens/get-long-lived) |
+| Mode Développement invisible du public | [Postiz](https://docs.postiz.com/self-host/providers/facebook) et un [retour d'expérience](https://github.com/AlCorey62/GitHub/pull/12) qui cite Meta (sources tierces) |
 
 ## Côté code
 
-`assistant/publication.py` : chaque réseau aura une classe avec une méthode `envoyer(publication)`,
-comme `DiffuseurSimulation`. `choisir_diffuseur()` prendra la vraie classe quand
-`secrets/reseaux.toml` sera rempli. Le reste (validation, dates, journal, échecs) ne change pas.
+`assistant/meta.py` parle à Meta ; `assistant/pubs.py` garde les passages et les envoie à l'heure dite ;
+`choisir_diffuseur()` (`publication.py`) choisit entre l'essai et le réel. Tests : `tests/test_meta.py`.

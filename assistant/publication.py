@@ -1,10 +1,9 @@
 """Fonction F3 — publier les contenus validés et signaler les échecs.
 
-Pour l'instant, la publication est une **simulation** : rien n'est envoyé sur Facebook,
-Instagram ou YouTube. Chaque « envoi » est écrit dans un journal (`journal-publication.jsonl`)
-et la publication passe « publiée » ou « en échec ». Les vrais envois (API Meta et YouTube)
-prendront la place de `DiffuseurSimulation` sans rien changer d'autre : il suffira d'écrire
-une classe avec la même méthode `envoyer`.
+Pour le calendrier du mois, et par défaut pour les pubs de l'année, c'est une **simulation** : rien n'est envoyé sur Facebook, Instagram
+ou YouTube. Chaque « envoi » est écrit dans un journal (`journal-publication.jsonl`) et la
+publication passe « publiée » ou « en échec ». Quand les comptes sont reliés et l'envoi réel
+activé sur l'ordinateur, `DiffuseurMeta` (`meta.py`) envoie vraiment les pubs de l'année (`pubs.py`).
 
 Règle R1 : seules les publications au statut « validée » partent, et seulement à leur date.
 """
@@ -26,6 +25,30 @@ class EchecEnvoi(Exception):
     """Le réseau a refusé la publication ; le message explique pourquoi."""
 
 
+def controler_envoi(p: Publication, videos: Videotheque | None) -> None:
+    """Dernières vérifications avant un envoi, réel ou simulé."""
+    if not p.texte.strip():
+        raise EchecEnvoi("Texte vide")
+    if p.alertes:
+        raise EchecEnvoi("Texte non conforme : " + " ; ".join(p.alertes))
+    if p.video and videos:
+        try:
+            videos.chemin(p.video["id"])
+        except LookupError as e:
+            raise EchecEnvoi(str(e)) from e
+
+
+def noter(journal: Path, p: Publication, mode: str) -> None:
+    journal.parent.mkdir(parents=True, exist_ok=True)
+    with open(journal, "a", encoding="utf-8") as f:
+        f.write(json.dumps({
+            "quand": datetime.now().isoformat(timespec="seconds"),
+            "reseau": p.reseau.value, "date_prevue": p.jour.isoformat(), "heure": heure(p),
+            "titre": p.titre, "texte": p.texte, "video": p.video and p.video["nom"],
+            "musique": p.musique and p.musique["titre"], "mode": mode,
+        }, ensure_ascii=False) + "\n")
+
+
 class DiffuseurSimulation:
     """Fait semblant de publier : écrit ce qui serait envoyé, sans rien envoyer."""
 
@@ -36,36 +59,21 @@ class DiffuseurSimulation:
         self.videos = videos
 
     def envoyer(self, p: Publication) -> str:
-        # Les mêmes vérifications qu'un vrai réseau ferait avant d'accepter le contenu.
-        if not p.texte.strip():
-            raise EchecEnvoi("Texte vide")
-        if p.alertes:
-            raise EchecEnvoi("Texte non conforme : " + " ; ".join(p.alertes))
-        if p.video and self.videos:
-            try:
-                self.videos.chemin(p.video["id"])
-            except LookupError as e:
-                raise EchecEnvoi(str(e)) from e
-        self.journal.parent.mkdir(parents=True, exist_ok=True)
-        with open(self.journal, "a", encoding="utf-8") as f:
-            f.write(json.dumps({
-                "quand": datetime.now().isoformat(timespec="seconds"),
-                "reseau": p.reseau.value, "date_prevue": p.jour.isoformat(), "heure": heure(p),
-                "titre": p.titre, "texte": p.texte, "video": p.video and p.video["nom"],
-                "musique": p.musique and p.musique["titre"], "mode": self.nom,
-            }, ensure_ascii=False) + "\n")
+        controler_envoi(p, self.videos)
+        noter(self.journal, p, self.nom)
         return f"Simulation : publication {p.reseau.value} écrite dans {self.journal.name}"
 
 
 def choisir_diffuseur(secrets: Path, journal: Path, videos: Videotheque | None = None):
-    """Simulation tant que les accès aux réseaux ne sont pas fournis.
+    """Pour les pubs de l'année : simulation, sauf si `secrets/reseaux.toml` contient les accès et `envoi_reel = true`.
 
-    Les accès iront dans `secrets/reseaux.toml` (modèle : config/reseaux.exemple.toml).
-    Les envois réels (Graph API de Meta, YouTube Data API) seront branchés ici ; en attendant,
-    même avec ce fichier, l'appli reste en simulation et le dit.
+    Ce fichier est créé sur l'ordinateur par `python -m assistant relier-reseaux`.
     """
-    if (secrets / "reseaux.toml").exists():
-        print("Accès aux réseaux trouvés, mais l'envoi réel n'est pas encore branché : simulation.")
+    from .meta import DiffuseurMeta, lire_acces  # ici : meta.py utilise les fonctions de ce module
+
+    acces = lire_acces(secrets / "reseaux.toml")
+    if acces and videos:
+        return DiffuseurMeta(acces, journal, videos)
     return DiffuseurSimulation(journal, videos)
 
 

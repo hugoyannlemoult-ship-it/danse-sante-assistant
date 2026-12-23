@@ -37,6 +37,10 @@ ou génération), sans jamais retirer la décision humaine.
 Le code a commencé en parallèle du cadrage ([décision 0007](docs/decisions/0007-coder-en-parallele-du-cadrage.md)).
 L'appli, protégée par un mot de passe, permet de :
 
+- **suivre les huit pubs de l'année** : une ambiance par trimestre, assise et debout, avec les
+  consignes de Christelle ([`config/pubs.toml`](config/pubs.toml)) ;
+- **publier une vidéo** : on l'ajoute, l'appli propose un son, un texte et le meilleur moment,
+  Christelle valide, puis elle part ;
 - **planifier le mois** (F1) et **rédiger les textes** de chaque publication par réseau (F2) ;
 - **connecter l'agenda** (Google Agenda ou fichier `.ics`) et annoncer ses événements à la
   bonne date ;
@@ -46,8 +50,8 @@ L'appli, protégée par un mot de passe, permet de :
 - **valider, modifier, reporter ou refuser** chaque publication, avec les trois vérifications
   de Christelle (F3, R1 à R3) ;
 - **monter ses propres vidéos** en un clip de 20 à 30 s ;
-- **publier** les contenus validés à leur date, pour l'instant en **simulation**
-  ([brancher les réseaux](docs/publication-reseaux.md)).
+- rester en **mode essai** tant que les comptes Facebook et Instagram ne sont pas reliés
+  ([les relier](docs/publication-reseaux.md)).
 
 Les pubs animées se fabriquent à part, avec le dossier [`fabrique/`](fabrique/README.md)
 ([décision 0012](docs/decisions/0012-creation-a-part.md)).

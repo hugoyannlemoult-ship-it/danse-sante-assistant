@@ -4,7 +4,7 @@
     medias/videos/3f9c….json   son nom d'origine, sa taille et la date du dépôt
 
 Une même vidéo peut servir à plusieurs publications (Facebook puis Instagram). L'appli ne la
-modifie pas : ni FFmpeg ni aucun autre programme n'est nécessaire. Une vidéo retirée d'une
+modifie jamais ; ajouter une musique (`son.py`) crée une copie. Pour le dépôt, ni FFmpeg ni aucun autre programme n'est nécessaire. Une vidéo retirée d'une
 publication reste dans le dossier, car le calendrier d'un autre mois peut l'utiliser.
 """
 
@@ -25,7 +25,8 @@ class Videotheque:
         self.racine = Path(racine)
         self.racine.mkdir(parents=True, exist_ok=True)
 
-    def ajouter(self, nom: str, flux: BinaryIO, taille: int) -> dict:
+    def ajouter(self, nom: str, flux: BinaryIO, taille: int, origine: dict | None = None) -> dict:
+        """`origine` : {"video", "musique"} pour une copie à laquelle l'appli a ajouté une musique."""
         provisoire = recevoir(self.racine, "envoi", flux, taille)
         try:
             with provisoire.open("rb") as f:
@@ -35,6 +36,8 @@ class Videotheque:
             identifiant = provisoire.name.removeprefix("envoi-")
             fiche = {"id": identifiant, "nom": nom.strip()[:120] or "Vidéo", "taille": taille,
                      "ajoutee_le": datetime.now().isoformat(timespec="microseconds")}
+            if origine:
+                fiche["origine"] = origine
             (self.racine / f"{identifiant}.json").write_text(json.dumps(fiche, ensure_ascii=False), encoding="utf-8")
             provisoire.replace(self.racine / f"{identifiant}.mp4")
         except BaseException:

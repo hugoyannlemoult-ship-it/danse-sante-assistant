@@ -1,0 +1,183 @@
+# Les huit pubs de l'année. Modifiable sans toucher au code.
+#
+# D'après la feuille de Christelle (une ambiance par trimestre, une pub assise et une pub
+# debout) et le plan validé par Hugo le 23/12/2026 : six pubs de saison et deux pubs de fête.
+#
+# Une pub de saison ne cite aucune date : elle peut repasser pendant tout le trimestre. Les
+# textes changent à chaque passage. Pour une petite occasion ([[occasion]]), seul le texte change.
+#
+# « activite » : fiche de config/activites.toml, qui complète le texte (message, contact, hashtags).
+# « maison »   : musiques du projet proposées avec la vidéo, la meilleure d'abord.
+# « recherches » : mots à taper dans la musique de Facebook ou Instagram.
+
+ecart_jours = 7         # entre deux pubs sur un même réseau (choix du projet, à ajuster)
+ecart_meme_pub = 14     # avant de repasser la même pub sur le même réseau
+
+# Consignes de Christelle, transmises le 23/12/2026. Rappelées au moment d'ajouter et de valider.
+consignes = [
+  "Des personnages en ombre bleu foncé, avec un halo clair autour",
+  "Des touches fluo : néons ou petites lumières de fête",
+]
+
+[posture.assise]
+nom = "Assise"
+consignes = ["Une personne senior, assise du début à la fin"]
+
+[posture.debout]
+nom = "Debout"
+consignes = ["Des gens debout, une pub plus dynamique"]
+
+[posture.libre]
+nom = "Assise ou debout"
+consignes = []
+
+# --- Janvier, février, mars ---------------------------------------------------------------------
+
+[[pub]]
+code = "nuit-assise"
+nom = "Boîte de nuit, assise"
+ambiance = "Fête en boîte de nuit"
+couleur = "#5a3bb0"
+posture = "assise"
+mois = [1, 2, 3]
+activite = "assise"
+maison = ["ligne-assise", "salsa-douce"]
+recherches = ["disco funk", "danse rétro"]
+textes = [
+  { accroche = "Ce soir, la piste de danse a des chaises", texte = "Néons, musique, sourires : la fête se danse aussi assis." },
+  { accroche = "Qui a dit qu'il fallait se lever ?", texte = "Les bras, les épaules, les mains : sur une chaise aussi, on tient le rythme." },
+  { accroche = "Une chanson, et tout le monde s'anime", texte = "Une ambiance de boîte de nuit, et chacun danse à sa mesure, assis." },
+]
+
+[[pub]]
+code = "nuit-debout"
+nom = "Boîte de nuit, debout"
+ambiance = "Fête en boîte de nuit"
+couleur = "#5a3bb0"
+posture = "debout"
+mois = [1, 2, 3]
+activite = "loisir"
+maison = ["ligne-soiree", "salsa-soiree"]
+recherches = ["disco funk", "salsa festive"]
+textes = [
+  { accroche = "La piste est ouverte : on danse ?", texte = "Des lumières, de la musique et des pas simples : il n'y a plus qu'à se lancer." },
+  { accroche = "Vous dansez déjà dans la cuisine ?", texte = "Venez faire la même chose avec nous, la bonne humeur du groupe en plus." },
+  { accroche = "Lâchez le canapé, venez danser", texte = "Pas besoin de savoir danser pour s'amuser : on apprend ensemble." },
+]
+
+# --- Avril, mai, juin ---------------------------------------------------------------------------
+
+[[pub]]
+code = "printemps-assise"
+nom = "Printemps, assise"
+ambiance = "Printemps, soleil et fleurs"
+couleur = "#0d7a5f"
+posture = "assise"
+mois = [4, 5, 6]
+activite = "assise"
+maison = ["valse-assise", "ligne-assise"]
+recherches = ["accordéon léger", "chanson rétro"]
+textes = [
+  { accroche = "Le printemps se danse aussi assis", texte = "Du soleil, des fleurs et des gestes simples, au rythme de la musique." },
+  { accroche = "Une chaise, une chanson, un rayon de soleil", texte = "Il n'en faut pas plus pour danser ensemble." },
+  { accroche = "Les beaux jours donnent envie de bouger", texte = "Bras, épaules, sourires : chacun participe, assis, à sa mesure." },
+]
+
+[[pub]]
+code = "printemps-debout"
+nom = "Printemps, debout"
+ambiance = "Printemps, soleil et fleurs"
+couleur = "#0d7a5f"
+posture = "debout"
+mois = [4, 5, 6]
+activite = "loisir"
+maison = ["salsa-soiree", "ligne-soiree"]
+recherches = ["latino soleil", "danse joyeuse"]
+textes = [
+  { accroche = "Le soleil revient, on sort danser ?", texte = "De la lumière, des fleurs et des pas simples pour retrouver le plaisir de bouger." },
+  { accroche = "Et si vous dansiez enfin ?", texte = "Les beaux jours sont là : c'est le bon moment pour essayer." },
+  { accroche = "Un printemps en musique", texte = "On rit, on danse, on recommence, chacun à son niveau." },
+]
+
+# --- Juillet, août, septembre -------------------------------------------------------------------
+
+[[pub]]
+code = "zen-assise"
+nom = "Jardin zen, assise"
+ambiance = "Parc, fontaine et jardin japonais zen"
+couleur = "#1f6aa5"
+posture = "assise"
+mois = [7, 8, 9]
+activite = "assise"
+maison = ["valse-assise", "valse-lente"]
+recherches = ["valse douce", "bossa nova douce"]
+textes = [
+  { accroche = "Un peu de fraîcheur, et on danse", texte = "À l'ombre du jardin, des gestes doux que chacun suit assis, à son rythme." },
+  { accroche = "Le bruit de l'eau, une musique, et vous", texte = "Un moment calme pour danser assis, avec les bras et le sourire." },
+  { accroche = "Danser, même par temps chaud", texte = "Des mouvements tranquilles, sur une chaise, au rythme d'une musique douce." },
+]
+
+[[pub]]
+code = "zen-debout"
+nom = "Jardin zen, debout"
+ambiance = "Parc, fontaine et jardin japonais zen"
+couleur = "#1f6aa5"
+posture = "debout"
+mois = [7, 8, 9]
+activite = "loisir"
+maison = ["salsa-douce", "valse-lente"]
+recherches = ["bossa nova douce", "acoustique été"]
+textes = [
+  { accroche = "Une pause au frais, en dansant", texte = "Le parc, la fontaine, un peu de musique : on danse en prenant son temps." },
+  { accroche = "Bouger, oui. Se presser, non.", texte = "Des pas simples, une ambiance de jardin, et le plaisir d'être ensemble." },
+  { accroche = "Respirez, la musique commence", texte = "Une danse légère et rafraîchissante, à la portée des débutants." },
+]
+
+# --- Les deux fêtes -----------------------------------------------------------------------------
+
+[[pub]]
+code = "halloween"
+nom = "Halloween"
+ambiance = "Halloween"
+couleur = "#b4460f"
+posture = "libre"
+mois = [10]
+activite = "loisir"
+maison = ["ligne-soiree", "salsa-soiree"]
+recherches = ["halloween dance", "disco funk"]
+textes = [
+  { accroche = "Même les fantômes ont envie de danser", texte = "Halloween se fête en musique : venez comme vous êtes, avec ou sans déguisement." },
+  { accroche = "Un pas, un frisson, on recommence", texte = "Une ambiance d'Halloween, des pas simples et beaucoup de rires." },
+]
+
+[[pub]]
+code = "noel"
+nom = "Marché de Noël"
+ambiance = "Marché de Noël"
+couleur = "#a3262a"
+posture = "libre"
+mois = [11, 12]
+activite = "loisir"
+maison = ["valse-lente", "salsa-douce"]
+recherches = ["noël jazz", "noël dansant"]
+textes = [
+  { accroche = "Les guirlandes s'allument, on danse ?", texte = "Un air de marché de Noël, de la musique et des pas simples pour se réchauffer." },
+  { accroche = "Il fait froid ? Dansons", texte = "Des lumières, une chanson et un groupe chaleureux : l'hiver passe plus vite." },
+]
+
+# --- Petites occasions : même vidéo, seul le texte change ---------------------------------------
+# « jour » : une date fixe [mois, jour], ou « premier_dimanche » : le numéro du mois.
+
+[[occasion]]
+code = "grands-meres"
+nom = "Fête des grands-mères"
+premier_dimanche = 3
+accroche = "Bonne fête à toutes les grands-mères !"
+texte = "Et si vous partagiez une danse aujourd'hui ?"
+
+[[occasion]]
+code = "musique"
+nom = "Fête de la musique"
+jour = [6, 21]
+accroche = "C'est la fête de la musique, on danse ?"
+texte = "Une chanson que vous aimez, quelques pas simples, et la journée change."

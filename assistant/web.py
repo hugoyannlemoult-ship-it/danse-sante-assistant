@@ -5,7 +5,8 @@
 - `servir()` lance un petit serveur HTTP de la bibliothèque standard, prévu pour tourner
   sur le Raspberry Pi : on l'ouvre depuis n'importe quel appareil du réseau Wi-Fi.
 
-Le montage vidéo a ses propres pages, dans `web_montage.py`.
+La page d'accueil, avec les pubs de l'année, est dans `web_pubs.py` ; le montage vidéo dans
+`web_montage.py` ; l'agenda dans `web_planning.py`.
 Le calendrier permet d'ajouter une vidéo déjà prête (`videotheque.py`), de suivre les conseils
 d'heure et de musique (`conseils.py`), de valider, modifier, reporter et refuser (F3,
 `validation.py`) et de lancer la publication simulée (`publication.py`). Tout est derrière un mot de passe (`acces.py`).
@@ -24,15 +25,17 @@ from . import conseils, musiques
 from .export import MOIS, en_csv
 from .atelier import Atelier, Introuvable
 from .acces import COOKIE, DUREE_SESSION, PAGE_CONNEXION, Acces, jeton_du_cookie
-from .habillage import STATIQUE, en_json, page
+from .habillage import STATIQUE, TETE_APPLI, en_json, page
 from .modeles import Activite, Publication, Statut
 from .montage import ErreurMontage
 from .publication import publier_le_jour
 from .validation import ACTIONS, MUSIQUES, VERIFICATIONS, ActionImpossible, Registre, identifiant
 from .planning import Planning
 from .videotheque import Videotheque
+from .pubs import Facteur, Pubs
 from .web_montage import RoutesMontage
 from .web_planning import RoutesPlanning
+from .web_pubs import RoutesPubs
 
 COULEURS = {  # une couleur par activité, reprise partout dans l'interface
     "loisir": "#e4572e",
@@ -69,7 +72,7 @@ FICHIERS_STATIQUES = {f"/{f.name}": f for f in STATIQUE.glob("*.png")}
 # Service worker : rend l'appli installable et garde la dernière version du calendrier
 # pour la consulter sans réseau. Stratégie « réseau d'abord » : on montre toujours la
 # version à jour quand le Raspberry Pi répond, la copie sinon.
-SERVICE_WORKER = """const CACHE = "danse-sante-v3";
+SERVICE_WORKER = """const CACHE = "danse-sante-v4";
 self.addEventListener("install", e => e.waitUntil(
   caches.open(CACHE).then(c => c.addAll(["/", "/icone-192.png"])).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(
@@ -149,17 +152,8 @@ def page_calendrier(
     mode = "serveur" if application and decisions else ("lecture" if application else "demo")
     donnees = _donnees(publications, activites, mode, connexion)
     titre = f"{MOIS[mois - 1].capitalize()} {annee}"
-    tete_appli = (
-        '<link rel="manifest" href="/manifest.webmanifest">\n'
-        '<link rel="icon" href="/icone.svg">\n'
-        '<link rel="apple-touch-icon" href="/icone-192.png">\n'
-        '<meta name="theme-color" content="#14213d">\n'
-        "<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js')</script>"
-        if application
-        else ""
-    )
-    return page("calendrier.html", "/" if application else None,
-                TITRE=titre, APPLI=tete_appli, DONNEES=en_json(donnees))
+    return page("calendrier.html", "/calendrier" if application else None,
+                TITRE=titre, APPLI=TETE_APPLI if application else "", DONNEES=en_json(donnees))
 
 
 def adresses_locales(port: int) -> list[str]:
@@ -186,12 +180,14 @@ def fabrique_gestionnaire(
     diffuseur=None,
     videos: Videotheque | None = None,
     planning: Planning | None = None,
+    pubs: Pubs | None = None,
 ):
     """Crée la classe qui répond aux requêtes. `calculer` relit les fichiers à chaque visite,
     pour qu'une modification des priorités apparaisse sans redémarrer le serveur.
     Sans `atelier`, les pages de montage répondent « introuvable » ; sans `registre`, le
     calendrier est en lecture seule ; sans `acces`, aucun mot de passe n'est demandé
-    (réservé aux tests et à un usage sur l'ordinateur lui-même)."""
+    (réservé aux tests et à un usage sur l'ordinateur lui-même). Sans `pubs`, la page d'accueil
+    est le calendrier."""
 
     def calendrier():
         publications, activites, annee, mois = calculer()
@@ -199,7 +195,7 @@ def fabrique_gestionnaire(
             registre.appliquer(publications)
         return publications, activites, annee, mois
 
-    class Gestionnaire(RoutesPlanning, RoutesMontage, BaseHTTPRequestHandler):
+    class Gestionnaire(RoutesPubs, RoutesPlanning, RoutesMontage, BaseHTTPRequestHandler):
         def activites_montage(self) -> list[dict]:
             return [{"code": a.code, "nom": a.nom, "couleur": COULEURS.get(a.code, "#666666"),
                      "action": a.action, "angles": [x.sujet for x in a.angles]} for a in calculer()[1].values()]
@@ -306,6 +302,8 @@ def fabrique_gestionnaire(
             if chemin == "/api/publications":
                 return self._envoyer(200, "application/json",
                                      json.dumps([publication_json(p) for p in calendrier()[0]], ensure_ascii=False))
+            if self.concerne_pubs(chemin):
+                return self.repondre_pubs("GET", chemin)
             if self.concerne_planning(chemin):
                 return self.repondre_planning("GET", chemin)
             if self.concerne_montage(chemin):
@@ -318,7 +316,7 @@ def fabrique_gestionnaire(
                 return self._envoyer(200, "text/javascript", SERVICE_WORKER)
             if chemin in FICHIERS_STATIQUES:
                 return self._envoyer(200, "image/png", FICHIERS_STATIQUES[chemin].read_bytes())
-            if chemin not in ("/", "/calendrier.csv"):
+            if chemin not in ("/", "/calendrier", "/calendrier.csv"):
                 return self._envoyer(404, "text/plain", "Page introuvable")
             try:
                 publications, activites, annee, mois = calendrier()
@@ -344,6 +342,8 @@ def fabrique_gestionnaire(
                 return self._envoyer(303, "text/plain", "", {"Location": "/connexion", "Set-Cookie": self._cookie("", 0)})
             if chemin == "/api/videos":
                 return self._videos("POST", chemin)
+            if self.concerne_pubs(chemin):
+                return self.repondre_pubs("POST", chemin)
             if self.concerne_planning(chemin):
                 return self.repondre_planning("POST", chemin)
             if registre is not None and (chemin == "/api/publier" or chemin.startswith("/api/publications/")):
@@ -392,14 +392,16 @@ def fabrique_gestionnaire(
 
     Gestionnaire.atelier = atelier
     Gestionnaire.planning = planning
+    Gestionnaire.pubs = pubs
+    Gestionnaire.protege = acces is not None
     return Gestionnaire
 
 
 def servir(calculer, hote: str = "0.0.0.0", port: int = 8000, atelier: Atelier | None = None,
            registre: Registre | None = None, acces: Acces | None = None, diffuseur=None,
            videos: Videotheque | None = None,
-           planning: Planning | None = None) -> None:
-    gestionnaire = fabrique_gestionnaire(calculer, atelier, registre, acces, diffuseur, videos, planning)
+           planning: Planning | None = None, pubs: Pubs | None = None) -> None:
+    gestionnaire = fabrique_gestionnaire(calculer, atelier, registre, acces, diffuseur, videos, planning, pubs)
     serveur = ThreadingHTTPServer((hote, port), gestionnaire)
     print("Assistant Danse Santé disponible :")
     for url in adresses_locales(port):
@@ -407,6 +409,8 @@ def servir(calculer, hote: str = "0.0.0.0", port: int = 8000, atelier: Atelier |
     if acces is None:
         print("Sans mot de passe : accessible depuis cet ordinateur seulement.")
     print("Ctrl+C pour arrêter.")
+    if pubs is not None:
+        Facteur(pubs, lambda: calculer()[1]).start()
     try:
         serveur.serve_forever()
     except KeyboardInterrupt:

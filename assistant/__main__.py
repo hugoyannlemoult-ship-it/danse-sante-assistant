@@ -20,8 +20,10 @@ from .config import ErreurConfiguration, charger_activites, charger_priorites
 from .export import en_csv, en_markdown, textes_markdown
 from .montage import FORMATS, RYTHMES, ErreurMontage, Reglages, ffmpeg_disponible, monter
 from .planification import planifier
+from .meta import DROITS, ErreurMeta, echanger, ecrire_acces
 from .planning import Planning
 from .publication import DiffuseurSimulation, choisir_diffuseur, publier_le_jour
+from .pubs import Pubs, charger_plan
 from .textes import rediger_tout
 from .validation import Registre
 from .videotheque import Videotheque
@@ -72,11 +74,12 @@ def _videos(args: argparse.Namespace) -> Videotheque:
 
 
 def _diffuseur(args: argparse.Namespace) -> DiffuseurSimulation:
-    return choisir_diffuseur(RACINE / "secrets", args.priorites.parent / "journal-publication.jsonl", _videos(args))
+    """Le calendrier du mois reste en simulation : seules les pubs de l'année peuvent partir vraiment."""
+    return DiffuseurSimulation(args.priorites.parent / "journal-publication.jsonl", _videos(args))
 
 
 def commande_serveur(args: argparse.Namespace) -> int:
-    _calculer(args)  # vérifie les fichiers avant de démarrer
+    charger_plan(_calculer(args)[1])  # vérifie les fichiers avant de démarrer
     if args.sans_mot_de_passe:
         acces, hote = None, "127.0.0.1"  # sans mot de passe : jamais ouvert au réseau
     elif not args.acces.exists():
@@ -86,9 +89,13 @@ def commande_serveur(args: argparse.Namespace) -> int:
         acces, hote = Acces(args.acces), args.hote
     if not ffmpeg_disponible():
         print("FFmpeg est absent : le montage vidéo ne marchera pas (sudo apt install ffmpeg).", file=sys.stderr)
+    videos = _videos(args)
+    diffuseur = choisir_diffuseur(RACINE / "secrets", args.medias / "pubs" / "journal.jsonl", videos)
+    if diffuseur.nom != "simulation":
+        print("Envoi réel activé : les pubs validées partent sur Facebook et Instagram.")
     servir(lambda: _calculer(args), hote=hote, port=args.port, atelier=Atelier(args.medias),
            registre=_registre(args), acces=acces, diffuseur=_diffuseur(args),
-           videos=_videos(args), planning=_planning(args))
+           videos=videos, planning=_planning(args), pubs=Pubs(args.medias / "pubs", videos, diffuseur))
     return 0
 
 
@@ -144,6 +151,39 @@ def commande_publier(args: argparse.Namespace) -> int:
     return 1 if r.echecs else 0
 
 
+def commande_relier(args: argparse.Namespace) -> int:
+    """Relie la Page Facebook et le compte Instagram. Tout reste sur cet ordinateur."""
+    print("Guide pas à pas : docs/publication-reseaux.md. Rien ne s'affiche pendant la saisie des codes.")
+    print("Le jeton provisoire doit avoir ces autorisations : " + ", ".join(DROITS))
+    _vider_clavier()
+    try:
+        app_id = input("Identifiant de l'application Meta : ").strip()
+        secret = getpass.getpass("Clé secrète de l'application : ").strip()
+        jeton = getpass.getpass("Jeton provisoire : ").strip()
+        pages = echanger(app_id, secret, jeton)
+        if not pages:
+            print("Aucune Page trouvée : vérifiez que vous gérez la Page et que vous l'avez cochée.", file=sys.stderr)
+            return 2
+        for i, page in enumerate(pages, 1):
+            print(f"  {i}. {page['nom']}" + (f" (Instagram : {page['instagram']})" if page["compte_id"] else " (pas d'Instagram relié)"))
+        choix = input("Numéro de la Page à relier : ").strip() if len(pages) > 1 else "1"
+        if not choix.isdigit() or not 1 <= int(choix) <= len(pages):
+            print("Ce numéro n'est pas dans la liste. Rien n'a été enregistré.", file=sys.stderr)
+            return 2
+        print("Envoi réel : les pubs validées par Christelle partiront vraiment, visibles par tout le monde.")
+        reel = input("Tapez OUI pour l'activer, ou Entrée pour rester en simulation : ").strip().lower() == "oui"
+        ecrire_acces(args.fichier, pages[int(choix) - 1], reel)
+    except (EOFError, KeyboardInterrupt):
+        print("\nRien n'a été enregistré.", file=sys.stderr)
+        return 2
+    except ErreurMeta as e:
+        print(f"Erreur : {e}", file=sys.stderr)
+        return 2
+    print(f"« {pages[int(choix) - 1]['nom']} » est reliée. " + ("L'envoi réel est activé." if reel else "L'appli reste en simulation.")
+          + " Si l'appli est ouverte, relancez-la.")
+    return 0
+
+
 def commande_monter(args: argparse.Namespace) -> int:
     activites = charger_activites(args.activites)
     if args.activite not in activites:
@@ -189,6 +229,10 @@ def main(argv: list[str] | None = None) -> int:
     w = sous.add_parser("mot-de-passe", help="Définir ou changer le mot de passe de l'appli")
     w.add_argument("--acces", type=Path, default=RACINE / "secrets" / "acces.json")
     w.set_defaults(fonction=commande_mot_de_passe)
+
+    x = sous.add_parser("relier-reseaux", help="Relier la Page Facebook et le compte Instagram")
+    x.add_argument("--fichier", type=Path, default=RACINE / "secrets" / "reseaux.toml")
+    x.set_defaults(fonction=commande_relier)
 
     d = sous.add_parser("publier", help="Publier les contenus validés du jour (simulation, F3)")
     d.add_argument("priorites", type=Path, help="Fichier des priorités du mois (TOML)")

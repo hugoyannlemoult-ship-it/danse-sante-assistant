@@ -22,14 +22,13 @@ Ce qui est permis selon le statut :
 
 from __future__ import annotations
 
-import json
-import os
 import re
 import threading
 from datetime import date, datetime
 from pathlib import Path
 
 from . import conseils, musiques
+from .fichiers import ecrire_json, lire_json
 from .modeles import Publication, Reseau, Statut
 from .textes import controler
 
@@ -71,6 +70,12 @@ def identifiant(p: Publication) -> str:
     return p.repere or f"{(p.jour_prevu or p.jour).isoformat()}-{p.reseau.value}"
 
 
+def lire_heure(valeur) -> str:
+    if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", str(valeur or "")):
+        raise ActionImpossible("Heure invalide.")
+    return valeur
+
+
 def lire_musique(demande) -> dict | None:
     """Contrôle la musique choisie. None : pas encore choisie."""
     if not demande:
@@ -99,18 +104,10 @@ class Registre:
         self._verrou = threading.Lock()
 
     def _lire(self) -> dict:
-        try:
-            return json.loads(self.chemin.read_text(encoding="utf-8"))
-        except FileNotFoundError:
-            return {}
+        return lire_json(self.chemin, {})
 
     def _ecrire(self, donnees: dict) -> None:
-        # Écriture dans un fichier temporaire puis remplacement : une coupure de courant
-        # au mauvais moment ne laisse jamais un fichier à moitié écrit.
-        self.chemin.parent.mkdir(parents=True, exist_ok=True)
-        temporaire = self.chemin.with_suffix(".tmp")
-        temporaire.write_text(json.dumps(donnees, ensure_ascii=False, indent=1), encoding="utf-8")
-        os.replace(temporaire, self.chemin)
+        ecrire_json(self.chemin, donnees)
 
     def appliquer(self, publications: list[Publication]) -> list[Publication]:
         """Reporte sur le calendrier calculé les décisions enregistrées."""
@@ -179,9 +176,7 @@ class Registre:
             elif action in ("preparer", "video"):
                 avant = (publication.heure, publication.musique, publication.video)
                 if action == "preparer":
-                    heure = str(demande.get("heure", ""))
-                    if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", heure):
-                        raise ActionImpossible("Heure invalide.")
+                    heure = lire_heure(demande.get("heure"))
                     # L'heure conseillée n'est pas recopiée : elle suivra la date en cas de report.
                     publication.heure = "" if heure == conseils.heure_conseillee(publication)[0] else heure
                     publication.musique = lire_musique(demande.get("musique"))
