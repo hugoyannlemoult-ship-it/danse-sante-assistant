@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planning — Assistant Danse Santé</title>
+<meta name="theme-color" content="#14213d">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icone.svg">
+<style>
+{{COMMUN}}
+main{padding:24px 16px 48px;display:grid;gap:28px}
+h3{margin:0;font-size:18px;line-height:1.3}
+main p{margin:0}
+main a{color:inherit}
+input:is([type=password],[type=file]){font:inherit;width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--bord);border-radius:10px;background:var(--bg);color:var(--ink)}
+.connexion{display:grid;gap:36px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));align-items:start}
+.connexion form{display:grid;gap:14px}
+ol{margin:0;padding-left:1.3em;display:grid;gap:4px}
+label.c{display:grid;gap:6px;font-weight:600}
+label.c :is(input,select){font-weight:400}
+.petit{font-size:15px;color:var(--doux)}
+.source{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;padding-bottom:16px;border-bottom:1px solid var(--ligne)}
+.evs{list-style:none;margin:0;padding:0}
+.evs>li{display:grid;gap:12px;padding:16px 0;border-bottom:1px solid var(--ligne)}
+.tete{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+.tete>div:first-child{flex:1 1 260px;display:grid;gap:2px}
+.quand{font-weight:700;font-size:15px}
+.evs .pt{margin:0 8px 0 2px;box-shadow:none}
+.annonce{color:var(--ok);font-weight:700;font-size:15px}
+form.panneau{display:grid;gap:18px;background:var(--carte);border-radius:14px;padding:16px}
+.champs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}
+.res{display:flex;flex-wrap:wrap;gap:0 20px}
+#reguliers{margin-top:8px}
+</style>
+</head>
+<body>
+<header><div class="large">
+{{MENU}}
+<h1>Planning</h1>
+<p>Vos cours et événements deviennent des publications à valider, à la bonne date.</p>
+</div></header>
+<main class="large">
+<p id="info" role="status" hidden></p>
+<section id="connecter" hidden>
+  <h2>Connecter un agenda</h2>
+  <div class="connexion">
+    <form id="f-lien">
+      <h3>Avec Google Agenda</h3>
+      <ol>
+        <li>Sur un ordinateur, ouvrez Google Agenda, puis <strong>Paramètres</strong> (roue dentée).</li>
+        <li>À gauche, cliquez sur l'agenda des cours, puis sur <strong>Intégrer l'agenda</strong>.</li>
+        <li>Copiez l'<strong>adresse secrète au format iCal</strong> et collez-la ici.</li>
+      </ol>
+      <label class="c" for="adresse">Adresse secrète au format iCal
+        <input type="password" id="adresse" name="adresse" autocomplete="off" required></label>
+      <p class="petit">Cette adresse permet de lire l'agenda : ne l'envoyez à personne. Elle reste sur cet appareil et l'appli ne peut rien modifier dans l'agenda.</p>
+      <p class="erreur" role="alert"></p>
+      <div><button class="principal">Connecter l'agenda</button></div>
+    </form>
+    <form id="f-fichier">
+      <h3>Avec un fichier</h3>
+      <p>Pour un autre agenda, ou si l'adresse secrète n'est pas proposée, exportez l'agenda et déposez le fichier ici. Il faudra le redéposer après chaque changement.</p>
+      <label class="c" for="fichier">Fichier .ics ou .zip
+        <input type="file" id="fichier" accept=".ics,.zip,text/calendar" required></label>
+      <p class="erreur" role="alert"></p>
+      <div><button>Déposer le fichier</button></div>
+    </form>
+  </div>
+</section>
+<div id="contenu"></div>
+</main>
+<script>
+{
+let D = null, ouvert = null, reguliersOuverts = false;
+const RES = {facebook: "Facebook", instagram: "Instagram", youtube: "YouTube"};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const court = iso => iso.split("-").reverse().slice(0, 2).join("/");
+const info = t => { $("info").textContent = t; $("info").hidden = !t; };
+
+async function appeler(action, corps) {
+  const options = action === null ? {} : {method: "POST", headers: {"X-Assistant": "1"},
+    body: corps instanceof Blob ? corps : JSON.stringify(corps || {})};
+  let r;
+  try { r = await fetch("/api/planning" + (action ? "/" + action : ""), options); }
+  catch (e) { throw new Error("L'appli ne répond pas. Vérifiez qu'elle est bien lancée."); }
+  if (r.status === 401) { location.href = "/connexion"; throw new Error("Session expirée."); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.erreur || "L'appli ne répond pas correctement.");
+  D = j;
+}
+
+function activite(code) { return D.activites.find(a => a.code === code); }
+
+function reseaux(a, choisis) {
+  if (!a) return `<p class="petit">Choisissez d'abord l'activité.</p>`;
+  return a.reseaux.map(r => `<label class="case"><input type="checkbox" name="reseaux" value="${r}" ${choisis.includes(r) ? "checked" : ""}> ${RES[r]}</label>`).join("");
+}
+// YouTube demande une vidéo : il n'est pas coché d'office.
+const parDefaut = a => a ? a.reseaux.filter(r => r !== "youtube") : [];
+
+function panneau(e, i) {
+  const n = e.annonce || {}, a = activite(n.activite || e.activite);
+  return `<form class="panneau" data-i="${i}">
+    <div class="champs">
+      <label class="c">Titre public<input type="text" name="titre" maxlength="120" required value="${esc(n.titre ?? e.titre)}"></label>
+      <label class="c">Lieu à afficher (facultatif)<input type="text" name="lieu" maxlength="200" value="${esc(n.lieu ?? e.lieu)}"></label>
+      <label class="c">Activité<select name="activite" required><option value="">Choisir…</option>${D.activites.map(x =>
+        `<option value="${esc(x.code)}" ${a === x ? "selected" : ""}>${esc(x.nom)}</option>`).join("")}</select></label>
+      <label class="c">Annoncer le<input type="date" name="jour" required min="${e.premier}" max="${e.dernier}" value="${n.jour && n.jour >= e.premier && n.jour <= e.dernier ? n.jour : e.propose}"></label>
+    </div>
+    <fieldset><legend>Réseaux</legend><div class="res">${reseaux(a, n.reseaux || parDefaut(a))}</div></fieldset>
+    <p class="erreur" role="alert"></p>
+    <div class="ligne"><button class="principal">${e.annonce ? "Enregistrer" : "Ajouter au calendrier"}</button><button type="button" data-act="annuler">Annuler</button></div>
+  </form>`;
+}
+
+function ligne(e) {
+  const i = D.evenements.indexOf(e), a = activite(e.annonce ? e.annonce.activite : e.activite);
+  const boutons = ouvert === e.cle ? "" :
+    e.annonce ? (e.premier ? `<button data-act="ouvrir" data-i="${i}">Modifier</button>` : "") + `<button data-act="retirer" data-i="${i}">Retirer</button>` :
+    e.premier ? `<button data-act="ouvrir" data-i="${i}">Annoncer</button>` : `<span class="petit">Date passée</span>`;
+  return `<li><div class="tete"><div>
+      <span class="quand">${esc(e.quand)}</span><h3>${esc(e.titre)}</h3>
+      ${e.lieu ? `<span class="petit">${esc(e.lieu)}</span>` : ""}
+      <span class="petit">${a ? `<span class="pt" style="background:${a.couleur}"></span>${esc(a.nom)}` : "Activité à choisir"}</span>
+      ${e.annonce ? `<span class="annonce">Annonce au calendrier le ${court(e.annonce.jour < e.jour ? e.annonce.jour : e.jour)} sur ${e.annonce.reseaux.map(r => RES[r]).join(", ")}</span>` : ""}
+    </div><div class="ligne">${boutons}</div></div>
+    ${ouvert === e.cle ? panneau(e, i) : ""}</li>`;
+}
+
+function afficher() {
+  $("connecter").hidden = !!D.source;
+  const c = $("contenu");
+  if (!D.source) { c.innerHTML = ""; return; }
+  const s = D.source, lu = new Date(s.lu).toLocaleString("fr-FR", {day: "numeric", month: "long", hour: "2-digit", minute: "2-digit"});
+  const uniques = D.evenements.filter(e => !e.regulier), reguliers = D.evenements.filter(e => e.regulier);
+  c.innerHTML = `<div class="source"><div><strong>${esc(s.nom || "Agenda connecté")}</strong>
+      <p class="petit">${s.type === "lien" ? "Agenda relu automatiquement" : "Fichier déposé"} · dernière lecture le ${esc(lu)}</p>
+      ${s.erreur ? `<p class="erreur">Dernière copie affichée. ${esc(s.erreur)}</p>` : ""}</div>
+    <div class="ligne">${s.type === "lien" ? `<button data-act="actualiser">Actualiser</button>` : ""}<button data-act="deconnecter">${s.type === "lien" ? "Déconnecter" : "Changer d'agenda"}</button></div></div>
+    <section style="margin-top:24px"><h2>Événements à annoncer en ${esc(D.mois)}</h2>
+    <p class="petit">Choisissez ceux que le public doit voir. Chaque annonce reste à valider dans le <a href="/">calendrier</a>.</p>
+    ${uniques.length ? `<ul class="evs">${uniques.map(ligne).join("")}</ul>` : `<p style="padding:20px 0">Aucun événement ponctuel dans l'agenda pour ce mois-ci ni le suivant.</p>`}
+    ${reguliers.length ? `<details id="reguliers" ${reguliersOuverts ? "open" : ""}><summary>Cours réguliers (${reguliers.length} dates)</summary><ul class="evs">${reguliers.map(ligne).join("")}</ul></details>` : ""}</section>`;
+  if (reguliers.length) $("reguliers").ontoggle = e => reguliersOuverts = e.target.open;
+}
+
+// Envoi d'un formulaire : un seul à la fois, l'erreur s'affiche à côté du bouton.
+async function envoyer(f, action, corps, message) {
+  const b = f.querySelector("button"), err = f.querySelector(".erreur");
+  b.disabled = true; err.textContent = "";
+  try { await appeler(action, corps); ouvert = null; f.reset(); afficher(); info(message); }
+  catch (e) { err.textContent = e.message; }
+  b.disabled = false;
+}
+$("f-lien").onsubmit = e => { e.preventDefault(); envoyer(e.target, "connecter", {adresse: $("adresse").value}, "Agenda connecté."); };
+$("f-fichier").onsubmit = e => { e.preventDefault(); envoyer(e.target, "fichier", $("fichier").files[0], "Agenda déposé."); };
+
+$("contenu").addEventListener("submit", e => {
+  e.preventDefault();
+  const f = e.target, d = new FormData(f), ev = D.evenements[f.dataset.i];
+  envoyer(f, "annoncer", {...Object.fromEntries(d), reseaux: d.getAll("reseaux"), cle: ev.cle},
+    "Annonce ajoutée au calendrier. Elle reste à valider.");
+});
+$("contenu").addEventListener("change", e => {
+  if (e.target.name !== "activite") return;
+  const a = activite(e.target.value);
+  e.target.form.querySelector(".res").innerHTML = reseaux(a, parDefaut(a));
+});
+$("contenu").addEventListener("click", async e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const act = b.dataset.act, ev = D.evenements[b.dataset.i];
+  if (act === "ouvrir") { ouvert = ev.cle; info(""); afficher(); document.querySelector("form.panneau input").focus(); return; }
+  if (act === "annuler") { ouvert = null; afficher(); return; }
+  b.disabled = true;
+  try {
+    await appeler(act, act === "retirer" ? {cle: ev.cle} : {});
+    ouvert = null; afficher();
+    info({retirer: "Annonce retirée du calendrier.", actualiser: D.source?.erreur ? "" : "Agenda à jour.",
+      deconnecter: "Agenda déconnecté. Ses annonces ne sont plus dans le calendrier."}[act]);
+  } catch (err) { info(err.message); b.disabled = false; }
+});
+
+appeler(null).then(afficher).catch(e => info(e.message));
+}
+</script>
+</body>
+</html>

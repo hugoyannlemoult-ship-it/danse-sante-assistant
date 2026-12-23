@@ -59,6 +59,7 @@ class Activite:
     pub_message: tuple[str, ...] = ()
     pub_accroches: tuple[str, ...] = ()  # autres accroches
     pub_messages: tuple[str, ...] = ()  # messages qui vont avec toutes les accroches
+    mots_planning: tuple[str, ...] = ()  # mots qui la désignent dans l'agenda
 
 
 @dataclass(frozen=True)
@@ -109,6 +110,8 @@ class Publication:
     notes: list[str] = field(default_factory=list)
     developpement: str = ""  # paragraphe de l'angle choisi
     jour_prevu: date | None = None  # date d'origine, si la publication a été reportée
+    repere: str = ""  # identifiant propre, pour une annonce tirée du planning
+    limite: date | None = None  # jour de l'événement annoncé : inutile de publier après
     # Rempli par textes.py (F2) :
     titre: str = ""  # YouTube uniquement
     texte: str = ""

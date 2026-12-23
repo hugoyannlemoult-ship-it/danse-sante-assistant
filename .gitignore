@@ -36,6 +36,11 @@ donnees/*/decisions.json
 donnees/*/decisions.tmp
 donnees/*/journal-publication.jsonl
 
+# Annonces choisies dans le planning (titres et lieux de l'agenda)
+donnees/*/planning.json
+donnees/*/planning.tmp
+*.ics
+
 # Pubs générées
 generations/
 videos/styles/.textes-*.json

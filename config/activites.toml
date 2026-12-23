@@ -6,6 +6,7 @@
 # « hashtags » : du plus important au moins important (chaque réseau en garde un nombre différent).
 # « angles »   : sujets possibles, utilisés à tour de rôle par la planification, avec le
 #                paragraphe qui développe le sujet dans le texte de la publication.
+# « mots_planning » : mots du titre d'un événement de l'agenda qui font reconnaître l'activité.
 
 [[activite]]
 code = "loisir"
@@ -48,6 +49,7 @@ pub_messages = [
   "Débutants bienvenus, bonne humeur aussi.",
   "On se trompe, on en rit, on recommence.",
 ]
+mots_planning = ["loisir"]
 
 [[activite.angles]]
 sujet = "Extrait de cours : l'ambiance du groupe"
@@ -106,6 +108,7 @@ pub_messages = [
   "On commence par un échauffement tranquille.",
   "Vous avancez à votre rythme, le groupe aussi.",
 ]
+mots_planning = ["bien-être"]
 
 [[activite.angles]]
 sujet = "Nouveau en mars : la Danse Bien-être"
@@ -163,6 +166,7 @@ pub_messages = [
   "Vous faites ce que vous pouvez, et c'est très bien.",
   "Posez vos questions à Christelle avant de venir.",
 ]
+mots_planning = ["danse santé"]
 
 [[activite.angles]]
 sujet = "Nouveau en mars : la Danse Santé"
@@ -220,6 +224,7 @@ pub_messages = [
   "L'atelier s'adapte au groupe présent.",
   "Un atelier animé dans votre établissement.",
 ]
+mots_planning = ["assise", "sur chaise", "EHPAD", "résidence autonomie"]
 
 [[activite.angles]]
 sujet = "Nouveau en mars : l'atelier Danse Assise"

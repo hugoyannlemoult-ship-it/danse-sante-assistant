@@ -29,7 +29,9 @@ from .habillage import STATIQUE, en_json, page
 from .modeles import Activite, Publication, Statut
 from .publication import publier_le_jour
 from .validation import ACTIONS, VERIFICATIONS, ActionImpossible, Registre, identifiant
+from .planning import Planning
 from .web_montage import RoutesMontage
+from .web_planning import RoutesPlanning
 
 COULEURS = {  # une couleur par activité, reprise partout dans l'interface
     "loisir": "#e4572e",
@@ -175,6 +177,7 @@ def fabrique_gestionnaire(
     diffuseur=None,
     generateur: Generateur | None = None,
     ia: IALocale | None = None,
+    planning: Planning | None = None,
 ):
     """Crée la classe qui répond aux requêtes. `calculer` relit les fichiers à chaque visite,
     pour qu'une modification des priorités apparaisse sans redémarrer le serveur.
@@ -188,10 +191,17 @@ def fabrique_gestionnaire(
             registre.appliquer(publications)
         return publications, activites, annee, mois
 
-    class Gestionnaire(RoutesMontage, BaseHTTPRequestHandler):
+    class Gestionnaire(RoutesPlanning, RoutesMontage, BaseHTTPRequestHandler):
         def activites_montage(self) -> list[dict]:
             return [{"code": a.code, "nom": a.nom, "couleur": COULEURS.get(a.code, "#666666"),
                      "action": a.action, "angles": [x.sujet for x in a.angles]} for a in calculer()[1].values()]
+
+        def calcul_planning(self):
+            return calculer()
+
+        def activites_planning(self, activites: dict[str, Activite]) -> list[dict]:
+            return [{"code": a.code, "nom": a.nom, "couleur": COULEURS.get(a.code, "#666"),
+                     "reseaux": [r.value for r in a.reseaux]} for a in activites.values()]
 
         def _envoyer(self, code: int, type_mime: str, corps: str | bytes, entetes: dict | None = None):
             if isinstance(corps, str):
@@ -343,6 +353,8 @@ def fabrique_gestionnaire(
             if chemin == "/api/publications":
                 return self._envoyer(200, "application/json",
                                      json.dumps([publication_json(p) for p in calendrier()[0]], ensure_ascii=False))
+            if self.concerne_planning(chemin):
+                return self.repondre_planning("GET", chemin)
             if self.concerne_montage(chemin):
                 return self.repondre_montage("GET")
             if chemin == "/manifest.webmanifest":
@@ -381,6 +393,8 @@ def fabrique_gestionnaire(
                 return self._idees()
             if chemin.startswith("/api/generations"):
                 return self._generations("POST", chemin)
+            if self.concerne_planning(chemin):
+                return self.repondre_planning("POST", chemin)
             if registre is not None and (chemin == "/api/publier" or chemin.startswith("/api/publications/")):
                 return self._decision(chemin)
             return self.repondre_montage("POST")
@@ -399,6 +413,8 @@ def fabrique_gestionnaire(
                 return self._erreur(400, "Demande invalide.")
             except Exception as e:  # ErreurMontage : demande trop longue ou mal formée
                 return self._erreur(400, str(e))
+            if chemin == "/api/publier" and planning is not None:
+                planning.actualiser()  # un cours annulé entre-temps ne doit pas être annoncé
             publications = calendrier()[0]
             if chemin == "/api/publier":
                 r = publier_le_jour(publications, registre, diffuseur)
@@ -419,13 +435,15 @@ def fabrique_gestionnaire(
             pass  # pas de journal à chaque requête : la carte SD du Pi s'use moins
 
     Gestionnaire.atelier = atelier
+    Gestionnaire.planning = planning
     return Gestionnaire
 
 
 def servir(calculer, hote: str = "0.0.0.0", port: int = 8000, atelier: Atelier | None = None,
            registre: Registre | None = None, acces: Acces | None = None, diffuseur=None,
-           generateur: Generateur | None = None, ia: IALocale | None = None) -> None:
-    gestionnaire = fabrique_gestionnaire(calculer, atelier, registre, acces, diffuseur, generateur, ia)
+           generateur: Generateur | None = None, ia: IALocale | None = None,
+           planning: Planning | None = None) -> None:
+    gestionnaire = fabrique_gestionnaire(calculer, atelier, registre, acces, diffuseur, generateur, ia, planning)
     serveur = ThreadingHTTPServer((hote, port), gestionnaire)
     print("Assistant Danse Santé disponible :")
     for url in adresses_locales(port):

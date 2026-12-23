@@ -53,8 +53,9 @@ class ActionImpossible(ValueError):
 
 
 def identifiant(p: Publication) -> str:
-    """Repère stable : date prévue à l'origine (même après un report) et réseau."""
-    return f"{(p.jour_prevu or p.jour).isoformat()}-{p.reseau.value}"
+    """Repère stable : date prévue à l'origine (même après un report) et réseau.
+    Une annonce tirée du planning porte son propre repère (voir planning.py)."""
+    return p.repere or f"{(p.jour_prevu or p.jour).isoformat()}-{p.reseau.value}"
 
 
 class Registre:
@@ -97,6 +98,10 @@ class Registre:
             p.alertes = controler(p)
         publications.sort(key=lambda p: (p.jour, p.reseau.value))
         return publications
+
+    def decidees(self) -> set[str]:
+        """Identifiants des publications sur lesquelles une décision existe."""
+        return set(self._lire())
 
     def historique(self, ident: str) -> list[dict]:
         return self._lire().get(ident, {}).get("historique", [])
@@ -142,6 +147,9 @@ class Registre:
                     raise ActionImpossible("Date de report invalide.") from e
                 if nouvelle <= publication.jour:
                     raise ActionImpossible("La nouvelle date doit être après la date prévue.")
+                if publication.limite and nouvelle > publication.limite:
+                    raise ActionImpossible(
+                        f"L'événement a lieu le {publication.limite:%d/%m} : choisissez une date avant.")
                 if publication.jour_prevu is None:
                     publication.notes.append(f"Prévue initialement le {publication.jour.strftime('%d/%m')}")
                     publication.jour_prevu = publication.jour
