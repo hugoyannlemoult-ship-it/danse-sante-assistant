@@ -5,12 +5,3 @@ active = true
 modele = "gemma3:4b"   # 3,3 Go ; comparaison dans docs/essais/2026-12-23-ia-locale.md
 adresse = "http://127.0.0.1:11434"
 delai_s = 120   # au-delà, l'appli propose un texte de réserve
-
-# Gemini (Google, en ligne), facultatif : il passe avant l'IA locale, qui reste en secours.
-# Il ne sert que si une clé existe, dans secrets/gemini.key (dossier jamais versionné) ou dans la
-# variable GEMINI_API_KEY. Ne jamais écrire la clé ici : ce dépôt est public.
-# Google ne reçoit que la fiche d'activité et d'anciennes accroches, jamais de données d'adhérents.
-[gemini]
-active = true
-modele = "gemini-helium"
-delai_s = 30

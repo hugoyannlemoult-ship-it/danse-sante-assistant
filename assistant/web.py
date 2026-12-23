@@ -24,7 +24,7 @@ from .export import MOIS, en_csv
 from .atelier import Atelier
 from .acces import COOKIE, DUREE_SESSION, PAGE_CONNEXION, Acces, jeton_du_cookie
 from .generation import ErreurGeneration, Generateur
-from .ia import Equipe, IALocale
+from .ia import IALocale
 from .habillage import STATIQUE, en_json, page
 from .modeles import Activite, Publication, Statut
 from .publication import publier_le_jour
@@ -174,7 +174,7 @@ def fabrique_gestionnaire(
     acces: Acces | None = None,
     diffuseur=None,
     generateur: Generateur | None = None,
-    ia: IALocale | Equipe | None = None,
+    ia: IALocale | None = None,
 ):
     """Crée la classe qui répond aux requêtes. `calculer` relit les fichiers à chaque visite,
     pour qu'une modification des priorités apparaisse sans redémarrer le serveur.
@@ -424,7 +424,7 @@ def fabrique_gestionnaire(
 
 def servir(calculer, hote: str = "0.0.0.0", port: int = 8000, atelier: Atelier | None = None,
            registre: Registre | None = None, acces: Acces | None = None, diffuseur=None,
-           generateur: Generateur | None = None, ia: IALocale | Equipe | None = None) -> None:
+           generateur: Generateur | None = None, ia: IALocale | None = None) -> None:
     gestionnaire = fabrique_gestionnaire(calculer, atelier, registre, acces, diffuseur, generateur, ia)
     serveur = ThreadingHTTPServer((hote, port), gestionnaire)
     print("Assistant Danse Santé disponible :")
