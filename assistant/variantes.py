@@ -72,6 +72,12 @@ def decrire(catalogue: dict | None, variante: dict | None) -> str:
     return " ; ".join(n for n in noms if n)
 
 
+def ton(catalogue: dict | None, variante: dict | None) -> str:
+    """Le ton de la teinte sans sa couleur, ex. « calme » pour « bleu nuit, calme »."""
+    teinte = (catalogue or {}).get("teinte", {}).get((variante or {}).get("teinte"), "")
+    return teinte.partition(", ")[2]
+
+
 def choisir_musique(musiques: dict[str, dict], activite: str, passees: list[str],
                     alea: random.Random | None = None) -> str:
     """La musique la moins récemment utilisée parmi celles qui vont à l'activité ("" s'il n'y en a pas)."""

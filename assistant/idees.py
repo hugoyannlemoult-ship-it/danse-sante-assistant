@@ -46,7 +46,8 @@ def proposer(generateur: Generateur, ia: IALocale | None, activite: Activite, st
     choix = [messages[i::NOMBRE][:3] for i in range(NOMBRE)]  # chaque idée a ses propres messages
     textes: list[Texte | None] = [None] * NOMBRE
     if ia is not None and ia.prete():
-        ambiances = [" ; ".join(x for x in (i["ambiance"], morceaux.get(i["musique"], {}).get("ambiance", "")) if x) for i in idees]
+        # L'IA reçoit le ton, jamais les images : elle recopiait la couleur du décor dans l'accroche.
+        ambiances = [" ; ".join(x for x in (variantes.ton(catalogue, i["variante"]), morceaux.get(i["musique"], {}).get("ambiance", "")) if x) for i in idees]
         try:
             with generateur.tour_ia(ATTENTE_RENDU) as libre:
                 if libre:

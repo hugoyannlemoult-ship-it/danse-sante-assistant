@@ -103,6 +103,7 @@ def test_nettoyer():
     ("Viens danser avec tes amis", "vouvoie"),
     ("Laissez votre énergie vibrer", "mot à éviter"),
     ("Vous vous sentez un peu perdu ?", "mot à éviter"),
+    ("Rouge, on tourne ensemble", "mot à éviter"),
     ("Qui danse avec vous ce soir ?", "ressemble"),
     ("Venez danser avec nous toute l'année dans une ambiance joyeuse", "maximum"),
 ])

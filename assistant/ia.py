@@ -135,7 +135,7 @@ Pour chaque idée :
 - a et b : deux accroches différentes, de 3 à 7 mots ({a} caractères au maximum). Concret : un geste, une chaise, une chanson, un rire, une hésitation. Jamais de formule vague comme « Laissez votre énergie vibrer ».
 - message : le numéro du message qui répond le mieux à tes accroches.
 Interdits : prix, « gratuit », chiffres, dates, horaires, lieux, promesse de guérison ou de bienfait médical, émojis.
-Les idées doivent être très différentes les unes des autres. L'ambiance donne le ton ; ne décris pas les images."""
+Les idées doivent être très différentes les unes des autres. L'ambiance donne le ton."""
 
 
 # Une par idée, tirée au sort : sans elle, un petit modèle commence toujours par « Envie de… ».
@@ -145,7 +145,7 @@ FORMES = [
     "une invitation directe et rassurante",
     "un petit moment vécu pendant le cours",
     "trois groupes de mots rythmés",
-    "un contraste : ce que ce n'est pas, puis ce que c'est",
+    "un contraste entre ce que le lecteur redoute et ce qu'il va vivre",
     "une phrase que se dit le lecteur",
 ]
 
@@ -153,7 +153,7 @@ FORMES = [
 # mots qui supposent une fragilité du lecteur (« perdu », « inhibitions »), déplacés dans une pub.
 CREUX = (r"vibr|[ée]nergie|harmoni|reconnect|ressourc|s'exprimer|[ée]panoui|lib[ée]r|voyage|magie|souffle|[âa]me\b"
          r"|int[ée]rieur|laissez-vous|votre corps|espace (de|pour|bienveillant)|sensation|instant pr[ée]sent|s'[ée]veill"
-         r"|\bperdue?\b|inhibition|rem[ée]mor")
+         r"|\bperdue?\b|inhibition|rem[ée]mor|\bc'est ça\b|\b(bleu|violet|prune|rouge)")
 
 
 def _saison(jour: date) -> str:
