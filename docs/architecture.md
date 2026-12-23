@@ -45,6 +45,7 @@ flowchart LR
 | `assistant/validation.py` | **F3** : valider (3 vérifications R3), modifier (R2), reporter, refuser ; `decisions.json` | ✅ v0.4 |
 | `assistant/publication.py` | **F3** : publication des contenus validés du jour, échecs signalés — **simulation** | ✅ v0.4 |
 | `assistant/generation.py` | **F2** : pub animée à partir d'un style de `videos/styles/` (moteur Node, sans IA) | ✅ v0.4 |
+| `assistant/marque.py`, `marque/` | Logo déposé dans `marque/logo.png`, posé sur l'écran de fin de chaque pub | ✅ v0.5 |
 | `assistant/statique/calendrier.html`, `creer.html` | Pages du calendrier et de « Créer une pub » | ✅ v0.4 |
 | `assistant/habillage.py`, `statique/commun.css` | Menu et feuille de style partagés par toutes les pages | ✅ v0.5 |
 | `deploiement/` | Installation sur le Raspberry Pi (service, sauvegardes) | Semaine 4 |

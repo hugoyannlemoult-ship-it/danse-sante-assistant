@@ -22,7 +22,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from .export import MOIS, en_csv
 from .atelier import Atelier
 from .acces import COOKIE, DUREE_SESSION, PAGE_CONNEXION, Acces, jeton_du_cookie
-from .generation import STYLES, ErreurGeneration, Generateur
+from .generation import ErreurGeneration, Generateur
 from .habillage import STATIQUE, en_json, page
 from .modeles import Activite, Publication, Statut
 from .publication import publier_le_jour
@@ -240,11 +240,14 @@ def fabrique_gestionnaire(
         # --- Créer une pub : monter ou générer --------------------------------------------
         def _page_creer(self) -> None:
             activites = calculer()[1]
+            styles = generateur.liste_styles() if generateur else {}
             donnees = {
                 "montage": atelier is not None,
                 "generation": generateur is not None,
                 "manques": generateur.manques() if generateur else [],
-                "styles": STYLES,
+                # code → nom (lu par la page actuelle) ; détails : description, durée, aperçu
+                "styles": {c: s["nom"] for c, s in styles.items()},
+                "styles_details": styles,
                 "verifications": VERIFICATIONS,
                 "activites": [{"code": a.code, "nom": a.nom, "couleur": COULEURS.get(a.code, "#666"),
                                "accroche": list(a.pub_accroche), "message": list(a.pub_message)}

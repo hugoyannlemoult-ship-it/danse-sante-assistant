@@ -19,7 +19,7 @@ import fs from 'node:fs'; import path from 'node:path';
 const a = process.argv.slice(2), style = a[0], sortie = a[a.indexOf('--sortie') + 1];
 const textes = JSON.parse(fs.readFileSync(a[a.indexOf('--textes') + 1], 'utf8'));
 if (textes.accroche[0] === 'PANNE') { console.error('moteur en panne'); process.exit(1); }
-fs.writeFileSync(path.join(sortie, style + '.mp4'), 'video:' + JSON.stringify(textes));
+fs.writeFileSync(path.join(sortie, style + '.mp4'), 'video:' + JSON.stringify(textes) + ' args:' + a.join(' '));
 """
 
 DEMANDE = {"style": "trait", "activite": "Danse Bien-être", "accroche": "Envie de bouger,\nsans pression ?",
@@ -35,7 +35,7 @@ def generateur(tmp_path, monkeypatch):
     (styles / "rendre.mjs").write_text(FAUX_MOTEUR)
     vrai_which = shutil.which
     monkeypatch.setattr(generation.shutil, "which", lambda p: "/bin/" + p if p == "ffmpeg" else vrai_which(p))
-    return Generateur(tmp_path / "generations", styles, demarrer=False)
+    return Generateur(tmp_path / "generations", styles, demarrer=False, logo=lambda: None)
 
 
 def test_manques_signales(tmp_path):
@@ -70,6 +70,37 @@ def test_fabrication_puis_validation(generateur):
         generateur.decider(g["id"], "valider", {"verifications": ["images"]})
     g = generateur.decider(g["id"], "valider", {"verifications": ["informations", "images", "musique"]})
     assert g["etat"] == "validee"
+
+
+def test_styles_lus_dans_styles_json(generateur):
+    assert set(generateur.liste_styles()) == set(generation.STYLES)  # pas de styles.json : secours
+    (generateur.styles / "apercus").mkdir()
+    (generateur.styles / "apercus" / "aquarelle.jpg").write_bytes(b"jpg")
+    (generateur.styles / "styles.json").write_text(json.dumps([
+        {"code": "aquarelle", "nom": "Aquarelle", "description": "Couleurs qui coulent", "duree_rendu_s": 150},
+        {"code": "trait", "nom": "Un seul trait", "duree_rendu_s": 20},
+        {"code": "../piege", "nom": "Piège"},
+    ]), encoding="utf-8")
+    styles = generateur.liste_styles()
+    assert list(styles) == ["aquarelle", "trait"]
+    assert styles["aquarelle"]["nom"] == "Aquarelle (environ 2 min)" and styles["aquarelle"]["apercu"]
+    assert styles["trait"]["nom"] == "Un seul trait (environ 20 s)" and not styles["trait"]["apercu"]
+    with pytest.raises(ErreurGeneration, match="style"):
+        generateur.demander({**DEMANDE, "style": "serigraphie"})  # plus proposé
+    assert generateur.demander({**DEMANDE, "style": "aquarelle"})["nom_style"] == "Aquarelle (environ 2 min)"
+
+
+def test_logo_transmis_au_moteur_qui_le_gere(generateur, tmp_path):
+    logo = tmp_path / "logo.png"
+    logo.write_bytes(b"png")
+    generateur.logo = lambda: logo
+    g = generateur.demander(DEMANDE)
+    generateur.fabriquer(g["id"])
+    assert "--logo" not in generateur.video(g["id"]).read_text()  # ancien moteur : option inconnue
+    (generateur.styles / "styles.json").write_text('[{"code": "trait", "nom": "Un seul trait"}]')
+    g = generateur.demander(DEMANDE)
+    generateur.fabriquer(g["id"])
+    assert f"--logo {logo.resolve()}" in generateur.video(g["id"]).read_text()
 
 
 def test_echec_du_moteur_signale(generateur):
