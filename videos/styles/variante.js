@@ -90,7 +90,7 @@ export function appliquer(v) {
   ROLES.forEach((role, i) => {
     Object.assign(TROUPE[role], copies[i ? autres[i - 1] : vedette], { assis: v.assis === 'tous' || (v.assis === 'un' && role === 'odile') });
   });
-  choisirPas(v.pas); mettreEnScene(v);
+  choisirPas(v.pas, v.graine); mettreEnScene(v);
   if (v.texte) animation.mode = v.texte;
   retourner.actif = !!v.miroir;
 }

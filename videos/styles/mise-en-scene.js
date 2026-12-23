@@ -7,10 +7,6 @@
 // L'accroche et le message ont une durée propre à chaque récit ; l'écran de fin est toujours à 9 s.
 import { lerp, ss, eio, eo, clamp, TAU } from './moteurs/lib-decoupe.js';
 import { L, H, COUPES, DUREE } from './commun.js';
-import { TROUPE } from './danseurs.js';
-
-TROUPE.mei ??= { tenue: 'pantalon', manches: true, coiffure: 'chignon', bras: 'ouvert', mesure: 3, decalage: 0.45 };
-TROUPE.ines ??= { tenue: 'robe', coiffure: 'long', bras: 'alterne', mesure: 4.5, decalage: 0.2 };
 
 const OEIL = 0.5; // hauteur de l'horizon en mètres : assez basse pour que les danseurs se détachent
 const RECUL = 6;  // plus c'est grand, moins la profondeur rapetisse
@@ -21,32 +17,36 @@ const cam = (x, zoom, sol) => ({ x, zoom, sol });
 const glisse = (a, b, u, d) => { const e = ss(u / d); return cam(lerp(a.x, b.x, e), lerp(a.zoom, b.zoom, e), lerp(a.sol, b.sol, e)); };
 // Quelqu'un arrive ou se déplace en dansant. Assis, il est déjà à sa place : on ne fait pas glisser une chaise.
 const va = (de, a, u, depart, duree) => (reglage.assis ? a : lerp(de, a, eio((u - depart) / duree)));
+// Deux partenaires qui dansent vraiment ensemble (rôle « couple ») ; assis, deux personnes côte à côte.
+const duo = (x = 0, z = 0) => (reglage.assis ? [['claire', x - 0.5, z], ['marc', x + 0.5, z]] : [['couple', x, z]]);
 const EN_PIED = cam(0, 500, 1660), BUSTE = cam(0, 830, 2260), LARGE = cam(0, 330, 1650);
 
 // Écran de fin : tout le monde se retrouve, sous le logo. La formation change d'une pub à l'autre.
 const FORMATIONS = [
-  [['odile', 0, -0.4], ['claire', -0.82, 0.2], ['marc', 0.82, 0.2], ['nadia', -1.68, 0.9], ['paul', 1.68, 0.9]], // en V
-  [['claire', -0.42, 0], ['odile', 0.42, 0], ['marc', -1.27, 0.1], ['nadia', 1.27, 0.1]],                         // côte à côte
-  [['claire', -0.92, 0.1], ['odile', 0, 0], ['marc', 0.92, 0.1]],                                                 // en trio
+  [['odile', 0, -0.4], ['claire', -0.95, 0.3], ['marc', 0.95, 0.3], ['nadia', -1.75, 1.3], ['paul', 1.75, 1.3]], // en V
+  [['claire', -1.35, 0.1], ['marc', -0.55, 0.1], ['odile', 0.4, 0], ['nadia', 1.35, 0.1]],                         // côte à côte
+  [['claire', -1, 0.1], ['odile', 0, 0], ['marc', 1, 0.1]],                                                        // en trio
 ];
+const EN_COUPLE = [['couple', 0, 0.2], ['odile', -1.35, -0.2], ['paul', 1.4, 0.3]];
 const COTE = { claire: 1, marc: -1, nadia: 1, odile: 0, paul: -1, mei: 1, ines: 0 };
 // deja : ceux qui étaient à l'image juste avant ; les autres les rejoignent.
 const fin = (deja, depart = LARGE) => ({
   duree: DUREE - COUPES.fin,
   camera: u => glisse(depart, cam(0, reglage.final === 2 ? 345 : 305, 1665), u, 3),
-  qui: u => FORMATIONS[reglage.final].map(([nom, x, z], i) => (deja.includes(nom) || !COTE[nom]
+  qui: u => (deja.includes('couple') && !reglage.assis ? EN_COUPLE : FORMATIONS[reglage.final]).map(([nom, x, z], i) => (deja.includes(nom) || !COTE[nom]
     ? [nom, x, z] : [nom, va(x + COTE[nom] * (1.6 + 0.5 * i), x, u, 0.1 * i, 1.6), z])),
 });
 
 // --- Les récits ---------------------------------------------------------------------------------
 const RECITS = {
-  // Deux personnes éloignées se rapprochent, dansent ensemble, puis les autres arrivent.
+  // Deux personnes s'approchent l'une de l'autre, puis dansent à deux.
   rencontre: [
-    { duree: 4.5, camera: u => glisse(cam(0, 350, 1640), cam(0, 485, 1670), u, 4.5),
-      qui: u => [['claire', va(-1.25, -0.5, u, 0.2, 3.6), 0], ['marc', va(1.25, 0.5, u, 0.2, 3.6), 0]] },
-    { duree: 2.25, camera: u => glisse(cam(-0.42, 800, 2200), cam(-0.2, 800, 2200), u, 2.25), qui: () => [['claire', -0.42, 0], ['marc', 0.6, 0.3]] },
-    { duree: 2.25, camera: u => glisse(cam(0.2, 800, 2200), cam(0.42, 800, 2200), u, 2.25), qui: () => [['marc', 0.42, 0], ['claire', -0.6, 0.3]] },
-    fin(['claire', 'marc'], cam(0, 420, 1670)),
+    { duree: 1.5, camera: u => glisse(cam(0, 370, 1645), cam(0, 430, 1660), u, 1.5),
+      qui: u => [['claire', va(-1.25, -0.6, u, -0.4, 2), 0], ['marc', va(1.25, 0.6, u, -0.4, 2), 0]] },
+    { duree: 3, camera: u => glisse(cam(0.1, 470, 1670), cam(-0.05, 520, 1690), u, 3), qui: () => duo() },
+    { duree: 2.25, camera: u => glisse(cam(-0.25, 760, 2150), cam(0.2, 780, 2170), u, 2.25), qui: () => duo() },
+    { duree: 2.25, camera: u => glisse(cam(0.1, 430, 1660), cam(0, 370, 1650), u, 2.25), qui: () => duo() },
+    fin(['couple'], cam(0, 370, 1650)),
   ],
   // Une personne danse seule ; à chaque mesure, quelqu'un la rejoint et la caméra recule.
   rejoindre: [
@@ -71,13 +71,13 @@ const RECITS = {
     { duree: 4.5, camera: u => cam(lerp(2.4, -0.4, eo(u / 4.5) * 0.35 + u / 4.5 * 0.65), 420, 1660), qui: () => [['odile', 2.3, 0], ['mei', 1.2, 0.3], ['paul', 0.2, 0], ['marc', -0.8, 0.3]] },
     fin(['claire', 'marc', 'nadia', 'odile', 'paul', 'mei', 'ines'], cam(-0.7, 340, 1660)),
   ],
-  // Une ronde tourne autour d'une personne ; la caméra y entre, puis en ressort.
+  // Une ronde, puis une ronde autour d'un couple ; la caméra y entre et en ressort.
   ronde: [
     { duree: 4.5, camera: u => glisse(cam(0, 350, 1590), cam(0, 420, 1640), u, 4.5), qui: (u, t) => ronde(['claire', 'nadia', 'paul', 'mei'], t, 1.2) },
-    { duree: 4.5, camera: u => glisse(cam(0, 620, 1830), cam(0, 330, 1600), u, 4), qui: (u, t) => ronde(['claire', 'nadia', 'paul', 'mei'], t, 1.35, 'odile') },
+    { duree: 4.5, camera: u => glisse(cam(0, 620, 1830), cam(0, 330, 1600), u, 4), qui: (u, t) => [...ronde(['odile', 'nadia', 'paul', 'mei'].filter(n => n !== 'odile' || reglage.assis), t, 1.5), ...duo(0, 2.4)] },
     fin(['claire', 'marc', 'nadia', 'odile', 'paul', 'mei', 'ines'], cam(0, 330, 1620)),
   ],
-  // Deux danseurs en miroir échangent leurs places, puis deux lignes se croisent.
+  // Deux danseurs échangent leurs places, puis deux lignes se croisent.
   croisements: [
     { duree: 4.5, camera: u => glisse(cam(0, 440, 1650), cam(0, 480, 1670), u, 4.5), qui: u => croiser(['claire', 'marc'], u, 0.62) },
     { duree: 4.5, camera: u => glisse(cam(0, 370, 1650), cam(0, 345, 1650), u, 4.5),
@@ -99,9 +99,9 @@ const RECITS = {
     fin(['claire', 'marc', 'nadia', 'paul', 'mei'], cam(0, 360, 1650)),
   ],
 };
-function ronde(noms, t, rayon, centre) {
+function ronde(noms, t, rayon) {
   const tour = reglage.assis ? 0.6 + 0.12 * Math.sin(t * 0.5) : t * 0.42;
-  return [...(centre ? [[centre, 0, rayon * 1.6]] : []), ...noms.map((nom, i) => { const a = tour + i / noms.length * TAU; return [nom, rayon * Math.cos(a), rayon * 1.6 * (1 - Math.sin(a))]; })];
+  return noms.map((nom, i) => { const a = tour + i / noms.length * TAU; return [nom, rayon * Math.cos(a), rayon * 1.6 * (1 - Math.sin(a))]; });
 }
 function croiser([a, b], u, x) {
   if (reglage.assis) return [[a, -x, 0], [b, x, 0]];

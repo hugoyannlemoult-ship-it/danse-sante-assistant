@@ -3,7 +3,7 @@ import { hash, TAU } from '../moteurs/lib-decoupe.js';
 import { TEXTES, chargerPolice } from '../charte.js';
 import { teinteChoisie, decorChoisi, sansTeinte, suivreTeinte } from '../variante.js';
 import { L, H, toile } from '../commun.js';
-import { contour, tracer, ecrire, decor, effacer } from '../base2d.js';
+import { contours, tracer, ecrire, decor, effacer } from '../base2d.js';
 import { scene, visible, poserCouche } from '../mise-en-scene.js';
 
 // Les tubes : bleu, violet, rouge du logo, éclaircis pour briller ; la variante choisit le premier.
@@ -47,7 +47,7 @@ export async function creer(textes) {
       if (!visible(d)) return;
       // À chaque coupe, les tubes se rallument l'un après l'autre.
       const force = p ? allume(v - i * 0.12 + 0.1, i * 7 + p) : 1; if (!force) return;
-      tracer(A, contour(d, t)); tube(TUBES[d[0]], Math.min(20, Math.max(7, d[3] / 31)), force);
+      contours(d, t).forEach((bord, j) => { tracer(A, bord); tube(d[0] === 'couple' && j === 1 ? A2 : TUBES[d[0]] ?? A1, Math.min(18, Math.max(7, d[3] / 34)), force); });
     });
     A.beginPath(); A.moveTo(60, c.sol + 100); A.lineTo(1020, c.sol + 100); tube(OR, 9, 0.8);
     ecrire(A, t, textes, { ...TEXTES, mode: 'coupe',

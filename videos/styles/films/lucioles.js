@@ -3,7 +3,7 @@ import { eio, mulberry, lerp, TAU } from '../moteurs/lib-decoupe.js';
 import { TEXTES, chargerPolice } from '../charte.js';
 import { decorChoisi, sansTeinte, suivreTeinte } from '../variante.js';
 import { L, H, toile } from '../commun.js';
-import { contour, ecrire, decor, cercle } from '../base2d.js';
+import { contours, danser, ecrire, decor, cercle } from '../base2d.js';
 import { scene, visible, poserCouche } from '../mise-en-scene.js';
 
 const NOMBRE = 1700, COULEURS = ['#ffe9a3', '#ffb3a6', '#c6bfff'] // dorées, et les deux couleurs du logo en clair;
@@ -20,7 +20,7 @@ export async function creer(textes) {
   const mouches = Array.from({ length: NOMBRE }, (_, i) => ({ v: r(), f: r() * TAU, s: 0.6 + r() * 0.8, x: r() * L, y: 640 + r() * 1080, c: i % 3, d: r() }));
   const libre = (m, t) => [m.x + 90 * Math.sin(t * 0.7 * m.s + m.f), m.y + 70 * Math.cos(t * 0.9 * m.s + m.f * 2)];
   // Les danseurs d'un plan et leurs contours ; chaque luciole y garde sa place d'une image à l'autre.
-  const troupe = s => s.qui.map(d => ({ d, points: visible(d) ? contour(d, s.t) : null }));
+  const troupe = s => s.qui.map(d => ({ d, points: visible(d) ? contours(d, s.t).flat() : null }));
   const cible = (danseurs, m, i) => {
     const { d, points } = danseurs[i % danseurs.length]; if (!points) return null;
     const p = points[Math.floor(points.length * ((Math.floor(i / danseurs.length) + 0.5) / Math.ceil(NOMBRE / danseurs.length)))], flou = 0.012 * d[3];
@@ -31,7 +31,7 @@ export async function creer(textes) {
     // À une coupe, les lucioles quittent les danseurs du plan d'avant pour dessiner les suivants.
     const vol = Math.min(0.75, s.duree * 0.3), passage = s.plan && s.u < vol * 1.4, avant = passage ? troupe({ ...scene(t, 20, s.plan - 1), t }) : null;
     ctx.drawImage(nuit, 0, 0); if (astre) astre(ctx, c, t);
-    ctx.fillStyle = 'rgba(255,214,130,.07)'; if (!passage) for (const { points } of ici) if (points) { ctx.beginPath(); points.forEach(q => ctx.lineTo(...q)); ctx.fill(); }
+    ctx.fillStyle = 'rgba(255,214,130,.07)'; if (!passage) for (const { d } of ici) if (visible(d)) danser(ctx, d, t, (partie, regle) => ctx.fill(regle));
     poserCouche(ctx, herbe, c, 1.5); ctx.save(); ctx.globalCompositeOperation = 'lighter';
     mouches.forEach((m, i) => {
       const a = libre(m, t), seule = i % 11 === 0, b = seule ? null : cible(ici, m, i);
