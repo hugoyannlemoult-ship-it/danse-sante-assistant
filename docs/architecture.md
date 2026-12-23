@@ -46,6 +46,7 @@ flowchart LR
 | `assistant/publication.py` | **F3** : publication des contenus validés du jour, échecs signalés — **simulation** | ✅ v0.4 |
 | `assistant/generation.py` | **F2** : pub animée à partir d'un style de `videos/styles/` (moteur Node, sans IA) | ✅ v0.4 |
 | `assistant/statique/calendrier.html`, `creer.html` | Pages du calendrier et de « Créer une pub » | ✅ v0.4 |
+| `assistant/habillage.py`, `statique/commun.css` | Menu et feuille de style partagés par toutes les pages | ✅ v0.5 |
 | `deploiement/` | Installation sur le Raspberry Pi (service, sauvegardes) | Semaine 4 |
 
 ## Algorithme de planification (F1)
@@ -133,6 +134,19 @@ informations, autorisations d'image, droits musicaux.
 
 Les requêtes qui modifient quelque chose exigent l'en-tête `X-Assistant`, qu'un autre site ne
 peut pas ajouter : une page piégée ne peut rien valider ni publier à la place de Christelle.
+
+## Interface
+
+Toutes les pages partagent le menu et la feuille de style (`habillage.py`, `commun.css`).
+Ajouter un écran au menu demande une ligne dans `ENTREES`.
+
+| Choix | Raison |
+|---|---|
+| Styles choisis dans une galerie d'images (`videos/styles/apercus/CODE.jpg`, 360 × 640) | Un nom comme « Sérigraphie » ne dit rien à qui ne connaît pas la technique |
+| Bouton « Créer la vidéo » toujours visible (barre en bas sur téléphone, colonne à droite sur PC) | La page est longue sur téléphone |
+| Lignes trop longues coupées automatiquement entre deux mots | Le moteur accepte 25 caractères par ligne ; Christelle n'a pas à les compter |
+| Changer d'activité ne remplace que les textes non modifiés | Ne jamais perdre ce que Christelle a écrit |
+| Contrastes d'au moins 4,5:1 (texte) et 3:1 (bords), cibles d'au moins 44 px | Critères d'accessibilité WCAG 2.1 AA, contrôlés avec axe-core en clair et en sombre |
 
 ## Accès depuis un PC ou un téléphone
 

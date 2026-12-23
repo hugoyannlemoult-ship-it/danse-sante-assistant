@@ -9,27 +9,16 @@
 <link rel="apple-touch-icon" href="/icone-192.png">
 <meta name="theme-color" content="#14213d">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1522);--ink:light-dark(#14171f,#e9edf5);--doux:light-dark(#5b6272,#9aa3b5);--ligne:light-dark(#d5dae3,#33405e);--carte:light-dark(#f6f7f9,#161e2f);--alerte:light-dark(#b3261e,#ff9d94);--nuit:#14213d;--vif:#fca311}
-*{box-sizing:border-box;min-width:0}
-[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
-header{background:var(--nuit);color:#fff;padding:14px 16px 20px}
-.large{max-width:1080px;margin:0 auto}
-header a{color:#c9d2e3;display:inline-flex;align-items:center;min-height:44px}
-h1{margin:0;font-size:clamp(28px,6vw,42px);line-height:1.1;font-weight:800}
-header p{margin:6px 0 0;color:#c9d2e3}
-main{padding:20px 16px 48px;display:grid;gap:32px}
-h2{font-size:22px;line-height:1.25;margin:0 0 12px}
-#atelier{display:grid;gap:32px}
-@media(min-width:860px){#atelier{grid-template-columns:1fr 1fr;gap:48px;align-items:start}}
-button,.bouton{font:inherit;font-weight:600;min-height:48px;padding:0 18px;border-radius:24px;border:1px solid var(--ligne);background:var(--carte);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
-button:disabled{opacity:.5;cursor:default}
-.principal{background:var(--vif);border-color:var(--vif);color:var(--nuit);font-weight:700;width:100%;min-height:56px;font-size:18px}
-:is(button,a,input,textarea,.depot:focus-within):focus-visible,.depot:focus-within{outline:3px solid var(--vif);outline-offset:2px}
-.depot{display:grid;place-items:center;text-align:center;gap:4px;min-height:150px;padding:20px;border:2px dashed var(--doux);border-radius:14px;cursor:pointer;background:var(--carte)}
-.depot.survol{border-color:var(--vif);border-style:solid}
-.depot b{font-size:19px}.depot span,.aide{color:var(--doux);font-size:15px}
-.aide{margin:8px 0 0}
+{{COMMUN}}
+main{padding:24px 16px 48px;display:grid;gap:40px}
+#atelier{display:grid;gap:36px}
+@media(min-width:860px){#atelier{grid-template-columns:1fr 1fr;gap:56px;align-items:start}#atelier>section{position:sticky;top:20px}}
+#reglages fieldset,.champ{margin-bottom:24px}
+.principal{width:100%;min-height:54px;font-size:18px}
+.depot{display:grid;place-content:center;text-align:center;gap:4px;min-height:150px;padding:20px;border:2px dashed var(--bord);border-radius:14px;cursor:pointer;background:var(--carte)}
+.depot.survol{border-color:var(--choisi);border-style:solid}
+.depot:focus-within,.bouton:focus-within{outline:3px solid var(--choisi);outline-offset:2px}
+.depot b{font-size:19px}.depot span{color:var(--doux);font-size:15px}
 .cache{position:absolute;opacity:0;width:1px;height:1px}
 #videos{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px}
 #videos li{display:grid;grid-template-columns:72px 1fr auto;gap:12px;align-items:center;border-bottom:1px solid var(--ligne);padding-bottom:10px}
@@ -37,41 +26,29 @@ button:disabled{opacity:.5;cursor:default}
 .nom{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 .info{font-size:15px;color:var(--doux)}
 .outils{display:flex;gap:4px}
-.outils button{min-width:44px;min-height:44px;padding:0;border-radius:10px;font-size:18px}
-progress{width:100%;height:10px;accent-color:var(--vif)}
-fieldset{border:0;margin:0 0 22px;padding:0}
-legend,.etiquette{font-weight:700;padding:0;margin:0 0 8px;display:block}
-.choix{display:flex;flex-wrap:wrap;gap:8px}
-.choix label{position:relative;cursor:pointer}
-.choix input{position:absolute;opacity:0;inset:0;pointer-events:none}
-.choix span{display:flex;align-items:center;min-height:46px;padding:4px 16px;border:1px solid var(--ligne);border-radius:23px;background:var(--carte);line-height:1.25}
-.choix :checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.choix :focus-visible+span{outline:3px solid var(--vif);outline-offset:2px}
-.champ{margin:0 0 22px}
-textarea{font:inherit;width:100%;padding:12px;border:1px solid var(--doux);border-radius:10px;background:var(--bg);color:var(--ink);resize:vertical}
+.outils button{min-width:46px;padding:0;border-radius:10px;font-size:18px}
+progress{width:100%;height:12px;accent-color:var(--choisi)}
 .idees{display:grid;gap:6px;margin-top:8px}
-.idees button{justify-content:flex-start;text-align:left;font-weight:400;font-size:15px;min-height:44px;padding:8px 14px;border-radius:10px}
-.erreur{color:var(--alerte);font-weight:600;margin:10px 0 0;white-space:pre-line}
+.idees button{justify-content:flex-start;text-align:left;font-weight:400;font-size:15px;padding:8px 14px;border-radius:10px;border-color:var(--ligne)}
 #resultat{display:grid;gap:24px}
 @media(min-width:860px){#resultat{grid-template-columns:minmax(0,360px) 1fr;gap:48px;align-items:start}}
 #film{width:100%;max-height:78vh;background:#000;border-radius:14px;display:block}
-.verif{display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:start;padding:12px 0;cursor:pointer}
-.verif input{width:26px;height:26px;margin:0;accent-color:var(--vif)}
 .pile{display:grid;gap:12px;margin-top:14px}
 #liste{list-style:none;margin:0;padding:0}
 #liste li{display:flex;align-items:center;gap:12px;border-top:1px solid var(--ligne);padding:10px 0}
 #liste a{flex:1;color:inherit;font-weight:600;min-height:44px;display:flex;flex-direction:column;justify-content:center}
-#liste button{min-height:44px;font-size:15px}
+#liste button{font-size:15px}
 </style>
 </head>
 <body>
 <header><div class="large">
-<a href="/">Retour au calendrier</a>
-<h1>Monter une vidéo</h1>
-<p>Déposez vos vidéos, l'assistant garde les meilleurs passages et en fait un film de 20 à 30 secondes.</p>
+{{MENU}}
+<h1>Créer une pub</h1>
+<nav class="facons" aria-label="Façon de créer la pub">
+<a href="/creer">Générer une pub animée</a><a href="/montage" aria-current="page">Monter mes vidéos</a></nav>
 </div></header>
 <main class="large">
-<p class="erreur" id="sans-ffmpeg" hidden>Le montage n'est pas encore installé sur cet appareil : il manque FFmpeg (sudo apt install ffmpeg).</p>
+<p class="erreur" id="sans-ffmpeg" hidden>Le montage n'est pas encore installé sur cet ordinateur : il manque FFmpeg. Fermez l'appli, double-cliquez sur « installer-windows.bat », puis rouvrez l'appli.</p>
 
 <section id="cours" hidden aria-live="polite">
   <h2>Montage en cours</h2>
@@ -86,8 +63,8 @@ textarea{font:inherit;width:100%;padding:12px;border:1px solid var(--doux);borde
     <h2 id="titre-resultat"></h2>
     <div id="a-verifier">
       <p>Avant de valider, vérifiez ces deux points :</p>
-      <label class="verif"><input type="checkbox" value="image"><span>Toutes les personnes reconnaissables ont donné leur accord pour cette diffusion.</span></label>
-      <label class="verif"><input type="checkbox" value="musique"><span>La musique qu'on entend est libre de droits, ou il n'y en a pas.</span></label>
+      <label class="case"><input type="checkbox" value="image"><span>Toutes les personnes reconnaissables ont donné leur accord pour cette diffusion.</span></label>
+      <label class="case"><input type="checkbox" value="musique"><span>La musique qu'on entend est libre de droits, ou il n'y en a pas.</span></label>
     </div>
     <div class="pile">
       <button class="principal" id="valider">Valider ce film</button>
@@ -101,15 +78,16 @@ textarea{font:inherit;width:100%;padding:12px;border:1px solid var(--doux);borde
 
 <div id="atelier">
   <section>
-    <h2>Vos vidéos</h2>
-    <label class="depot" id="depot"><b>Ajouter des vidéos</b><span>Depuis la galerie du téléphone, ou en les glissant ici</span>
+    <h2>1. Vos vidéos</h2>
+    <p class="aide" style="margin:0 0 12px">L'assistant garde les meilleurs passages et en fait un film de 20 à 30 secondes.</p>
+    <label class="depot" id="depot"><b>Ajouter des vidéos</b><span>Touchez pour choisir, ou glissez-les ici</span>
       <input class="cache" type="file" id="fichiers" accept="video/*" multiple></label>
     <p class="aide">Filmez de préférence avec le téléphone debout : l'image remplira tout l'écran.</p>
     <ul id="videos"></ul>
     <p class="erreur" id="erreur-videos" role="alert"></p>
   </section>
   <form id="reglages">
-    <h2>Votre film</h2>
+    <h2>2. Votre film</h2>
     <fieldset><legend>Activité</legend><div class="choix" id="activites"></div></fieldset>
     <div class="champ"><label class="etiquette" for="titre">Texte au début</label>
       <textarea id="titre" rows="2" maxlength="90"></textarea>
@@ -259,7 +237,7 @@ $("depot").addEventListener("drop", e => deposer([...e.dataTransfer.files]));
 /* --- Réglages --- */
 
 D.activites.forEach((a, i) => $("activites").append(element("label", {},
-  element("input", {type: "radio", name: "activite", value: a.code, checked: i === 0}), element("span", {textContent: a.nom}))));
+  element("input", {type: "radio", name: "activite", value: a.code, checked: i === 0}), element("span", {}, element("i", {className: "pt", style: `background:${a.couleur}`}), a.nom))));
 
 function textesActivite() {
   const a = activite();
@@ -311,7 +289,7 @@ $("modifier").onclick = () => { edition = true; montrer(montage); };
 
 /* --- Résultat --- */
 
-const cases = [...document.querySelectorAll(".verif input")];
+const cases = [...document.querySelectorAll("#a-verifier input")];
 cases.forEach(c => c.onchange = () => $("valider").disabled = !cases.every(c => c.checked));
 $("valider").onclick = async () => {
   try { montrer(await api("POST", `/${montage.id}/valider`, {verifications: cases.map(c => c.value)})); }

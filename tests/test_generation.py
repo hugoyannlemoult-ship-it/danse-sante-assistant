@@ -3,6 +3,7 @@
 import json
 import shutil
 import threading
+import urllib.error
 import urllib.request
 from http.server import ThreadingHTTPServer
 
@@ -92,6 +93,16 @@ def test_par_le_web(generateur):
         with urllib.request.urlopen(url + "/creer") as r:
             page = r.read().decode()
         assert "Générer une pub" in page and "Livre pop-up" in page
+        assert "{{" not in page and 'href="/creer" aria-current="page"' in page
+        apercus = generateur.styles / "apercus"
+        apercus.mkdir()
+        (apercus / "trait.jpg").write_bytes(b"image")
+        with urllib.request.urlopen(url + "/apercus/trait.jpg") as r:
+            assert r.headers.get_content_type() == "image/jpeg" and r.read() == b"image"
+        for absent in ("/apercus/inconnu.jpg", "/apercus/../rendre.jpg"):
+            with pytest.raises(urllib.error.HTTPError) as e:
+                urllib.request.urlopen(url + absent)
+            assert e.value.code == 404
         req = urllib.request.Request(url + "/api/generations", json.dumps(DEMANDE).encode(),
                                      {"Content-Type": "application/json", "X-Assistant": "1"}, method="POST")
         with urllib.request.urlopen(req) as r:
