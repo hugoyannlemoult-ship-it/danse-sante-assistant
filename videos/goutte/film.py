@@ -104,7 +104,7 @@ class Eau:
     """Tout ce qui est refait à chaque image."""
 
     def __init__(self):
-        self.mat, self.vive, self.argent, self.objets = matiere_eau(), matiere_eau(1.7, (0.72, 0.86, 1)), matiere_eau(1.9, (0.8, 0.9, 1)), []
+        self.mat, self.vive, self.argent, self.objets = matiere_eau(), matiere_eau(2.0, (0.72, 0.86, 1)), matiere_eau(1.9, (0.8, 0.9, 1)), []
         self.claire = matiere_eau(0.12)
         self.argent.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.12
         self.eclairee = bpy.data.collections.new("eau éclairée")  # les contre-jours n'éclairent que l'eau, pas le sol
@@ -304,13 +304,15 @@ class Danseur:
 
 def chaise(assise, mat):
     """La chaise n'est qu'un trait de néon."""
-    t, h = lieu.Tas(), assise - 0.085
-    e = 0.0085
+    t, h = lieu.Tas(), assise - 0.218  # juste sous lui : le dessous du corps descend à 0,205 m sous le bassin
+    e = 0.0095
     for x in (-1, 1):
-        t.tube([(x * 0.21, 0.22, h), (x * 0.23, 0.0, h), (x * 0.215, -0.17, h), (x * 0.245, -0.24, 0)], e, mat, 10)
-    t.tube([(-0.245, 0.29, 0), (-0.21, 0.22, h), (-0.215, 0.27, h + 0.32), (-0.16, 0.30, h + 0.46), (0, 0.31, h + 0.49), (0.16, 0.30, h + 0.46), (0.215, 0.27, h + 0.32), (0.21, 0.22, h), (0.245, 0.29, 0)], e, mat, 10)
+        t.tube([(x * 0.28, 0.22, h), (x * 0.29, 0.0, h), (x * 0.285, -0.17, h), (x * 0.325, -0.24, 0)], e, mat, 10)
+    t.tube([(-0.325, 0.29, 0), (-0.28, 0.22, h), (-0.285, 0.27, h + 0.40), (-0.20, 0.30, h + 0.55), (0, 0.31, h + 0.58), (0.20, 0.30, h + 0.55), (0.285, 0.27, h + 0.40), (0.28, 0.22, h), (0.325, 0.29, 0)], e, mat, 10)
+    t.tube([(-0.28, 0.22, h), (0.28, 0.22, h)], e, mat, 10)
     o = t.objet("chaise", True)
-    o.location.y = 0.10  # il est assis au bord
+    o.location.y = 0.03
+    o.visible_transmission = False  # on ne la voit pas à travers l'eau : elle aurait l'air de traverser le danseur
     return o
 
 
