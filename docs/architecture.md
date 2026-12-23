@@ -45,6 +45,9 @@ flowchart LR
 | `assistant/validation.py` | **F3** : valider (3 vérifications R3), modifier (R2), reporter, refuser ; `decisions.json` | ✅ v0.4 |
 | `assistant/publication.py` | **F3** : publication des contenus validés du jour, échecs signalés — **simulation** | ✅ v0.4 |
 | `assistant/generation.py` | **F2** : pub animée à partir d'un style de `videos/styles/` (moteur Node, sans IA) | ✅ v0.4 |
+| `assistant/variantes.py` | **F2** : couleurs, danseurs, pas, placements et musique, éloignés des pubs précédentes | ✅ v0.6 |
+| `assistant/ia.py`, `config/ia.toml` | **F2** : IA locale (Ollama), écrit des textes contrôlés par des règles ; facultative | ✅ v0.6 |
+| `assistant/idees.py` | **F2** : trois idées de pub (textes, musique, ambiance) | ✅ v0.6 |
 | `assistant/marque.py`, `marque/` | Logo déposé dans `marque/logo.png`, posé sur l'écran de fin de chaque pub | ✅ v0.5 |
 | `assistant/musiques.py`, `musiques/` | Six musiques originales, recomposées à la durée exacte de chaque vidéo | ✅ v0.5 |
 | `assistant/statique/calendrier.html`, `creer.html` | Pages du calendrier et de « Créer une pub » | ✅ v0.4 |
@@ -106,7 +109,7 @@ python -m pytest -q                                                             
 ## Rédaction des textes (F2)
 
 Chaque texte est **assemblé à partir des fiches de cible** validées : sujet, paragraphe de
-l'angle, message clé, appel à l'action, hashtags. Pas de modèle de langue pour l'instant :
+l'angle, message clé, appel à l'action, hashtags. Pas de modèle de langue pour les publications :
 c'est gratuit, explicable et chaque phrase vient d'une fiche validée.
 
 | Réseau | Particularités |
@@ -144,11 +147,33 @@ Ajouter un écran au menu demande une ligne dans `ENTREES`.
 
 | Choix | Raison |
 |---|---|
-| Styles choisis dans une galerie d'images (`videos/styles/apercus/CODE.jpg`, 360 × 640) | Un nom comme « Sérigraphie » ne dit rien à qui ne connaît pas la technique |
+| Styles choisis dans une galerie d'images (`videos/styles/apercus/CODE.jpg`, 360 × 640) | Une image se comprend plus vite qu'un nom |
 | Bouton « Créer la vidéo » toujours visible (barre en bas sur téléphone, colonne à droite sur PC) | La page est longue sur téléphone |
 | Lignes trop longues coupées automatiquement entre deux mots | Le moteur accepte 25 caractères par ligne ; Christelle n'a pas à les compter |
 | Changer d'activité ne remplace que les textes non modifiés | Ne jamais perdre ce que Christelle a écrit |
 | Contrastes d'au moins 4,5:1 (texte) et 3:1 (bords), cibles d'au moins 44 px | Critères d'accessibilité WCAG 2.1 AA, contrôlés avec axe-core en clair et en sombre |
+
+## Des pubs variées dans un même style (F2)
+
+```mermaid
+flowchart LR
+    H[pubs déjà faites] --> V[variantes.py<br/>3 ambiances éloignées]
+    V --> I[ia.py<br/>écrit 3 textes]
+    F[fiches de cible] --> I
+    I --> C{règles<br/>respectées ?}
+    C -->|non : redemandé une fois,<br/>puis texte des fiches| C2[3 idées]
+    C -->|oui| C2
+    C2 --> K[Christelle choisit,<br/>modifie] --> R[rendre.mjs<br/>fabrique la vidéo]
+```
+
+- **Variante** : teinte (4), scène d'ouverture (4), danseur vedette (7), pas (7), soit 784
+  combinaisons par style, plus le sens de l'image et le décor. On en tire 200 au hasard et on garde
+  la plus différente des huit dernières pubs du style ; une combinaison déjà faite n'est jamais reprise.
+- **IA** : elle n'écrit que l'accroche et le message, chacun avec un sujet et une forme imposés.
+  Pourquoi ces limites : [décision 0009](decisions/0009-ia-locale-encadree.md).
+- **Chacun son tour** : l'IA et la fabrication d'une vidéo utilisent tout le processeur. L'IA attend la
+  fin de la vidéo en cours, puis passe avant celles qui attendent.
+- **Sans IA**, trop lente ou arrêtée : textes des fiches, les moins récemment utilisés d'abord.
 
 ## Accès depuis un PC ou un téléphone
 
@@ -175,7 +200,7 @@ ouvrir ; tout appareil **sur le même Wi-Fi** y accède (ex. `http://192.168.1.2
 
 | Question | Quand |
 |---|---|
-| Génération des textes : modèles à trous (déterministes, 0 €) ou modèle de langue local (Ollama) | Brique textes |
+| Utiliser aussi l'IA locale pour les textes des publications | Après l'avis de Christelle sur les pubs |
 | Stockage des propositions et de leur statut : SQLite (fichier unique, sauvegarde simple) | Brique validation |
 | Garder `http.server` ou passer à Flask quand il faudra des formulaires et un mot de passe | Brique validation |
 | Montage vidéo : FFmpeg sur le Pi ou sur un ordinateur, selon le temps mesuré sur le Pi | Installation sur le Pi |

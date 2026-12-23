@@ -39,3 +39,4 @@ donnees/*/journal-publication.jsonl
 # Pubs générées
 generations/
 videos/styles/.textes-*.json
+videos/styles/.variante-*.json

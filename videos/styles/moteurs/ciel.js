@@ -10,31 +10,24 @@ uniform sampler2D TF, TR, TX;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),u.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),u.x),u.y);}
 float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<6;i++){s+=a*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p+vec2(1.7,9.2);a*=.5;}return s;}
-vec3 rampA(float v){
-  vec3 c=vec3(1.,.70,.28);
-  c=mix(c,vec3(1.,.50,.12),smoothstep(.0,.035,v));
-  c=mix(c,vec3(.99,.30,.17),smoothstep(.02,.11,v));
-  c=mix(c,vec3(.88,.14,.36),smoothstep(.08,.22,v));
-  c=mix(c,vec3(.50,.07,.42),smoothstep(.18,.38,v));
-  c=mix(c,vec3(.22,.04,.32),smoothstep(.34,.65,v));
+// Danse Santé : dégradé du ciel fourni par le film, de l'horizon au zénith (couleurs de la charte).
+uniform vec3 CIEL[6];
+vec3 ramp(float v){
+  v*=VS*mix(1.,1.35,clamp(PH,0.,1.));   // la nuit descend vers l'horizon
+  vec3 c=CIEL[0];
+  c=mix(c,CIEL[1],smoothstep(.0,.035,v));
+  c=mix(c,CIEL[2],smoothstep(.02,.11,v));
+  c=mix(c,CIEL[3],smoothstep(.08,.22,v));
+  c=mix(c,CIEL[4],smoothstep(.18,.38,v));
+  c=mix(c,CIEL[5],smoothstep(.34,.65,v));
   return c;
 }
-vec3 rampB(float v){
-  vec3 c=vec3(1.,.50,.18);
-  c=mix(c,vec3(.97,.24,.24),smoothstep(.0,.035,v));
-  c=mix(c,vec3(.80,.10,.40),smoothstep(.02,.11,v));
-  c=mix(c,vec3(.50,.07,.48),smoothstep(.08,.22,v));
-  c=mix(c,vec3(.26,.05,.40),smoothstep(.18,.38,v));
-  c=mix(c,vec3(.10,.03,.24),smoothstep(.34,.65,v));
-  return c;
-}
-vec3 ramp(float v){ v*=VS; return mix(rampA(v),rampB(v),clamp(PH,0.,1.)); }
 float sunDist(float u,float v){ return length(vec2(u-SUN.x,v-SUN.y)); }
 vec3 sky(float u,float v){
   vec3 c=ramp(v);
   float r=sunDist(u,v);
   float pul=1.+.25*PULSE;
-  c+=vec3(1.,.50,.16)*exp(-r/(.09/VS))*.45*pul+vec3(1.,.75,.40)*exp(-r/(SUNR*.9))*.6*pul;
+  c+=CIEL[2]*exp(-r/(.09/VS))*.45*pul+vec3(1.,.75,.40)*exp(-r/(SUNR*.9))*.6*pul;
   c+=vec3(1.,.45,.2)*exp(-abs(v-SUN.y)/.01)*exp(-abs(u-SUN.x)/.35)*.18;   // horizontal flare band
   // clouds on a perspective plane (long sunset streaks)
   float z=1./(max(v,0.)+.022);
@@ -47,8 +40,8 @@ vec3 sky(float u,float v){
   float cl=smoothstep(cov,cov+.18,dn)*smoothstep(.006,.05,v);
   float lit=clamp((dn-dn2)*10.+.4,0.,1.);
   float near=exp(-r/.18);
-  vec3 dark=ramp(v+.12)*vec3(.62,.45,.62)*mix(1.,1.6,near);
-  vec3 litc=mix(vec3(1.,.42,.30),vec3(1.,.66,.28),near)*1.15;
+  vec3 dark=ramp(v+.12)*vec3(.6,.5,.68)*mix(1.,1.6,near);
+  vec3 litc=mix(mix(CIEL[2],CIEL[3],.5)*1.35,CIEL[1],near)*1.1;
   vec3 cc=mix(dark,litc,pow(lit,1.3)*(.55+.45*near));
   cc*=.86+.28*fbm(q*vec2(2.,7.)+5.);
   c=mix(c,cc,cl*.9);
@@ -175,7 +168,7 @@ void main(){
       gl.uniform1f(u('T'), P.T); gl.uniform1f(u('HOR'), P.hor); gl.uniform1f(u('FPX'), P.fpx); gl.uniform1f(u('YAW'), P.yaw);
       gl.uniform1f(u('CX'), P.cx); gl.uniform1f(u('CH'), P.ch); gl.uniform1f(u('SUNR'), P.sunR); gl.uniform1f(u('PH'), P.ph);
       gl.uniform1f(u('PULSE'), P.pulse); gl.uniform1f(u('FLASH'), P.flash); gl.uniform1f(u('RAYS'), P.rays);
-      gl.uniform2f(u('SUN'), P.sun[0], P.sun[1]); gl.uniform1f(u('VS'), P.vs || 1);
+      gl.uniform3fv(u('CIEL'), P.ciel.flat()); gl.uniform2f(u('SUN'), P.sun[0], P.sun[1]); gl.uniform1f(u('VS'), P.vs || 1);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.finish();
     };

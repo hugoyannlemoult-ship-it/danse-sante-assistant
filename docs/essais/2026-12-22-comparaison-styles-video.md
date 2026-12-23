@@ -47,5 +47,6 @@ personnages. La page de comparaison en montre maintenant vingt-quatre.
 - Les vidéos n'ont pas été essayées sur le Raspberry Pi.
 
 ## Conclusion
-À compléter après le choix de Christelle. Le ou les styles retenus deviendront des modèles de
-l'application : seuls les textes changeront.
+Le 23/12/2026, Hugo a retenu quatre styles : coucher de soleil, néons, lucioles, papier et lumière
+([décision 0010](../decisions/0010-quatre-styles-une-charte.md)). Les autres restent sur la branche
+`archive/24-styles`. L'avis de Christelle reste à recueillir.

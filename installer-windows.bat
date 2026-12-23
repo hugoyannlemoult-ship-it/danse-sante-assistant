@@ -58,6 +58,19 @@ if exist videos\styles\package.json (
   echo Les styles de pubs vidéo ne sont pas encore dans ce dossier : la génération sera indisponible.
 )
 
+rem IA locale, facultative : elle écrit les idées de pub sur cet ordinateur (config\ia.toml).
+where ollama >nul 2>nul && ollama show gemma3:4b >nul 2>nul && goto ia_finie
+echo.
+echo L'IA locale écrit des idées de textes pour les pubs. Elle est gratuite et marche sans Internet,
+echo mais demande un téléchargement d'environ 3,3 Go, plus Ollama. L'appli marche aussi sans elle.
+choice /c ON /m "Installer l'IA locale (O = oui, N = non)"
+if errorlevel 2 goto ia_finie
+where ollama >nul 2>nul || winget install -e --id Ollama.Ollama --accept-package-agreements --accept-source-agreements
+rem Ollama vient peut-être d'être installé : son dossier n'est pas encore dans le PATH de cette fenêtre.
+set "PATH=%PATH%;%LOCALAPPDATA%\Programs\Ollama"
+ollama pull gemma3:4b || echo L'IA n'a pas pu être installée. L'appli marche sans elle ; relancez ce fichier pour réessayer.
+:ia_finie
+
 if not exist secrets\acces.json (
   echo.
   echo Choisissez le mot de passe de l'appli : 8 caractères au moins.

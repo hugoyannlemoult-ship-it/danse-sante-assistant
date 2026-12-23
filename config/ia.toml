@@ -1,0 +1,7 @@
+# IA locale qui propose les textes et l'ambiance des pubs (bouton « Proposer une idée »).
+# Elle tourne sur l'ordinateur avec Ollama : gratuit, sans compte, rien n'est envoyé sur Internet.
+# Sans elle, l'appli puise dans les textes de activites.toml ; les vidéos varient quand même.
+active = true
+modele = "gemma3:4b"   # 3,3 Go ; comparaison dans docs/essais/2026-12-23-ia-locale.md
+adresse = "http://127.0.0.1:11434"
+delai_s = 120   # au-delà, l'appli propose un texte de réserve

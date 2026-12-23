@@ -1,0 +1,32 @@
+{
+  "teintes": {
+    "bleu": "bleu nuit, calme",
+    "violet": "violet, doux et rêveur",
+    "prune": "prune, chaleureux",
+    "rouge": "rouge, énergique"
+  },
+  "pas": {
+    "valse": "balancés de valse, lents",
+    "cote": "pas de côté, simples",
+    "salsa": "déhanchés de salsa, festifs",
+    "vague": "bras en vague, doux",
+    "ciel": "bras vers le ciel, joyeux",
+    "mains": "mains qui frappent, entraînant",
+    "pointe": "pointes sur le côté, élégant"
+  },
+  "scenes": {
+    "soliste": "une personne seule, puis le groupe",
+    "duo": "deux personnes ensemble",
+    "vedette": "une personne devant le groupe",
+    "groupe": "trois personnes dès le début"
+  },
+  "vedettes": {
+    "claire": "une femme en robe, chignon",
+    "marc": "un homme en pantalon, cheveux courts",
+    "odile": "une femme en robe, cheveux au carré",
+    "ines": "une femme en robe, cheveux longs",
+    "nadia": "une femme en robe, cheveux afro",
+    "mei": "une femme en pantalon, chignon",
+    "paul": "un homme en pantalon, avec un chapeau"
+  }
+}
