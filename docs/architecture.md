@@ -46,6 +46,8 @@ flowchart LR
 | `assistant/publication.py` | **F3** : publication des contenus validés du jour, échecs signalés — **simulation** | ✅ v0.4 |
 | `assistant/generation.py` | **F2** : pub animée à partir d'un style de `videos/styles/` (moteur Node, sans IA) | ✅ v0.4 |
 | `assistant/statique/calendrier.html`, `creer.html` | Pages du calendrier et de « Créer une pub » | ✅ v0.4 |
+| `assistant/agenda.py` | Lecture d'un agenda iCal : heures de Paris, répétitions, séances déplacées ou annulées | ✅ v0.5 |
+| `assistant/planning.py`, `web_planning.py` | **F1** : agenda connecté, événements à annoncer, ajout au calendrier ; page `/planning` | ✅ v0.5 |
 | `deploiement/` | Installation sur le Raspberry Pi (service, sauvegardes) | Semaine 4 |
 
 ## Algorithme de planification (F1)
@@ -133,6 +135,24 @@ informations, autorisations d'image, droits musicaux.
 
 Les requêtes qui modifient quelque chose exigent l'en-tête `X-Assistant`, qu'un autre site ne
 peut pas ajouter : une page piégée ne peut rien valider ni publier à la place de Christelle.
+
+## Planning des cours et événements
+
+Sur la page **Planning**, on connecte Google Agenda (ou Outlook, iCloud) par son adresse iCal, ou
+on dépose un fichier `.ics` ([décision 0009](decisions/0009-planning-par-agenda-ical.md)).
+
+1. L'appli lit les titres, lieux et dates du mois affiché et du suivant. Elle ne garde ni les
+   descriptions ni les invités, et ignore les événements marqués « privés ».
+2. L'activité est reconnue dans le titre (`mots_planning` dans `config/activites.toml`) et la date
+   proposée est sept jours avant l'événement. On ajuste, puis « Ajouter au calendrier ».
+3. L'annonce prend la place de la publication habituelle du même jour sur le même réseau, sauf si
+   celle-ci a déjà reçu une décision. Le reste du mois ne bouge pas.
+4. L'agenda est relu quand la page Planning s'ouvre et avant chaque publication (au plus toutes les
+   15 minutes). Événement modifié : annonce à revalider (R2). Événement supprimé : annonce retirée.
+   Sans Internet, la dernière copie sert.
+
+L'adresse et la copie de l'agenda sont dans `secrets/`, les annonces choisies dans
+`donnees/<mois>/planning.json` ; rien de cela n'est versionné.
 
 ## Accès depuis un PC ou un téléphone
 

@@ -6,6 +6,7 @@
 # « hashtags » : du plus important au moins important (chaque réseau en garde un nombre différent).
 # « angles »   : sujets possibles, utilisés à tour de rôle par la planification, avec le
 #                paragraphe qui développe le sujet dans le texte de la publication.
+# « mots_planning » : mots du titre d'un événement de l'agenda qui font reconnaître l'activité.
 
 [[activite]]
 code = "loisir"
@@ -20,6 +21,7 @@ hashtags = ["#DanseSanté", "#CoursDeDanse", "#DanseAdultes", "#DanseLoisir", "#
 # Textes par défaut d'une pub vidéo générée (25 caractères au plus par ligne).
 pub_accroche = ["Envie de danser", "toute l'année ?"]
 pub_message = ["Débutants bienvenus.", "Ambiance bienveillante,", "on progresse ensemble."]
+mots_planning = ["loisir"]
 
 [[activite.angles]]
 sujet = "Extrait de cours : l'ambiance du groupe"
@@ -50,6 +52,7 @@ hashtags = ["#DanseSanté", "#DanseBienÊtre", "#Seniors", "#BougerEnDouceur", "
 # Textes par défaut d'une pub vidéo générée (25 caractères au plus par ligne).
 pub_accroche = ["Envie de bouger,", "sans pression ?"]
 pub_message = ["Pas besoin d'expérience.", "Chacun avance", "à son rythme."]
+mots_planning = ["bien-être"]
 
 [[activite.angles]]
 sujet = "Nouveau en mars : la Danse Bien-être"
@@ -80,6 +83,7 @@ hashtags = ["#DanseSanté", "#MaladieChronique", "#ActivitéPhysiqueAdaptée", "
 # Textes par défaut d'une pub vidéo générée (25 caractères au plus par ligne).
 pub_accroche = ["Danser avec une", "maladie chronique"]
 pub_message = ["Des séances adaptées,", "à votre rythme.", "Parlons-en ensemble."]
+mots_planning = ["danse santé"]
 
 [[activite.angles]]
 sujet = "Nouveau en mars : la Danse Santé"
@@ -110,6 +114,7 @@ hashtags = ["#DanseSanté", "#DanseAssise", "#EHPAD", "#AnimationSeniors", "#Ré
 # Textes par défaut d'une pub vidéo générée (25 caractères au plus par ligne).
 pub_accroche = ["Un atelier de danse", "sur chaise"]
 pub_message = ["Pour tous les résidents.", "Clé en main pour", "votre équipe."]
+mots_planning = ["assise", "sur chaise", "EHPAD", "résidence autonomie"]
 
 [[activite.angles]]
 sujet = "Nouveau en mars : l'atelier Danse Assise"

@@ -65,6 +65,7 @@ def charger_activites(chemin: Path) -> dict[str, Activite]:
                 hashtags=tuple(a.get("hashtags", ())),
                 pub_accroche=tuple(a.get("pub_accroche", ())),
                 pub_message=tuple(a.get("pub_message", ())),
+                mots_planning=tuple(a.get("mots_planning", ())),
             )
         except KeyError as e:
             raise ErreurConfiguration(f"{chemin} : champ manquant {e} dans une activité") from e

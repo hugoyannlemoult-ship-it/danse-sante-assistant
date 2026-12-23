@@ -79,6 +79,8 @@ def publier_le_jour(publications: list[Publication], registre: Registre, diffuse
             resultat.en_attente += 1
             continue
         try:
+            if p.limite and aujourd_hui > p.limite:
+                raise EchecEnvoi("L'événement annoncé est déjà passé")
             detail = diffuseur.envoyer(p)
         except EchecEnvoi as e:
             registre.marquer(p, Statut.EN_ECHEC, str(e))

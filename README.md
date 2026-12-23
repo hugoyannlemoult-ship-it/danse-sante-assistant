@@ -38,6 +38,8 @@ Le code a commencé en parallèle du cadrage ([décision 0007](docs/decisions/00
 L'appli, protégée par un mot de passe, permet de :
 
 - **planifier le mois** (F1) et **rédiger les textes** de chaque publication par réseau (F2) ;
+- **connecter le planning** (Google Agenda ou fichier `.ics`) et annoncer ses événements à la
+  bonne date ;
 - **valider, modifier, reporter ou refuser** chaque publication, avec les trois vérifications
   de Christelle (F3, R1 à R3) ;
 - **créer une pub** : monter ses propres vidéos en un clip de 20 à 30 s, ou générer une pub

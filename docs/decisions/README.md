@@ -15,6 +15,7 @@ Chaque décision importante a son fichier : ce qu'on a choisi, **pourquoi**, et 
 | [0006](0006-cadrage-confie-a-hugo.md) | Cadrage confié à Hugo, sans entretien avec Pierre-Yves | Acceptée | 18/12/2026 |
 | [0007](0007-coder-en-parallele-du-cadrage.md) | Commencer le code en parallèle de la fin du cadrage | Acceptée | 19/12/2026 |
 | [0008](0008-montage-par-regles-avec-ffmpeg.md) | Monter les vidéos avec FFmpeg et des règles simples | Proposée | 21/12/2026 |
+| [0009](0009-planning-par-agenda-ical.md) | Lire le planning par l'adresse iCal de l'agenda | Proposée | 23/12/2026 |
 
 Statuts possibles : *Proposée*, *Acceptée*, *Remplacée par NNNN*, *Abandonnée*.
 

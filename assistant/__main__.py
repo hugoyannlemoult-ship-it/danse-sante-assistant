@@ -20,6 +20,7 @@ from .generation import Generateur
 from .export import en_csv, en_markdown, textes_markdown
 from .montage import FORMATS, RYTHMES, ErreurMontage, Reglages, ffmpeg_disponible, monter
 from .planification import planifier
+from .planning import Planning
 from .publication import DiffuseurSimulation, choisir_diffuseur, publier_le_jour
 from .validation import Registre
 from .textes import rediger_tout
@@ -31,7 +32,9 @@ RACINE = Path(__file__).resolve().parent.parent
 def _calculer(args: argparse.Namespace):
     activites = charger_activites(args.activites)
     priorites = charger_priorites(args.priorites, activites)
-    publications = rediger_tout(planifier(priorites, activites), activites)
+    calendrier = _planning(args).completer(planifier(priorites, activites), activites, priorites,
+                                           _registre(args).decidees())
+    publications = rediger_tout(calendrier, activites)
     return publications, activites, priorites.annee, priorites.mois
 
 
@@ -57,6 +60,11 @@ def _registre(args: argparse.Namespace) -> Registre:
     return Registre(args.priorites.parent / "decisions.json")
 
 
+def _planning(args: argparse.Namespace) -> Planning:
+    """L'agenda connecté vaut pour tous les mois ; les annonces choisies, pour un seul."""
+    return Planning(RACINE / "secrets", args.priorites.parent / "planning.json")
+
+
 def _diffuseur(args: argparse.Namespace) -> DiffuseurSimulation:
     return choisir_diffuseur(RACINE / "secrets", args.priorites.parent / "journal-publication.jsonl")
 
@@ -76,7 +84,8 @@ def commande_serveur(args: argparse.Namespace) -> int:
     if generateur.manques():
         print("Génération de pubs pas encore prête, il manque : " + ", ".join(generateur.manques()), file=sys.stderr)
     servir(lambda: _calculer(args), hote=hote, port=args.port, atelier=Atelier(args.medias),
-           registre=_registre(args), acces=acces, diffuseur=_diffuseur(args), generateur=generateur)
+           registre=_registre(args), acces=acces, diffuseur=_diffuseur(args), generateur=generateur,
+           planning=_planning(args))
     return 0
 
 
@@ -96,6 +105,9 @@ def commande_mot_de_passe(args: argparse.Namespace) -> int:
 
 def commande_publier(args: argparse.Namespace) -> int:
     """À lancer chaque jour (tâche planifiée) : publie les contenus validés du jour."""
+    erreur = _planning(args).actualiser()  # un cours annulé entre-temps ne doit pas être annoncé
+    if erreur:
+        print(f"Planning non relu, dernière copie utilisée : {erreur}", file=sys.stderr)
     publications = _registre(args).appliquer(_calculer(args)[0])
     r = publier_le_jour(publications, _registre(args), _diffuseur(args))
     print(f"Simulation : {len(r.publiees)} publiée(s), {len(r.echecs)} en échec, "
