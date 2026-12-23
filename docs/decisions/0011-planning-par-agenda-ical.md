@@ -1,4 +1,4 @@
-# 0009 — Lire le planning par l'adresse iCal de l'agenda
+# 0011 — Lire le planning par l'adresse iCal de l'agenda
 
 - **Statut** : Proposée (agenda exact à confirmer avec Pierre-Yves)
 - **Date** : 23/12/2026

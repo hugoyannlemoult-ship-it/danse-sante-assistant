@@ -13,13 +13,30 @@ TEMPS = 0.75
 DUREE = 13.5
 
 # (basse, accord, mélodie) par mesure ; la mélodie donne (temps, note MIDI).
-MESURES = [
+VALSE = [
     (48, (60, 64, 67), [(0, 76), (1, 79), (2, 76)]),
     (45, (60, 64, 69), [(0, 81), (1.5, 79), (2, 76)]),
     (41, (60, 65, 69), [(0, 77), (1, 81), (2, 84)]),
     (43, (59, 62, 67), [(0, 83), (1.5, 81), (2, 79)]),
     (48, (60, 64, 67), [(0, 84), (1, 79), (2, 76)]),
     (48, (60, 64, 67), [(0, 72)]),
+]
+BALADE = [
+    (50, (62, 65, 69), [(0, 81), (1, 79), (2, 77)]),
+    (43, (59, 62, 67), [(0, 79), (1.5, 81), (2, 83)]),
+    (48, (60, 64, 67), [(0, 84), (1, 83), (2, 79)]),
+    (41, (60, 65, 69), [(0, 81), (1, 77), (2, 76)]),
+    (43, (59, 62, 67), [(0, 74), (1, 79), (2, 83)]),
+    (48, (60, 64, 67), [(0, 84)]),
+]
+# Cinq notes seulement (do, ré, mi, sol, la), pour les styles venus d'Asie.
+CINQ_NOTES = [
+    (45, (57, 64, 69), [(0, 76), (1.5, 79), (2, 81)]),
+    (48, (60, 67, 72), [(0, 84), (1, 81), (2, 79)]),
+    (50, (62, 69, 74), [(0, 81), (1.5, 79), (2, 76)]),
+    (43, (62, 67, 74), [(0, 74), (1, 76), (2, 79)]),
+    (45, (57, 64, 69), [(0, 81), (1.5, 79), (2, 76)]),
+    (45, (57, 64, 69), [(0, 69)]),
 ]
 
 
@@ -53,38 +70,48 @@ def corde(note, duree, brillance, graine):
     return son * np.linspace(1, 0, len(son)) ** 0.5
 
 
+def nappe(note, duree, partiels, attaque):
+    """Son tenu (orgue, verre, synthétiseur) : attaque douce et léger vibrato."""
+    t = np.arange(int(duree * SR)) / SR
+    phase = 2 * np.pi * freq(note) * t + 0.12 * np.sin(2 * np.pi * 4.8 * t)
+    son = sum(a * np.sin(r * phase) for r, a in partiels)
+    return son * np.minimum(1, t / attaque) * np.minimum(1, (duree - t) / (duree * 0.45))
+
+
 MARIMBA = [(1, 1), (3.93, 0.28), (9.2, 0.08)]
 VIBRAPHONE = [(1, 1), (4, 0.22), (10, 0.05)]
-BOITE = [(1, 1), (2.0, 0.25), (5.4, 0.3), (8.9, 0.1)]
+PIANO = [(1, 1), (2.001, 0.45), (3.003, 0.22), (4.007, 0.12), (5.012, 0.05)]
+VERRE = [(1, 1), (2, 0.18), (3, 0.05)]
+ORGUE = [(1, 1), (2, 0.5), (3, 0.22), (4, 0.15), (6, 0.06)]
+SYNTHE = [(1, 1), (2, 0.5), (3, 0.33), (4, 0.2), (5, 0.12)]
 
 STYLES = {
     "silhouettes": dict(
         chant=lambda n, i: lame(n - 12, 1.4, MARIMBA, 5), accord=lambda n, i: lame(n, 0.9, MARIMBA, 7),
         basse=lambda n, i: corde(n, 2.0, 6, i), pouls="tambour"),
-    "serigraphie": dict(
-        chant=lambda n, i: lame(n, 2.2, VIBRAPHONE, 2.4), accord=lambda n, i: corde(n, 0.7, 3, i),
-        basse=lambda n, i: corde(n, 1.6, 8, i), pouls="maracas"),
-    "trait": dict(
-        chant=lambda n, i: corde(n - 12, 2.6, 2, i), accord=lambda n, i: corde(n - 12, 2.2, 4, i) * 0.7,
-        basse=lambda n, i: corde(n, 2.4, 5, i), pouls=None),
-    "popup": dict(
-        chant=lambda n, i: lame(n + 12, 2.0, BOITE, 3.2), accord=lambda n, i: corde(n, 0.45, 3, i),
-        basse=lambda n, i: corde(n, 0.9, 6, i), pouls="papier"),
 }
 
 
-def bruit(duree, chute, passe_haut, graine):
-    t = np.arange(int(duree * SR)) / SR
-    b = np.random.default_rng(graine).normal(0, 1, len(t))
-    if passe_haut:
-        b = np.diff(b, prepend=0)
-    else:
-        b = np.convolve(b, np.ones(12) / 12, "same")
-    return b * np.exp(-t * chute) * np.minimum(1, t / 0.004)
+# Ambiances des autres styles : les mêmes réglages, partagés par plusieurs films.
+AMBIANCES = {
+    "verre": dict(
+        chant=lambda n, i: nappe(n, 1.5, VERRE, 0.05), accord=lambda n, i: nappe(n, 0.8, VERRE, 0.08) * 0.6,
+        basse=lambda n, i: nappe(n, 2.2, ORGUE, 0.12) * 0.7, pouls=None),
+    "synthe": dict(
+        chant=lambda n, i: nappe(n, 1.1, SYNTHE, 0.02) * 0.6, accord=lambda n, i: nappe(n - 12, 0.9, SYNTHE, 0.06) * 0.6,
+        basse=lambda n, i: nappe(n - 12, 1.8, SYNTHE, 0.01), pouls="battement"),
+}
+# style : (ambiance, mélodie, transposition en demi-tons)
+PARTITIONS = {
+    "lanterne": ("verre", BALADE, -2), "neon": ("synthe", BALADE, 0), "lucioles": ("verre", CINQ_NOTES, 0),
+}
+MORCEAUX = {nom: (son, VALSE, 0) for nom, son in STYLES.items()}
+MORCEAUX |= {nom: (AMBIANCES[a], melodie, ton) for nom, (a, melodie, ton) in PARTITIONS.items()}
 
 
 def composer(style):
-    s = STYLES[style]
+    s, mesures, ton = MORCEAUX[style]
+    mesures = [(b + ton, tuple(n + ton for n in a), [(t, n + ton) for t, n in m]) for b, a, m in mesures]
     piste = np.zeros((int((DUREE + 3) * SR), 2))
 
     def poser(son, quand, volume, pan=0.0):
@@ -93,9 +120,9 @@ def composer(style):
         son = son[: fin - i, None]
         piste[i:fin] += son * volume * np.array([np.cos((pan + 1) * np.pi / 4), np.sin((pan + 1) * np.pi / 4)])
 
-    for m, (basse, accord, melodie) in enumerate(MESURES):
+    for m, (basse, accord, melodie) in enumerate(mesures):
         debut = m * 3 * TEMPS
-        derniere = m == len(MESURES) - 1
+        derniere = m == len(mesures) - 1
         poser(s["basse"](basse, m), debut, 0.42)
         for temps, note in melodie:
             poser(s["chant"](note, m * 10 + int(temps * 2)), debut + temps * TEMPS, 0.34, 0.15)
@@ -106,16 +133,10 @@ def composer(style):
         for temps in (1, 2):
             for i, note in enumerate(accord):
                 poser(s["accord"](note, m * 20 + temps * 5 + i), debut + temps * TEMPS + i * 0.012, 0.13, -0.35 + 0.2 * i)
-        if s["pouls"] == "tambour":
+        if s["pouls"] in ("tambour", "battement"):
             t = np.arange(int(0.35 * SR)) / SR
             poser(np.sin(2 * np.pi * (62 * t + 3.2 * (1 - np.exp(-t * 28)))) * np.exp(-t * 11), debut, 0.5)
-        if s["pouls"] == "maracas":
-            for k in range(6):
-                poser(bruit(0.09, 45, True, m * 6 + k), debut + k * TEMPS / 2, 0.05 if k % 2 else 0.028, 0.4)
 
-    if s["pouls"] == "papier":  # cartes qui se relèvent et pancartes qui tombent
-        for quand in (0.02, 4.5, 4.6, 5.35, 9.0):
-            poser(bruit(0.22, 16, False, int(quand * 100)), quand, 0.3, 0.1)
     if s["pouls"] == "tambour":  # souffle de la mer
         n = np.random.default_rng(3).normal(0, 1, len(piste))
         n = np.convolve(n, np.ones(60) / 60, "same")
@@ -132,10 +153,21 @@ def composer(style):
     return piste / np.abs(piste).max() * 0.7
 
 
+def signature():
+    """La signature sonore de Danse Santé : trois notes qui montent, avec le logo (sol, do, mi)."""
+    piste = np.zeros((int(3 * SR), 2))
+    for quand, note, volume in ((0, 67, 0.7), (0.3, 72, 0.8), (0.6, 76, 1), (0.6, 60, 0.5), (0.6, 67, 0.35)):
+        son = lame(note, 2.4, VIBRAPHONE, 2.0) + 0.5 * lame(note, 2.4, PIANO, 2.4)
+        i = int(quand * SR)
+        piste[i:i + len(son)] += son[: len(piste) - i, None] * volume
+    piste[-int(0.5 * SR):] *= np.linspace(1, 0, int(0.5 * SR))[:, None]
+    return piste / np.abs(piste).max() * 0.6
+
+
 def main():
-    if len(sys.argv) != 3 or sys.argv[1] not in STYLES:
-        sys.exit(f"usage : musique.py <{'|'.join(STYLES)}> <sortie.wav>")
-    son = (composer(sys.argv[1]) * 32767).astype("<i2")
+    if len(sys.argv) != 3 or sys.argv[1] not in (*MORCEAUX, "signature"):
+        sys.exit(f"usage : musique.py <signature|{'|'.join(MORCEAUX)}> <sortie.wav>")
+    son = ((signature() if sys.argv[1] == "signature" else composer(sys.argv[1])) * 32767).astype("<i2")
     with wave.open(sys.argv[2], "wb") as f:
         f.setnchannels(2)
         f.setsampwidth(2)

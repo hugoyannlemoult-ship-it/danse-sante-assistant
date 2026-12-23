@@ -43,6 +43,7 @@ def page(gabarit: str, menu_actif: str | None = None, **reperes: str) -> str:
     """Page complète à partir de `statique/<gabarit>`. Sans `menu_actif`, pas de menu."""
     html = (STATIQUE / gabarit).read_text(encoding="utf-8")
     html = html.replace("{{COMMUN}}", (STATIQUE / "commun.css").read_text(encoding="utf-8"))
+    html = html.replace("{{CHOIX_MUSIQUE}}", (STATIQUE / "choix-musique.js").read_text(encoding="utf-8"))
     html = html.replace("{{MENU}}", menu(menu_actif) if menu_actif else "")
     # Les données en dernier : un texte de Christelle contenant « {{…}} » reste tel quel.
     for nom, valeur in sorted(reperes.items(), key=lambda r: r[0] == "DONNEES"):

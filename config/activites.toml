@@ -22,6 +22,14 @@ hashtags = ["#DanseSanté", "#CoursDeDanse", "#DanseAdultes", "#DanseLoisir", "#
 pub_accroche = ["Envie de danser", "toute l'année ?"]
 pub_message = ["Débutants bienvenus.", "Ambiance bienveillante,", "on progresse ensemble."]
 mots_planning = ["loisir"]
+# Autres textes, proposés à tour de rôle quand l'IA locale est absente.
+pub_textes = [
+  {accroche = ["Jamais dansé ?", "On commence ensemble"], message = ["Des pas simples,", "un groupe accueillant,", "et du plaisir."]},
+  {accroche = ["Une pause rien que", "pour vous"], message = ["Chaque semaine, on danse", "et on se change", "les idées."]},
+  {accroche = ["Et si vous", "dansiez enfin ?"], message = ["On peut commencer", "à tout âge,", "sans être jugé."]},
+  {accroche = ["On rit, on danse,", "on recommence"], message = ["Une ambiance chaleureuse", "toute l'année."]},
+  {accroche = ["Prêt à entrer", "dans la danse ?"], message = ["Le groupe vous attend,", "débutant ou non."]},
+]
 
 [[activite.angles]]
 sujet = "Extrait de cours : l'ambiance du groupe"
@@ -53,6 +61,14 @@ hashtags = ["#DanseSanté", "#DanseBienÊtre", "#Seniors", "#BougerEnDouceur", "
 pub_accroche = ["Envie de bouger,", "sans pression ?"]
 pub_message = ["Pas besoin d'expérience.", "Chacun avance", "à son rythme."]
 mots_planning = ["bien-être"]
+# Autres textes, proposés à tour de rôle quand l'IA locale est absente.
+pub_textes = [
+  {accroche = ["Reprendre en douceur,", "ça vous dit ?"], message = ["Des pas simples,", "de la musique,", "sans performance."]},
+  {accroche = ["Bouger, respirer,", "se retrouver"], message = ["Un moment en groupe,", "à votre rythme."]},
+  {accroche = ["Et si on dansait", "tout en douceur ?"], message = ["Aucun niveau demandé,", "personne pour juger."]},
+  {accroche = ["Remettez-vous à bouger", "en musique"], message = ["On reprend pas à pas,", "chacun à sa façon."]},
+  {accroche = ["Peur de ne pas suivre ?"], message = ["Ici, chacun adapte", "les mouvements", "à sa forme du jour."]},
+]
 
 [[activite.angles]]
 sujet = "Nouveau en mars : la Danse Bien-être"
@@ -84,6 +100,13 @@ hashtags = ["#DanseSanté", "#MaladieChronique", "#ActivitéPhysiqueAdaptée", "
 pub_accroche = ["Danser avec une", "maladie chronique"]
 pub_message = ["Des séances adaptées,", "à votre rythme.", "Parlons-en ensemble."]
 mots_planning = ["danse santé"]
+# Autres textes, proposés à tour de rôle quand l'IA locale est absente.
+pub_textes = [
+  {accroche = ["La danse,", "même avec la maladie"], message = ["Des séances adaptées", "à chacun, sans", "esprit de performance."]},
+  {accroche = ["Une séance,", "comment ça se passe ?"], message = ["Christelle vous explique", "tout, simplement."]},
+  {accroche = ["Envie de danser", "à votre façon ?"], message = ["On avance ensemble,", "en vous écoutant."]},
+  {accroche = ["Vous accompagnez", "un proche malade ?"], message = ["Parlez-lui de", "la Danse Santé."]},
+]
 
 [[activite.angles]]
 sujet = "Nouveau en mars : la Danse Santé"
@@ -115,6 +138,13 @@ hashtags = ["#DanseSanté", "#DanseAssise", "#EHPAD", "#AnimationSeniors", "#Ré
 pub_accroche = ["Un atelier de danse", "sur chaise"]
 pub_message = ["Pour tous les résidents.", "Clé en main pour", "votre équipe."]
 mots_planning = ["assise", "sur chaise", "EHPAD", "résidence autonomie"]
+# Autres textes, proposés à tour de rôle quand l'IA locale est absente.
+pub_textes = [
+  {accroche = ["Et si vos résidents", "dansaient ?"], message = ["Un atelier sur chaise,", "adapté à chacun."]},
+  {accroche = ["Danser,", "même assis"], message = ["De la musique, des gestes", "simples, un moment", "partagé."]},
+  {accroche = ["Animateurs, une idée", "pour vos résidents"], message = ["Un atelier de danse", "sur chaise,", "clé en main."]},
+  {accroche = ["La danse s'invite", "dans votre résidence"], message = ["On danse assis,", "avec les bras", "et le sourire."]},
+]
 
 [[activite.angles]]
 sujet = "Nouveau en mars : l'atelier Danse Assise"

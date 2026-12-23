@@ -5,6 +5,9 @@ des styles (`node videos/styles/rendre.mjs`), qui filme une animation image par 
 ajoute une musique originale. Aucun crédit d'IA n'est consommé : les styles ont été écrits
 une fois, chaque nouvelle vidéo est un simple calcul sur l'ordinateur.
 
+Deux pubs du même style ne se ressemblent pas : chaque demande reçoit une variante (couleurs,
+danseurs, pas, placements, décor) éloignée des pubs précédentes (`variantes.py`).
+
 Une seule vidéo est fabriquée à la fois (le rendu occupe tout le processeur) ; les autres
 attendent leur tour. Chaque génération a son dossier : `demande.json`, puis la vidéo.
 
@@ -24,21 +27,24 @@ import subprocess
 import sys
 import threading
 import time
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
-from . import marque
+from . import marque, musiques, variantes
 from .textes import ecarts
 from .validation import VERIFICATIONS
 
 STYLES = {  # secours si videos/styles/styles.json est absent ; durées mesurées sur un PC à 4 cœurs
-    "trait": "Un seul trait (environ 20 s)",
-    "serigraphie": "Sérigraphie (environ 2 min)",
-    "popup": "Livre pop-up (environ 3 min)",
-    "silhouettes": "Silhouettes au couchant (environ 6 min)",
+    "silhouettes": "Coucher de soleil (environ 35 s)",
+    "neon": "Néons (environ 13 s)",
+    "lucioles": "Lucioles (environ 13 s)",
+    "lanterne": "Papier et lumière (environ 18 s)",
 }
 LIGNE_MAX = 25  # au-delà, le moteur réduit fortement la taille du texte
+MUSIQUE_AUTO = "auto"  # l'appli choisit la musique la moins récemment utilisée
+DUREE_VIDEO = 13.5  # secondes, comme DUREE dans videos/styles/commun.js
 DUREE_MAX = 30 * 60  # secondes : au-delà, on considère que le rendu est bloqué
 
 
@@ -49,7 +55,7 @@ def _duree(secondes) -> str:
 
 
 def charger_styles(dossier: Path) -> dict[str, dict]:
-    """Styles proposés : ceux de videos/styles/styles.json, sinon les quatre d'origine.
+    """Styles proposés : ceux de videos/styles/styles.json, sinon les mêmes, sans aperçu.
 
     Chaque style : nom (avec la durée de fabrication), description, duree_rendu_s, apercu
     (True si videos/styles/apercus/CODE.jpg existe).
@@ -101,6 +107,8 @@ class Generateur:
         self.logo = logo  # relu à chaque vidéo : déposer le logo suffit, sans redémarrer
         self.racine.mkdir(parents=True, exist_ok=True)
         self._verrou = threading.RLock()
+        self._tour = threading.Condition()  # l'IA et le rendu, chacun son tour (voir tour_ia)
+        self._ia_en_attente, self._rendu_en_cours = 0, False
         self._file: queue.Queue[str] = queue.Queue()
         for g in self.lister():  # reprise après un redémarrage
             if g["etat"] in ("en_attente", "en_cours"):
@@ -114,6 +122,10 @@ class Generateur:
 
     def liste_styles(self) -> dict[str, dict]:
         return charger_styles(self.styles)
+
+    def liste_musiques(self) -> dict[str, dict]:
+        """Les musiques au choix ; aucune si le moteur des styles ne sait pas les recevoir."""
+        return musiques.catalogue() if (self.styles / "styles.json").is_file() else {}
 
     def manques(self) -> list[str]:
         """Ce qui manque pour générer une vidéo (liste vide : tout est prêt)."""
@@ -157,6 +169,17 @@ class Generateur:
             raise KeyError("Vidéo pas encore prête.")
         return chemin
 
+    # Les pubs déjà demandées, la plus récente d'abord : la suivante doit s'en éloigner.
+
+    def variantes_passees(self, style: str) -> list[dict]:
+        return [g["variante"] for g in self.lister() if g["style"] == style and g.get("variante")]
+
+    def musiques_passees(self) -> list[str]:
+        return [g["musique"] for g in self.lister() if g.get("musique")]
+
+    def accroches_passees(self) -> list[str]:
+        return [" ".join(g["textes"]["accroche"]) for g in self.lister()]
+
     # --- Actions de Christelle -------------------------------------------------------------
 
     def demander(self, demande: dict) -> dict:
@@ -164,6 +187,12 @@ class Generateur:
         styles = self.liste_styles()
         if style not in styles:
             raise ErreurGeneration("Choisissez un style.")
+        musique = str(demande.get("musique") or "")  # vide : la musique du style
+        if musique == MUSIQUE_AUTO:
+            activite = str(demande.get("activite", "")).strip()
+            musique = variantes.choisir_musique(self.liste_musiques(), activite, self.musiques_passees())
+        if musique and musique not in self.liste_musiques():
+            raise ErreurGeneration("Choisissez une musique de la liste.")
         textes = {
             "accroche": _lignes(demande.get("accroche"), 2, "Accroche"),
             "message": _lignes(demande.get("message"), 3, "Message"),
@@ -177,8 +206,15 @@ class Generateur:
         manques = self.manques()
         if manques:
             raise ErreurGeneration("Il manque sur cet ordinateur : " + ", ".join(manques) + ".")
+        catalogue = variantes.charger(self.styles)
+        variante = None
+        if catalogue:  # une idée choisie apporte sa variante ; sinon on en tire une nouvelle
+            choisie = variantes.valider(catalogue, demande.get("variante"))
+            tiree = variantes.tirer(catalogue, self.variantes_passees(style))
+            variante = variantes.completer({**tiree, **choisie}, textes["activite"])
         g = {"id": secrets.token_hex(8), "cree": datetime.now().isoformat(timespec="seconds"),
-             "style": style, "nom_style": styles[style]["nom"], "textes": textes,
+             "style": style, "nom_style": styles[style]["nom"], "textes": textes, "musique": musique,
+             "variante": variante, "ambiance": variantes.decrire(catalogue, variante),
              "etat": "en_attente", "erreur": "", "duree_rendu": None}
         (self.racine / g["id"]).mkdir()
         self._ecrire(g)
@@ -208,7 +244,34 @@ class Generateur:
         while True:
             self.fabriquer(self._file.get())
 
+    @contextmanager
+    def tour_ia(self, attente: float):
+        """Réserve le processeur à l'IA locale : en même temps qu'un rendu, elle est plus de cinq fois plus lente.
+
+        Elle passe avant les vidéos en attente. Donne False si la vidéo en cours dure plus que `attente` secondes.
+        """
+        with self._tour:
+            self._ia_en_attente += 1
+            libre = self._tour.wait_for(lambda: not self._rendu_en_cours, attente)
+        try:
+            yield libre
+        finally:
+            with self._tour:
+                self._ia_en_attente -= 1
+                self._tour.notify_all()
+
     def fabriquer(self, identifiant: str) -> None:
+        with self._tour:
+            self._tour.wait_for(lambda: not self._ia_en_attente)
+            self._rendu_en_cours = True
+        try:
+            self._fabriquer(identifiant)
+        finally:
+            with self._tour:
+                self._rendu_en_cours = False
+                self._tour.notify_all()
+
+    def _fabriquer(self, identifiant: str) -> None:
         with self._verrou:
             g = self.lire(identifiant)
             g["etat"] = "en_cours"
@@ -218,12 +281,22 @@ class Generateur:
         textes = self.styles / f".textes-{identifiant}.json"
         textes.write_text(json.dumps(g["textes"], ensure_ascii=False), encoding="utf-8")
         commande = ["node", "rendre.mjs", g["style"], "--textes", textes.name, "--sortie", str(dossier)]
+        variante = self.styles / f".variante-{identifiant}.json"
+        if g.get("variante"):  # absente des demandes faites avant l'arrivée des variantes
+            variante.write_text(json.dumps(g["variante"]), encoding="utf-8")
+            commande += ["--variante", variante.name]
         logo = self.logo()
         # Seul le moteur qui publie styles.json sait poser le logo sur l'écran de fin.
         if logo is not None and (self.styles / "styles.json").is_file():
             commande += ["--logo", str(Path(logo).resolve())]
         debut = time.monotonic()
+        composee = None
         try:
+            if g["style"] not in self.liste_styles():
+                raise ErreurGeneration("Ce style n'est plus proposé. Refaites la pub avec un autre style.")
+            if g.get("musique"):  # absente des demandes faites avant l'arrivée des musiques
+                composee = musiques.preparer(g["musique"], DUREE_VIDEO, dossier)
+                commande += ["--musique", str(composee)]
             r = subprocess.run(
                 commande,
                 cwd=self.styles, capture_output=True, timeout=DUREE_MAX,
@@ -243,5 +316,8 @@ class Generateur:
             g.update(etat="echec", erreur=str(e) or e.__class__.__name__)
         finally:
             textes.unlink(missing_ok=True)
+            variante.unlink(missing_ok=True)
+            if composee is not None and composee.parent == dossier.resolve():
+                composee.unlink(missing_ok=True)  # la musique est dans la vidéo ; jamais le MP3 du catalogue
         with self._verrou:
             self._ecrire(g)

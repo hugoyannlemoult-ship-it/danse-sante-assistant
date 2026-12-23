@@ -6,6 +6,7 @@ import threading
 import urllib.error
 import urllib.request
 from http.server import ThreadingHTTPServer
+from pathlib import Path
 
 import pytest
 
@@ -22,8 +23,10 @@ if (textes.accroche[0] === 'PANNE') { console.error('moteur en panne'); process.
 fs.writeFileSync(path.join(sortie, style + '.mp4'), 'video:' + JSON.stringify(textes) + ' args:' + a.join(' '));
 """
 
-DEMANDE = {"style": "trait", "activite": "Danse Bien-être", "accroche": "Envie de bouger,\nsans pression ?",
+DEMANDE = {"style": "neon", "activite": "Danse Bien-être", "accroche": "Envie de bouger,\nsans pression ?",
            "message": ["Chacun avance", "à son rythme."], "contact": "Contactez Christelle"}
+
+DOSSIER_STYLES = Path(__file__).resolve().parent.parent / "videos" / "styles"
 
 pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="Node.js absent")
 
@@ -78,15 +81,15 @@ def test_styles_lus_dans_styles_json(generateur):
     (generateur.styles / "apercus" / "aquarelle.jpg").write_bytes(b"jpg")
     (generateur.styles / "styles.json").write_text(json.dumps([
         {"code": "aquarelle", "nom": "Aquarelle", "description": "Couleurs qui coulent", "duree_rendu_s": 150},
-        {"code": "trait", "nom": "Un seul trait", "duree_rendu_s": 20},
+        {"code": "neon", "nom": "Néons", "duree_rendu_s": 20},
         {"code": "../piege", "nom": "Piège"},
     ]), encoding="utf-8")
     styles = generateur.liste_styles()
-    assert list(styles) == ["aquarelle", "trait"]
+    assert list(styles) == ["aquarelle", "neon"]
     assert styles["aquarelle"]["nom"] == "Aquarelle (environ 2 min)" and styles["aquarelle"]["apercu"]
-    assert styles["trait"]["nom"] == "Un seul trait (environ 20 s)" and not styles["trait"]["apercu"]
+    assert styles["neon"]["nom"] == "Néons (environ 20 s)" and not styles["neon"]["apercu"]
     with pytest.raises(ErreurGeneration, match="style"):
-        generateur.demander({**DEMANDE, "style": "serigraphie"})  # plus proposé
+        generateur.demander({**DEMANDE, "style": "lucioles"})  # plus proposé
     assert generateur.demander({**DEMANDE, "style": "aquarelle"})["nom_style"] == "Aquarelle (environ 2 min)"
 
 
@@ -97,10 +100,34 @@ def test_logo_transmis_au_moteur_qui_le_gere(generateur, tmp_path):
     g = generateur.demander(DEMANDE)
     generateur.fabriquer(g["id"])
     assert "--logo" not in generateur.video(g["id"]).read_text()  # ancien moteur : option inconnue
-    (generateur.styles / "styles.json").write_text('[{"code": "trait", "nom": "Un seul trait"}]')
+    (generateur.styles / "styles.json").write_text('[{"code": "neon", "nom": "Néons"}]')
     g = generateur.demander(DEMANDE)
     generateur.fabriquer(g["id"])
     assert f"--logo {logo.resolve()}" in generateur.video(g["id"]).read_text()
+
+
+def test_musique_choisie(generateur, monkeypatch):
+    with pytest.raises(ErreurGeneration, match="musique"):
+        generateur.demander({**DEMANDE, "musique": "valse-lente"})  # ancien moteur : option inconnue
+    (generateur.styles / "styles.json").write_text('[{"code": "neon", "nom": "Néons"}]')
+    with pytest.raises(ErreurGeneration, match="musique"):
+        generateur.demander({**DEMANDE, "musique": "../../secret"})
+
+    def preparer(code, duree, dossier):
+        assert (code, duree) == ("valse-lente", 13.5)
+        (dossier / "m.wav").write_bytes(b"wav")
+        return dossier.resolve() / "m.wav"
+
+    monkeypatch.setattr(generation.musiques, "preparer", preparer)
+    g = generateur.demander({**DEMANDE, "musique": "valse-lente"})
+    generateur.fabriquer(g["id"])
+    assert "--musique" in generateur.video(g["id"]).read_text()
+    assert not (generateur.racine / g["id"] / "m.wav").exists()
+    # Une demande enregistrée avant l'arrivée des musiques se fabrique toujours.
+    g = generateur.demander(DEMANDE)
+    generateur._ecrire({k: v for k, v in g.items() if k != "musique"})
+    generateur.fabriquer(g["id"])
+    assert "--musique" not in generateur.video(g["id"]).read_text()
 
 
 def test_echec_du_moteur_signale(generateur):
@@ -108,6 +135,40 @@ def test_echec_du_moteur_signale(generateur):
     generateur.fabriquer(g["id"])
     g = generateur.lire(g["id"])
     assert g["etat"] == "echec" and "panne" in g["erreur"]
+
+
+def test_deux_pubs_du_meme_style_different(generateur):
+    shutil.copy(DOSSIER_STYLES / "variantes.json", generateur.styles)
+    pubs = [generateur.demander(DEMANDE) for _ in range(6)]
+    for g, suivante in zip(pubs, pubs[1:]):
+        differents = [d for d in ("teinte", "scene", "vedette", "pas") if g["variante"][d] != suivante["variante"][d]]
+        assert len(differents) >= 3
+    generateur.fabriquer(pubs[0]["id"])
+    assert f"--variante .variante-{pubs[0]['id']}.json" in generateur.video(pubs[0]["id"]).read_text()
+    assert not list(generateur.styles.glob(".variante-*"))  # fichier temporaire effacé
+
+
+def test_variante_choisie_et_danse_assise(generateur):
+    shutil.copy(DOSSIER_STYLES / "variantes.json", generateur.styles)
+    choix = {"teinte": "rouge", "scene": "duo", "vedette": "paul", "pas": "../piege", "graine": "x"}
+    g = generateur.demander({**DEMANDE, "activite": "Danse Assise", "variante": choix})
+    v = g["variante"]
+    assert (v["teinte"], v["scene"], v["vedette"], v["assis"]) == ("rouge", "duo", "paul", "tous")
+    assert v["pas"] != "../piege" and isinstance(v["graine"], int)
+    assert generateur.demander(DEMANDE)["variante"]["assis"] == "un"
+
+
+def test_musique_automatique(generateur):
+    (generateur.styles / "styles.json").write_text('[{"code": "neon", "nom": "Néons"}]')
+    musiques = [generateur.demander({**DEMANDE, "musique": "auto"})["musique"] for _ in range(4)]
+    assert len(set(musiques)) == 4 and "ligne-assise" not in musiques
+
+
+def test_style_retire_echoue_proprement(generateur):
+    g = generateur.demander(DEMANDE)
+    generateur._ecrire({**g, "style": "popup"})
+    generateur.fabriquer(g["id"])
+    assert "plus proposé" in generateur.lire(g["id"])["erreur"]
 
 
 def test_reprise_apres_redemarrage(generateur):
@@ -123,12 +184,12 @@ def test_par_le_web(generateur):
     try:
         with urllib.request.urlopen(url + "/creer") as r:
             page = r.read().decode()
-        assert "Générer une pub" in page and "Livre pop-up" in page
+        assert "Générer une pub" in page and "Papier et lumière" in page
         assert "{{" not in page and 'href="/creer" aria-current="page"' in page
         apercus = generateur.styles / "apercus"
         apercus.mkdir()
-        (apercus / "trait.jpg").write_bytes(b"image")
-        with urllib.request.urlopen(url + "/apercus/trait.jpg") as r:
+        (apercus / "neon.jpg").write_bytes(b"image")
+        with urllib.request.urlopen(url + "/apercus/neon.jpg") as r:
             assert r.headers.get_content_type() == "image/jpeg" and r.read() == b"image"
         for absent in ("/apercus/inconnu.jpg", "/apercus/../rendre.jpg"):
             with pytest.raises(urllib.error.HTTPError) as e:

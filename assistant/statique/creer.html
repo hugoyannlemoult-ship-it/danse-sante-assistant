@@ -14,7 +14,7 @@ main{padding:24px 16px 48px;display:grid;gap:44px}
 #champs legend{font-size:20px;margin-bottom:10px}
 
 /* Galerie des styles */
-#styles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 10px}
+#styles{display:grid;grid-template-columns:repeat(2,1fr);gap:14px 12px}
 #styles label{position:relative;cursor:pointer;display:grid;gap:6px;align-content:start;font-size:15px;line-height:1.25}
 #styles input{position:absolute;opacity:0;inset:0;pointer-events:none}
 .vignette{position:relative;aspect-ratio:9/16;border-radius:12px;overflow:hidden;background:var(--nuit);display:block}
@@ -27,6 +27,15 @@ main{padding:24px 16px 48px;display:grid;gap:44px}
 #styles b{font-weight:600}
 #styles small{color:var(--doux);font-size:14px}
 #tous{margin-top:14px}
+
+/* Idées proposées */
+#idees{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin-top:14px}
+#idees:empty{display:none}
+#idees button{display:grid;gap:6px;align-content:start;text-align:left;height:auto;padding:14px;font-weight:400;white-space:normal}
+#idees button b{font-size:17px;line-height:1.3}
+#idees button small{color:var(--doux);font-size:14px;line-height:1.35}
+#idees [aria-pressed=true]{outline:3px solid var(--choisi);outline-offset:1px}
+#etat-idees{margin:12px 0 0}
 
 /* Textes, dans l'ordre où ils apparaissent */
 .textes{display:grid;gap:18px}
@@ -85,7 +94,13 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;margin:0}
       <fieldset><legend>1. Quelle activité ?</legend><div class="choix" id="acts"></div></fieldset>
       <fieldset><legend>2. Quel style ?</legend><div id="styles"></div>
         <button type="button" id="tous" hidden></button></fieldset>
-      <fieldset><legend>3. Quels textes ?</legend>
+      <fieldset><legend>3. Besoin d'une idée ?</legend>
+        <button type="button" id="proposer">Proposer trois idées</button>
+        <p class="aide" id="etat-idees" role="status"></p>
+        <div id="idees"></div></fieldset>
+      <fieldset id="bloc-musique"><legend>4. Quelle musique ?</legend><div class="musiques" id="musiques"></div>
+        <p class="aide">Musiques composées pour Danse Santé : aucun droit à payer.</p></fieldset>
+      <fieldset><legend><span id="etape-textes">5</span>. Quels textes ?</legend>
         <div class="textes">
           <div><label for="accroche">Au début</label>
             <textarea id="accroche" name="accroche" rows="3" data-max="2" aria-describedby="n-accroche"></textarea>
@@ -103,7 +118,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;margin:0}
     <aside id="recap" aria-label="Votre pub">
       <span class="vignette" id="grand"></span>
       <div id="detail"><b id="r-nom"></b><span id="r-description"></span>
-        <p class="aide">Image d'exemple : vos textes remplaceront celui-ci.</p></div>
+        <p class="aide" id="r-ambiance"></p></div>
       <p class="erreur" id="erreur" role="alert" style="margin:0 0 10px"></p>
       <button class="principal" id="lancer">Créer la vidéo</button>
       <p class="aide" id="temps"></p>
@@ -122,6 +137,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;margin:0}
 <script id="donnees" type="application/json">{{DONNEES}}</script>
 <script>
 {
+{{CHOIX_MUSIQUE}}
 const D = JSON.parse(document.getElementById("donnees").textContent);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $ = id => document.getElementById(id);
@@ -143,11 +159,11 @@ const champ = nom => new FormData($("formulaire")).get(nom);
 const activite = () => D.activites.find(a => a.code === champ("activite")) || D.activites[0];
 const style = () => STYLES.find(s => s.code === champ("style")) || STYLES[0];
 
-async function api(chemin, corps) {
+async function api(chemin, corps, base = "/api/generations") {
   const options = corps === undefined ? {} : {method: "POST", body: JSON.stringify(corps),
     headers: {"Content-Type": "application/json", "X-Assistant": "1"}};
   let r;
-  try { r = await fetch("/api/generations" + chemin, options); }
+  try { r = await fetch(base + chemin, options); }
   catch (e) { throw new Error("L'appli ne répond pas. Vérifiez qu'elle est bien ouverte sur l'ordinateur, puis réessayez."); }
   if (r.status === 401) { location.href = "/connexion"; throw new Error("Session expirée"); }
   const j = await r.json().catch(() => ({}));
@@ -162,6 +178,10 @@ $("acts").innerHTML = D.activites.map((a, i) =>
 $("styles").innerHTML = STYLES.map((s, i) => `<label><input type="radio" name="style" value="${esc(s.code)}" ${i ? "" : "checked"}>
   <span class="vignette">${image(s.code)}</span><b>${esc(s.nom)}</b>${dureeEnMots(s) ? `<small>Prête en ${esc(dureeEnMots(s))}</small>` : ""}</label>`).join("");
 
+const arreterMusique = choixMusique($("musiques"), [{code: "auto", nom: "Choix automatique", ambiance: "Change à chaque vidéo, selon l'activité"},
+  ...D.musiques, {code: "", nom: "La musique du style", ambiance: "Une petite valse, propre à chaque style"}], "musique");
+if (!D.musiques.length) { $("bloc-musique").hidden = true; $("etape-textes").textContent = "4"; }
+
 let tousLesStyles = false;
 function montrerStyles() {
   [...$("styles").children].forEach((l, i) => l.hidden = !tousLesStyles && i >= STYLES_VISIBLES && !l.firstElementChild.checked);
@@ -171,14 +191,55 @@ function montrerStyles() {
 }
 $("tous").onclick = () => { tousLesStyles = !tousLesStyles; montrerStyles(); };
 
+let idee = null;  // l'idée choisie : ses couleurs, ses danseurs et ses pas partent avec la demande
 function recap() {
   const s = style();
+  $("r-ambiance").textContent = idee ? `Ambiance choisie : ${idee.ambiance}.`
+    : "Image d'exemple : couleurs, danseurs et pas changent à chaque vidéo.";
   $("grand").innerHTML = image(s.code);
   $("r-nom").textContent = s.nom;
   $("r-description").textContent = s.description || "";
   $("temps").textContent = dureeEnMots(s) && !D.manques.length ? `Prête dans environ ${dureeEnMots(s)}.` : "";
 }
-$("styles").onchange = recap;
+$("styles").onchange = () => oublierIdees();
+
+const cocher = (nom, valeur) => { const c = [...document.getElementsByName(nom)].find(x => x.value === valeur); if (c) c.checked = true; };
+
+/* --- Idées --- */
+
+const AIDE_IDEES = "Textes, musique, couleurs et danseurs : trois idées différentes de vos pubs précédentes.";
+let demandeIdees = 0;
+const dejaProposees = [];  // pour que « Trois autres idées » n'en répète aucune
+function oublierIdees() {  // l'activité ou le style a changé, ou l'idée a servi
+  demandeIdees++; idee = null; $("idees").replaceChildren(); $("etat-idees").textContent = AIDE_IDEES;
+  $("proposer").disabled = false; $("proposer").textContent = "Proposer trois idées"; recap();
+}
+$("proposer").onclick = async () => {
+  oublierIdees();
+  const numero = demandeIdees;
+  $("proposer").disabled = true; $("proposer").textContent = "Recherche d'idées…";
+  $("etat-idees").textContent = D.ia ? "L'IA de cet ordinateur écrit : comptez environ une minute. Vous pouvez continuer à remplir la page." : "";
+  let r;
+  try { r = await api("", {activite: activite().code, style: style().code, vues: dejaProposees.slice(0, 9)}, "/api/idees"); }
+  catch (e) { if (numero === demandeIdees) { oublierIdees(); $("etat-idees").textContent = e.message; } return; }
+  if (numero !== demandeIdees) return;  // réponse à une question qui n'est plus posée
+  $("proposer").disabled = false; $("proposer").textContent = "Trois autres idées";
+  $("etat-idees").textContent = (r.ia ? "" : "Textes tirés des fiches, l'IA locale n'a pas répondu. ") + "Choisissez une idée, puis modifiez-la si vous voulez.";
+  dejaProposees.unshift(...r.idees.map(i => i.accroche.join(" ")));
+  $("idees").replaceChildren(...r.idees.map(i => {
+    const b = document.createElement("button");
+    b.type = "button"; b.setAttribute("aria-pressed", "false");
+    b.innerHTML = `<b>${esc(i.accroche.join(" "))}</b><span>${esc(i.message.join(" "))}</span>
+      <small>${esc([i.ambiance, i.nom_musique].filter(Boolean).join(" ; "))}</small>`;
+    b.onclick = () => {
+      for (const x of $("idees").children) x.setAttribute("aria-pressed", x === b);
+      idee = i;
+      $("accroche").value = i.accroche.join("\n"); $("message").value = i.message.join("\n");
+      cocher("musique", i.musique); recap(); verifierTextes();
+    };
+    return b;
+  }));
+};
 
 /* --- Textes --- */
 
@@ -231,7 +292,7 @@ for (const nom of ["accroche", "message"]) {
   $(nom).addEventListener("change", e => { e.target.value = couper(e.target.value, Number(e.target.dataset.max)); verifierTextes(); });
 }
 $("reprendre").onclick = () => { proposer(true); $("accroche").focus(); };
-$("acts").addEventListener("change", () => proposer(false));
+$("acts").addEventListener("change", () => { oublierIdees(); proposer(false); });
 
 $("formulaire").addEventListener("submit", async e => {
   e.preventDefault();
@@ -244,7 +305,9 @@ $("formulaire").addEventListener("submit", async e => {
   $("lancer").disabled = true; $("lancer").textContent = "Envoi…";
   try {
     await api("", {style: style().code, activite: activite().nom, accroche: champ("accroche"),
-                   message: champ("message"), contact: champ("contact")});
+                   message: champ("message"), contact: champ("contact"), musique: champ("musique"), variante: idee?.variante});
+    oublierIdees();
+    arreterMusique();
     await charger();
     $("titre-pubs").focus({preventScroll: true});
     $("mes-pubs").scrollIntoView();
@@ -280,7 +343,7 @@ function carte(g) {
   return `<article data-id="${g.id}" data-etat="${esc(g.etat)}">${visuel}
     <div><span class="etat ${esc(g.etat)}">${esc(ETATS[g.etat])}</span>
     <h3>${esc(t.accroche.join(" "))}</h3>
-    <p class="aide">${esc(t.activite)}, style ${esc(nom)}</p></div>${suite}</article>`;
+    <p class="aide">${esc(t.activite)}, style ${esc(nom)}${g.ambiance ? ` : ${esc(g.ambiance)}` : ""}</p></div>${suite}</article>`;
 }
 
 // Seules les cartes dont l'état a changé sont redessinées : une vidéo en lecture ou des cases
@@ -324,9 +387,10 @@ $("liste").addEventListener("click", async e => {
     catch (err) { e.target.closest("form").querySelector(".erreur").textContent = err.message; }
   } else if (refaire) {
     const g = generations.find(x => x.id === refaire);
-    const cocher = (nom, valeur) => { const c = [...document.getElementsByName(nom)].find(x => x.value === valeur); if (c) c.checked = true; };
+    oublierIdees();
     cocher("activite", D.activites.find(a => a.nom === g.textes.activite)?.code);
     cocher("style", g.style);
+    cocher("musique", "auto");
     derniers = proposes();
     $("accroche").value = g.textes.accroche.join("\n"); $("message").value = g.textes.message.join("\n");
     $("contact").value = g.textes.contact;
@@ -344,7 +408,7 @@ if (D.manques.length) {
   $("liste-manques").textContent = D.manques.join(", ");
   $("lancer").hidden = $("quitter").hidden = true;
 }
-if (D.generation) { montrerStyles(); recap(); proposer(true); charger(); }
+if (D.generation) { montrerStyles(); oublierIdees(); proposer(true); charger(); }
 else { $("generer").hidden = true; $("mes-pubs").hidden = true; if (D.montage) location.replace("/montage"); }
 }
 </script>

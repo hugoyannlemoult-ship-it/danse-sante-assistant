@@ -44,3 +44,4 @@ donnees/*/planning.tmp
 # Pubs générées
 generations/
 videos/styles/.textes-*.json
+videos/styles/.variante-*.json

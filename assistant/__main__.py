@@ -18,6 +18,7 @@ from .acces import Acces, MotDePasseInvalide, definir_mot_de_passe
 from .atelier import Atelier
 from .config import ErreurConfiguration, charger_activites, charger_priorites
 from .generation import Generateur
+from .ia import IALocale, lire_reglages
 from .export import en_csv, en_markdown, textes_markdown
 from .montage import FORMATS, RYTHMES, ErreurMontage, Reglages, ffmpeg_disponible, monter
 from .planification import planifier
@@ -84,8 +85,11 @@ def commande_serveur(args: argparse.Namespace) -> int:
     generateur = Generateur(args.generations, RACINE / "videos" / "styles")
     if generateur.manques():
         print("Génération de pubs pas encore prête, il manque : " + ", ".join(generateur.manques()), file=sys.stderr)
+    ia = IALocale(lire_reglages(RACINE / "config" / "ia.toml"))
+    if not ia.prete():
+        print("IA locale absente : les idées de pub viendront des textes des fiches.", file=sys.stderr)
     servir(lambda: _calculer(args), hote=hote, port=args.port, atelier=Atelier(args.medias),
-           registre=_registre(args), acces=acces, diffuseur=_diffuseur(args), generateur=generateur,
+           registre=_registre(args), acces=acces, diffuseur=_diffuseur(args), generateur=generateur, ia=ia,
            planning=_planning(args))
     return 0
 

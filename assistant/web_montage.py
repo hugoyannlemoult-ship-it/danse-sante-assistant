@@ -20,6 +20,7 @@ import re
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
+from . import musiques
 from .atelier import Atelier, Introuvable
 from .habillage import en_json, page
 from .montage import ErreurMontage, ffmpeg_disponible
@@ -80,7 +81,8 @@ class RoutesMontage:
     def _aiguiller(self, methode: str, chemin: str, parametres: dict[str, list[str]]) -> None:
         atelier = self.atelier
         if chemin == "/montage" and methode == "GET":
-            donnees = en_json({"activites": self.activites_montage(), "ffmpeg": ffmpeg_disponible()})
+            donnees = en_json({"activites": self.activites_montage(), "ffmpeg": ffmpeg_disponible(),
+                               "musiques": list(musiques.catalogue().values())})
             return self._envoyer(200, "text/html", page("montage.html", "/creer", DONNEES=donnees))
         if chemin == "/api/montages":
             return self._json(200, atelier.lister() if methode == "GET" else atelier.creer())
@@ -137,7 +139,7 @@ class RoutesMontage:
                     self.end_headers()
                     return
             self.send_response(code)
-            self.send_header("Content-Type", "video/mp4" if chemin.suffix == ".mp4" else "image/jpeg")
+            self.send_header("Content-Type", {".mp4": "video/mp4", ".mp3": "audio/mpeg"}.get(chemin.suffix, "image/jpeg"))
             self.send_header("Content-Length", str(fin - debut + 1))
             self.send_header("Accept-Ranges", "bytes")
             self.send_header("Cache-Control", "no-store")

@@ -19,10 +19,12 @@ from urllib.parse import parse_qs
 from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from . import idees, musiques
 from .export import MOIS, en_csv
 from .atelier import Atelier
 from .acces import COOKIE, DUREE_SESSION, PAGE_CONNEXION, Acces, jeton_du_cookie
 from .generation import ErreurGeneration, Generateur
+from .ia import IALocale
 from .habillage import STATIQUE, en_json, page
 from .modeles import Activite, Publication, Statut
 from .publication import publier_le_jour
@@ -174,6 +176,7 @@ def fabrique_gestionnaire(
     acces: Acces | None = None,
     diffuseur=None,
     generateur: Generateur | None = None,
+    ia: IALocale | None = None,
     planning: Planning | None = None,
 ):
     """Crée la classe qui répond aux requêtes. `calculer` relit les fichiers à chaque visite,
@@ -258,6 +261,8 @@ def fabrique_gestionnaire(
                 # code → nom (lu par la page actuelle) ; détails : description, durée, aperçu
                 "styles": {c: s["nom"] for c, s in styles.items()},
                 "styles_details": styles,
+                "musiques": list(generateur.liste_musiques().values()) if generateur else [],
+                "ia": ia is not None and ia.prete(),
                 "verifications": VERIFICATIONS,
                 "activites": [{"code": a.code, "nom": a.nom, "couleur": COULEURS.get(a.code, "#666"),
                                "accroche": list(a.pub_accroche), "message": list(a.pub_message)}
@@ -271,6 +276,13 @@ def fabrique_gestionnaire(
             if image is None or not image.is_file():
                 return self._envoyer(404, "text/plain", "Pas d'aperçu pour ce style")
             self._envoyer(200, "image/jpeg", image.read_bytes())
+
+        def _ecoute(self, code: str) -> None:
+            """Extrait d'une musique du projet, à écouter avant de la choisir."""
+            try:
+                self._fichier(musiques.ecoute(code), False)
+            except KeyError as e:
+                self._envoyer(404, "text/plain", e.args[0])
 
         def _generations(self, methode: str, chemin: str) -> None:
             if generateur is None:
@@ -302,6 +314,25 @@ def fabrique_gestionnaire(
             except Exception as e:  # demande trop longue (ErreurMontage)
                 self._erreur(400, str(e))
 
+        def _idees(self) -> None:
+            """Trois idées de pub différentes ; avec l'IA locale, la réponse peut prendre une minute."""
+            if generateur is None:
+                return self._erreur(404, "Génération indisponible.")
+            if self.headers.get("X-Assistant") != "1":
+                return self._erreur(403, "Demande refusée.")
+            try:
+                corps = self._corps_json()
+                activite = calculer()[1].get(str(corps.get("activite")))
+                if activite is None:
+                    return self._erreur(400, "Choisissez une activité.")
+                vues = corps.get("vues") if isinstance(corps.get("vues"), list) else []
+                vues = [v[:80] for v in vues[:9] if isinstance(v, str)]
+                self._json(200, idees.proposer(generateur, ia, activite, str(corps.get("style")), vues))
+            except ErreurGeneration as e:
+                self._erreur(400, str(e))
+            except ValueError:
+                self._erreur(400, "Demande invalide.")
+
         # --- Requêtes ----------------------------------------------------------------
         def do_GET(self):  # noqa: N802 (nom imposé par http.server)
             chemin = self.path.split("?", 1)[0]
@@ -315,6 +346,8 @@ def fabrique_gestionnaire(
                 return self._page_creer()
             if apercu := re.fullmatch(r"/apercus/([a-z0-9_-]+)\.jpg", chemin):
                 return self._apercu_style(apercu[1])
+            if morceau := re.fullmatch(r"/musiques/([a-z0-9-]+)\.mp3", chemin):
+                return self._ecoute(morceau[1])
             if chemin.startswith("/api/generations"):
                 return self._generations("GET", chemin)
             if chemin == "/api/publications":
@@ -356,6 +389,8 @@ def fabrique_gestionnaire(
                 if acces is not None:
                     acces.deconnecter(jeton_du_cookie(self.headers.get("Cookie")))
                 return self._envoyer(303, "text/plain", "", {"Location": "/connexion", "Set-Cookie": self._cookie("", 0)})
+            if chemin == "/api/idees":
+                return self._idees()
             if chemin.startswith("/api/generations"):
                 return self._generations("POST", chemin)
             if self.concerne_planning(chemin):
@@ -406,8 +441,9 @@ def fabrique_gestionnaire(
 
 def servir(calculer, hote: str = "0.0.0.0", port: int = 8000, atelier: Atelier | None = None,
            registre: Registre | None = None, acces: Acces | None = None, diffuseur=None,
-           generateur: Generateur | None = None, planning: Planning | None = None) -> None:
-    gestionnaire = fabrique_gestionnaire(calculer, atelier, registre, acces, diffuseur, generateur, planning)
+           generateur: Generateur | None = None, ia: IALocale | None = None,
+           planning: Planning | None = None) -> None:
+    gestionnaire = fabrique_gestionnaire(calculer, atelier, registre, acces, diffuseur, generateur, ia, planning)
     serveur = ThreadingHTTPServer((hote, port), gestionnaire)
     print("Assistant Danse Santé disponible :")
     for url in adresses_locales(port):
