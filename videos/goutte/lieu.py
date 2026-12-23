@@ -243,7 +243,7 @@ def sol():
 
 def ville():
     facades = []
-    for i, (chaud, part, force) in enumerate([(True, 0.45, 1.5), (False, 0.35, 1.3), (True, 0.3, 1.2), (False, 0.55, 1.4)]):
+    for i, (chaud, part, force) in enumerate([(True, 0.55, 3.0), (False, 0.45, 2.6), (True, 0.42, 2.6), (False, 0.6, 2.8)]):
         m = matiere_image(f"façade {i}", image(f"fenêtres {i}", fenetres(i, chaud, part)), force)
         n = m.node_tree
         c, e = n.nodes.new("ShaderNodeUVMap"), n.nodes.new("ShaderNodeVectorMath")
@@ -318,6 +318,21 @@ def guirlandes():
         for k, p in enumerate(pts[1:-1]):
             tas.boule(p - Vector((0, 0, 0.075)), 0.05, mats[(k + i) % len(mats)], (1, 1, 1.25))
     tas.objet("guirlandes", True)
+
+
+def avenue():
+    """La rue qui file vers le fond : réverbères, guirlandes d'une façade à l'autre."""
+    tas, poteau = Tas(), matiere("réverbère", (0.03, 0.03, 0.05), 0.4, 0.6)
+    chaud = matiere("globe", lueur=(1, 0.60, 0.24), force=60, eclaire=False)
+    for y in np.arange(13, 74, 4.6):
+        for x in (-7.4, 7.4):
+            tas.tube([(x, y, 0), (x, y, 4.3)], 0.045, poteau, 6)
+            tas.boule((x, y, 4.45), 0.15, chaud)
+            tas.boule((x * 0.93, y, 3.9), 0.085, chaud)
+    for y, h in ((15, 6.2), (20, 7.4), (26, 6.6), (33, 8.2), (42, 7.6), (52, 9)):
+        for x in np.arange(-9, 9.1, 0.75):
+            tas.boule((x, y, h - 1.3 * (1 - (x / 9) ** 2)), 0.055 + 0.0012 * y, chaud)
+    tas.objet("avenue", True)
 
 
 def stand(x, y, tourne, nom, couleur, graine):

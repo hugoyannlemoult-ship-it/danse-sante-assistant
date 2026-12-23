@@ -15,9 +15,9 @@ import bmesh
 import numpy as np
 from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector
-from PIL import Image
 
 import lieu
+from physique import LOGO_LARGEUR, LOGO_Z, RASSEMBLE
 
 ICI = Path(__file__).resolve().parent
 IPS, DUREE = 24, 30
@@ -25,23 +25,6 @@ CHUTE, IMPACT, NAISSANCE, LANCER = 4.6, 6.6, 8.2, 21.08
 DANSE, TEMPO = 10.74, 0.6897  # la valse : un temps toutes les 0,69 s, trois temps par mesure (comme dans danseur.mjs)
 MAINS = (11, 19)
 CRANE = slice(12272, 12914)  # les points de la tête où s'accrochent les cheveux ; après eux vient le chapeau de Paul, qu'on ne montre pas
-LOGO_Z, LOGO_LARGEUR = 3.18, 0.98  # où se forme le logo, en mètres
-
-
-def points_du_logo(pas=9):
-    """Le dessin du logo en points : x, y (de -0,5 à 0,5) et encre (0 bleu, 1 rouge)."""
-    im = np.asarray(Image.open(ICI.parents[1] / "marque/logo.png").convert("RGB"), float)
-    h, l = im.shape[:2]
-    sortie = []
-    for j in range(pas // 2, h, pas):
-        for i in range(pas // 2 + (j // pas % 2) * pas // 2, l, pas):
-            c = im[j, i]
-            if c.min() < 140:
-                sortie.append((i / l - 0.5, (h / 2 - j) / l, float(c[0] > c[2])))
-    return np.array(sortie)
-
-
-LOGO_POINTS = points_du_logo()
 
 
 def ss(u):
@@ -77,11 +60,11 @@ def camera(t):
     if t < IMPACT:
         z = hauteur_goutte(t)
         c = cles(t, [(0, (0.9, -3.3, 1.15, 0.10, 40)), (CHUTE, (-0.35, -2.75, 0.75, -0.12, 38)), (IMPACT, (0, -2.7, 0.42, 0.10, 36))])
-        return (c[0], c[1], z + c[2]), (0, 0, z + c[3]), c[4], 2.8
-    a, r, z, vise, champ = cles(t, [(IMPACT, (0, 2.7, 0.42, 0.10, 36)), (NAISSANCE, (-4, 3.3, 0.45, 0.32, 36)), (11.0, (-30, 5.8, 0.75, 1.00, 31)), (15.4, (-26, 5.0, 0.95, 1.12, 32)),
+        return (c[0], c[1], z + c[2]), (0, 0, z + c[3]), c[4], 1.4
+    a, r, z, vise, champ = cles(t, [(IMPACT, (0, 2.7, 0.42, 0.10, 36)), (7.3, (-3, 4.1, 0.95, 0.24, 36)), (NAISSANCE, (-8, 4.7, 0.95, 0.42, 35)), (11.0, (-30, 5.8, 0.75, 1.00, 31)), (15.4, (-26, 5.0, 0.95, 1.12, 32)),
                                     (20.2, (26, 5.7, 0.9, 1.12, 33)), (24.0, (0, 8.4, 1.15, 1.80, 33)), (DUREE, (0, 8.4, 1.15, 1.80, 33))])
     a = math.radians(a)
-    return (r * math.sin(a), -r * math.cos(a), z), (0, 0, vise), champ, 1.15
+    return (r * math.sin(a), -r * math.cos(a), z), (0, 0, vise), champ, 0.68
 
 
 # --- Eau ----------------------------------------------------------------------------------------
@@ -121,8 +104,8 @@ class Eau:
     """Tout ce qui est refait à chaque image."""
 
     def __init__(self):
-        self.mat, self.vive, self.argent, self.objets = matiere_eau(), matiere_eau(4.5, (0.55, 0.85, 1)), matiere_eau(5, (0.7, 0.9, 1)), []
-        self.claire = matiere_eau(0.35)
+        self.mat, self.vive, self.argent, self.objets = matiere_eau(), matiere_eau(1.7), matiere_eau(2.6), []
+        self.claire = matiere_eau(0.12)
         self.argent.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.12
         self.eclairee = bpy.data.collections.new("eau éclairée")  # les contre-jours n'éclairent que l'eau, pas le sol
 
@@ -168,6 +151,27 @@ class Eau:
         return self.maillage(nom, (v + p[:, None]).reshape(-1, 3), f, mat)
 
 
+    def simulee(self, dossier, nom, age, encres=(), debut=0.0, tour=0.0, taille=1.0):
+        """L'eau calculée par physique.py : la nappe, ses gouttes isolées, et celles qui dessinent déjà le logo."""
+        f = dossier / f"{nom}-{round(age * IPS):04d}.npz"
+        if age < debut or not f.exists():
+            return
+        d, fin = np.load(f), 1 - ss((age - 3.0) / 0.75) if nom == "impact" else 1
+        if debut:
+            fin = fin * ss((age - debut + 1 / IPS) / 0.25)
+        place = np.array([[math.cos(tour), math.sin(tour), 0], [-math.sin(tour), math.cos(tour), 0], [0, 0, fin]]) * taille
+        if len(d["v"]):
+            v = d["v"] @ place - (0, 0, 0.006 if nom == "impact" else 0)
+            x = self.maillage(nom, v, d["f"], self.claire).modifiers.new("lisse", "SMOOTH")
+            x.factor, x.iterations = 0.5, 9
+        hasard = (d["gid"] * 0.6180339887) % 1  # chaque goutte garde sa taille d'une image à l'autre
+        self.gouttes(d["g"] @ place, (0.0025 + 0.0095 * hasard**3) * fin, d["gu"] * 0.05, mat=self.claire)
+        for i, m in enumerate(encres):
+            if "logo" in d and len(d["logo"]):
+                k = d["encre"] == i
+                self.gouttes(d["logo"][k], d["taille"][k], mat=m)
+
+
 def flaque(eau, t, mat):
     """L'eau au sol : des ondes partent de l'impact, puis des pieds du danseur."""
     n = 230
@@ -181,47 +185,13 @@ def flaque(eau, t, mat):
         if a > 0:
             front = 0.85 * a
             z += force * np.exp(-0.45 * a) * np.sin(k * (r - front)) * np.exp(-((r - front * 0.75) / (0.25 + 0.42 * a)) ** 2) / (1 + 0.7 * r)
+    if 0 <= t - IMPACT < 3.9:
+        z = np.maximum(z, 0)  # l'eau simulée repose dessus
     f = np.arange(n * n).reshape(n, n)
     f = np.stack([f[:-1, :-1], f[:-1, 1:], f[1:, 1:], f[1:, :-1]], -1).reshape(-1, 4)
     eau.maillage("flaque", np.stack([x, y, z + 0.004], -1).reshape(-1, 3), f, mat)
 
 
-def couronne(eau, t, debut, taille, graine, vie=2.3):
-    """La couronne d'éclaboussures, au ralenti : elle s'ouvre, perle, retombe."""
-    a = (t - debut) / vie
-    if not 0 < a < 1:
-        return
-    r = np.random.default_rng(graine)
-    ph = r.uniform(0, 6.28, 5)
-    na, nz = 480, 30
-    th = np.arange(na) / na * math.tau
-    dent = (0.5 + 0.5 * np.sin(th * 21 + 1.4 * np.sin(th * 3 + ph[0]) + ph[3])) ** 1.6
-    R = taille * (0.22 + 0.85 * a**0.55)
-    haut = taille * 1.05 * (4 * a * (1 - a)) ** 0.8 * (0.70 + 0.30 * dent * min(1, 3 * a) + 0.10 * np.sin(2 * th + ph[1]) + 0.06 * np.sin(5 * th + ph[2]))
-    u = np.linspace(0, 1, nz)
-    rayon = R * (1 + (0.12 + 0.35 * a) * u[None] ** 1.8 * (0.8 + 0.35 * dent[:, None])) + 0.004 * np.sin(th * 34)[:, None] * u
-    ep = 0.018 * taille * (1 - 0.72 * u) + 0.0015
-    z = haut[:, None] * u - 0.01
-    P = lambda q: np.stack([q * np.cos(th)[:, None], q * np.sin(th)[:, None], z], -1)
-    v = np.concatenate([P(rayon + ep), P(rayon - ep)[:, ::-1]], 1).reshape(-1, 3)
-    m = 2 * nz
-    i, k = np.meshgrid(np.arange(na), np.arange(m), indexing="ij")
-    i2, k2 = (i + 1) % na, (k + 1) % m
-    eau.maillage("couronne", v, np.stack([i * m + k, i2 * m + k, i2 * m + k2, i * m + k2], -1).reshape(-1, 4))
-    # Une perle au bout de chaque dent, et des gouttes qui s'en détachent.
-    pics = [k for k in range(na) if dent[k] >= max(dent[(k + d) % na] for d in range(-7, 8))]
-    bout = P(rayon)[pics, -1]
-    eau.gouttes(bout, taille * 0.030 * r.uniform(0.8, 1.35, len(pics)))
-    n = 420
-    b, e0 = r.uniform(0, 6.28, n), r.uniform(0.02, 0.45, n)
-    v0 = np.stack([np.cos(b) * r.uniform(0.5, 1.5, n), np.sin(b) * r.uniform(0.5, 1.5, n), r.uniform(1.0, 3.6, n)], 1) * taille
-    s = np.maximum(a - e0, 0)[:, None]
-    p0 = np.stack([np.cos(b), np.sin(b), 0 * b], 1) * taille * (0.25 + 0.8 * e0[:, None] ** 0.55) + [0, 0, taille * 0.5] * e0[:, None]
-    p = p0 + v0 * s + np.array([0, 0, -3.2 * taille]) * s**2
-    eau.gouttes(p, np.where((s[:, 0] > 0) & (p[:, 2] > 0), taille * (0.006 + 0.026 * r.random(n) ** 3), 0), v0 * 0.25)
-
-
-# --- Danseur --------------------------------------------------------------------------------------
 class Danseur:
     def __init__(self, dossier, eau):
         if not (dossier / "corps.json").exists():
@@ -312,69 +282,22 @@ class Danseur:
         self.repere.location = (0.05 * math.sin(t), 0.1 * t, 0.12 * t)  # l'énergie monte le long du corps, rien ne coule
 
     def semis(self, t):
-        """Chaque geste lance de l'eau : elle suit l'élan de la main, puis s'élève. Rien ne retombe."""
+        """Un geste vif lance quelques gouttes : elles suivent l'élan de la main, puis la gravité, au ralenti."""
         h, p, r, e = np.random.default_rng(2), [], [], []
-        for a in np.arange(DANSE, DUREE, 1 / 60):
+        for a in np.arange(DANSE, DUREE, 1 / 45):
             for j in MAINS:
-                bruit, taille, vie = h.normal(0, 1, (2, 3)), h.random(2), h.uniform(0.7, 1.9, 2)
+                bruit, taille = h.normal(0, 1, 3), h.random()
                 age = t - a
-                if not 0 < age < 1.9:
+                if not 0 < age < 1.5:
                     continue
                 q, w = self.articulation(j, a), (self.articulation(j, a + 0.04) - self.articulation(j, a - 0.04)) / 0.08
-                vif = min(1.0, float(np.linalg.norm(w)) / 1.2)
-                lent = (1 - math.exp(-2.2 * age)) / 2.2
-                for k in range(2):
-                    v = w * 0.45 + bruit[k] * 0.10
-                    p.append(q + v * lent + [0, 0, 0.16 * age * age + 0.05 * age] + bruit[k] * 0.014)
-                    r.append((0.0035 + 0.0165 * taille[k] ** 3) * vif * min(1, 8 * age) * max(0, 1 - age / vie[k]) ** 0.7)
-                    e.append(v * math.exp(-2.2 * age) * 1.6)
+                vif = float(ss((np.linalg.norm(w) - 0.7) / 1.0))
+                v = w * 0.8 + bruit * 0.13 + [0, 0, 0.35]
+                p.append(q + v * age - [0, 0, 1.2 * age * age])
+                r.append((0.003 + 0.013 * taille**4) * vif * min(1, 10 * age) * min(1, (1.5 - age) / 0.3))
+                e.append((v - [0, 0, 2.4 * age]) * 0.12)
         if p:
             self.eau.gouttes(np.array(p), np.array(r), np.array(e), mat=self.eau.claire)
-
-    def lancer(self, t, encres):
-        """Il lève les bras : deux grands jets d'eau jaillissent de ses mains et dessinent le logo au-dessus de lui."""
-        n, veine = 3600, 2000  # les premières gouttes forment la veine du jet, soudées en nappes
-        h = np.random.default_rng(3)
-        depart = np.sort(h.uniform(0, 1.05, n))
-        a = t - LANCER - depart
-        if a[0] <= 0:
-            return
-        dans = h.permutation(n) < veine
-        main = h.integers(0, 2, n)
-        k = np.clip(((LANCER + depart - self.f["debut"]) * IPS).astype(int), 0, self.f["images"] - 1)
-        p0 = self.os[k, np.array(MAINS)[main]]
-        cote = np.where(p0[:, 0] > 0, 1, -1)
-        # La veine : quatre cordes d'eau lisses par main, qui s'enroulent et s'ouvrent en montant ; les gouttes s'écartent.
-        corde = h.integers(0, 4, n)
-        tour = 4.2 * depart + corde * math.pi / 2 + main
-        ouvre = 0.38 + 0.12 * corde / 3
-        v0 = np.where(dans[:, None], np.stack([cote * 0.22 + ouvre * np.cos(tour), ouvre * np.sin(tour), 3.3 + 0.28 * corde + 0.25 * np.sin(9 * depart + corde)], 1) + h.normal(0, 0.035, (n, 3)),
-                      np.stack([cote * h.uniform(-0.5, 0.9, n), h.normal(0, 0.45, n), h.uniform(1.6, 4.6, n)], 1))
-        age = np.maximum(a, 0)[:, None]
-        p = p0 + v0 * (1 - np.exp(-1.7 * age)) / 1.7
-        but, encre = LOGO_POINTS[:, :2], LOGO_POINTS[:, 2].astype(int)
-        j = h.permutation(n) % len(but)
-        cible = np.stack([but[j, 0] * LOGO_LARGEUR, 0 * j, LOGO_Z + but[j, 1] * LOGO_LARGEUR], 1)
-        u = np.clip((t - LANCER - 1.45 - h.uniform(0, 0.55, n)) / 1.35, 0, 1)
-        u = (u**3 * (u * (6 * u - 15) + 10))[:, None]
-        q, tour = p - [0, 0, LOGO_Z], 2.2 * u[:, 0]
-        q = np.stack([q[:, 0] * np.cos(tour) - q[:, 2] * np.sin(tour), q[:, 1], q[:, 0] * np.sin(tour) + q[:, 2] * np.cos(tour)], 1) + [0, 0, LOGO_Z]
-        q = q * (1 - u) + cible * u
-        gros = np.where(dans, 0.040 + 0.010 * np.sin(17 * depart + corde), 0.005 + 0.024 * h.random(n) ** 3) * np.exp(-0.35 * age[:, 0])
-        taille = (gros * (1 - u[:, 0]) + 0.0070 * u[:, 0]) * np.clip(a * 10, 0, 1)
-        e, loin = v0 * np.exp(-1.7 * age) * 0.5 * (1 - u), u[:, 0] < 0.55
-        s = dans & loin & (taille > 0.0012)
-        if s.any():
-            o = self.eau.gouttes(q[s], taille[s], e[s], mat=self.eau.claire, nom="jets")
-            x = o.modifiers.new("fusion", "REMESH")
-            x.mode, x.voxel_size, x.use_smooth_shade = "VOXEL", 0.0085, True
-            x = o.modifiers.new("lisse", "SMOOTH")
-            x.factor, x.iterations = 0.5, 6
-        s = ~dans & loin
-        self.eau.gouttes(q[s], taille[s], e[s], mat=self.eau.claire)
-        for i, m in enumerate(encres):
-            s = (encre[j] == i) & ~loin
-            self.eau.gouttes(q[s], taille[s], mat=m)
 
 
 def chaise(assise, mat):
@@ -385,34 +308,6 @@ def chaise(assise, mat):
         t.tube([(x * 0.21, 0.22, h), (x * 0.23, 0.0, h), (x * 0.215, -0.17, h), (x * 0.245, -0.24, 0)], e, mat, 10)
     t.tube([(-0.245, 0.29, 0), (-0.21, 0.22, h), (-0.215, 0.27, h + 0.32), (-0.16, 0.30, h + 0.46), (0, 0.31, h + 0.49), (0.16, 0.30, h + 0.46), (0.215, 0.27, h + 0.32), (0.21, 0.22, h), (0.245, 0.29, 0)], e, mat, 10)
     return t.objet("chaise", True)
-
-
-def fontaines(eau, t, mats):
-    """Au fond, des jets d'eau dansent avec la musique et renvoient les couleurs de la ville."""
-    r = np.random.default_rng(8)
-    nz, nc = 110, 6
-    c = np.arange(nc) / nc * math.tau
-    f = np.array([(i * nc + k, i * nc + (k + 1) % nc, (i + 1) * nc + (k + 1) % nc, (i + 1) * nc + k) for i in range(nz - 1) for k in range(nc)])
-    eclat = 0.75 + 0.25 * ss((t - IMPACT) / 2) + 0.35 * ss((t - LANCER) / 0.8)
-    groupes = [([], []) for _ in mats]
-    for n, a in enumerate(np.linspace(-1.25, 1.25, 15)):
-        x0, y0 = 8.2 * math.sin(a), 8.2 * math.cos(a)
-        haut = (1.35 + 0.35 * math.cos(3 * a)) * eclat * (1 + 0.16 * math.sin(math.tau * (t - DANSE) / (3 * TEMPO) + 0.9 * n))
-        v, k = groupes[n % len(mats)]
-        for brin in range(18):  # chaque jet : des brins fins qui montent et s'ouvrent en gerbe
-            u, ph = np.linspace(0, r.uniform(0.5, 0.68), nz), r.uniform(0, 6.28, 3)
-            b = brin * 2.4 + 0.4 * n
-            portee = haut * (0.015 + 0.075 * r.random())
-            z = haut * (0.35 + 0.65 * r.random()) * 4 * u * (1 - u)
-            ax = x0 + math.cos(b) * portee * 2 * u + 0.02 * np.sin(14 * u - 9 * t + ph[0])
-            ay = y0 + math.sin(b) * portee * 2 * u + 0.02 * np.sin(12 * u - 9 * t + ph[1])
-            e = 0.010 * (1 + 0.98 * np.clip(6 * u - 0.6, 0, 1) * np.sin(150 * u - 38 * t + ph[2]))  # la veine se découpe en perles
-            e *= np.clip((u[-1] - u) * 9, 0, 1) ** 0.6  # et s'efface à la crête : l'eau monte, elle ne dégouline pas
-            p = np.stack([ax[:, None] + e[:, None] * np.cos(c), ay[:, None] + e[:, None] * np.sin(c), np.repeat(z[:, None], nc, 1)], -1).reshape(-1, 3)
-            k.append(f + len(v) * nz * nc)
-            v.append(p)
-    for (v, k), m in zip(groupes, mats):
-        eau.maillage("fontaines", np.concatenate(v), np.concatenate(k), m)
 
 
 def reglages(hauteur, echantillons):
@@ -445,6 +340,7 @@ def main():
     lieu.sol()
     lieu.ville()
     lieu.guirlandes()
+    lieu.avenue()
     lieu.stand(5.4, 9.6, -0.5, "Crêpes", lieu.CYAN, 1)
     lieu.stand(-5.4, 9.8, 0.5, "Limonade", lieu.OR, 2)
     reglages(o.hauteur, o.echantillons)
@@ -453,7 +349,6 @@ def main():
     danseur.repere = lieu.poser("repère", None)
     miroir = lieu.matiere("flaque", (0.004, 0.005, 0.012), 0.03)
     encres = [matiere_eau(9, (0.10, 0.26, 1)), matiere_eau(8, (1, 0.05, 0.08))]  # l'eau du logo, aux couleurs de la marque
-    jets = [matiere_eau(2.2, c) for c in ((0.22, 0.68, 1), (1, 0.32, 0.62), (0.55, 0.40, 1))]
     neon = lieu.matiere("néon", (0.02, 0.02, 0.03), 0.3, lueur=(0.05, 0.55, 1), force=1)
     siege = chaise(danseur.f["assise"], neon)
     # Contre-jours : deux hautes lames de lumière, bleue et rose, dessinent les bords de l'eau.
@@ -473,13 +368,12 @@ def main():
     cam.sensor_fit, cam.dof.use_dof, cam.clip_start, cam.clip_end = "VERTICAL", True, 0.02, 300
     grosse, faces = sphere(6)
     pluie = np.random.default_rng(4)
-    pp = np.stack([pluie.uniform(-3, 3, 900), pluie.uniform(-1.6, 7, 900), pluie.uniform(-4, 4, 900)], 1)
-    pr = 0.004 + 0.022 * pluie.random(900) ** 2
+    pp = np.stack([pluie.uniform(-3, 3, 520), pluie.uniform(-1.6, 7, 520), pluie.uniform(-4, 4, 520)], 1)
+    pr = 0.004 + 0.022 * pluie.random(520) ** 2
 
     def preparer(t):
         eau.vider()
         flaque(eau, t, miroir)
-        fontaines(eau, t, jets)
         z = hauteur_goutte(t)
         if t < IMPACT:
             v = grosse.copy()
@@ -493,17 +387,15 @@ def main():
             q[:, 2] = (q[:, 2] + (0.32 if t < CHUTE else 0.32 + 1.5 * chute) * t + 4) % 8 - 4
             loin = np.hypot(q[:, 0], q[:, 2]) > 0.62
             q[:, 2] += z
-            for k, m in enumerate(jets):  # une pluie fine, qui prend les couleurs des néons
-                eau.gouttes(q[k::3], np.where(loin & (q[:, 2] > 0.05), pr, 0)[k::3], np.tile([0, 0, 1.6 + 0.4 * chute], (len(q[k::3]), 1)), m)
+            eau.gouttes(q, np.where(loin & (q[:, 2] > 0.05), pr, 0), np.tile([0, 0, 0.15 + 1.6 * chute], (len(q), 1)), eau.claire)
             suite[0].location, suite[1].location = (-2.0, 1.4, z + 2.0), (2.2, 1.0, z - 0.4)
             for l in suite:
                 l.rotation_euler = (Vector((0, 0, z)) - l.location).to_track_quat("-Z", "Y").to_euler()
-        couronne(eau, t, IMPACT, 0.62, 1)
-        couronne(eau, t, NAISSANCE + 0.7, 0.85, 2, 2.6)
+        eau.simulee(o.dossier / "eau", "impact", t - IMPACT)
         danseur.poser(t)
-        couronne(eau, t, LANCER, 0.95, 5, 2.1)
+        eau.simulee(o.dossier / "eau", "impact", t - LANCER + 10 / IPS, debut=10 / IPS, tour=1.9, taille=1.12)  # la flaque se soulève autour de lui
+        eau.simulee(o.dossier / "eau", "jets" if t - LANCER < RASSEMBLE else "logo", t - LANCER, encres)
         danseur.semis(t)
-        danseur.lancer(t, encres)
         for l in suite:
             l.hide_render = t > IMPACT
         s = ss((t - IMPACT + 0.05) / 0.5)
