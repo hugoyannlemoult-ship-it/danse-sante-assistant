@@ -28,6 +28,7 @@ def test_page_autonome_et_echappee():
     assert "</script><b>" not in html  # le texte ne peut pas fermer la balise de données
     donnees = html.split('type="application/json">')[1].split("</script>")[0]
     assert len(json.loads(donnees)["publications"]) == len(publications)
+    assert "{{" not in html and 'class="menu"' not in html  # repères remplacés, pas de menu
     assert "manifest" not in html  # export statique : pas d'installation d'appli
     # Un « \n » Python non échappé couperait une chaîne JavaScript en deux et viderait la page.
     assert '+ "\n' not in html

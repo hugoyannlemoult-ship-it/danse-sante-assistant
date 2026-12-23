@@ -94,6 +94,7 @@ class Reglages:
     duree: float = 25.0
     son: str = "aucun"
     musique: Path | None = None
+    logo: Path | None = None  # logo Danse Santé sur le carton de fin (voir marque.py)
     deja_vus: list[Plan] = field(default_factory=list)  # passages à éviter (« autre montage »)
 
     def verifier(self) -> None:
@@ -477,10 +478,25 @@ def _couper(source: Path, infos: InfosVideo, plan: Plan, images: int, reglages: 
 
 
 def _carton_fin(reglages: Reglages, sortie: Path) -> None:
+    """Fond de la couleur de l'activité ; les textes sont ajoutés à l'assemblage.
+    Avec un logo : il est posé dans une pastille blanche, au-dessus du nom de l'activité."""
     largeur, hauteur, _ = FORMATS[reglages.format]
-    _ffmpeg("-f", "lavfi", "-i", f"color=c=0x{reglages.couleur[1:]}:s={largeur}x{hauteur}:r={IMAGES_PAR_SECONDE}",
-            "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-t", DUREE_FIN,
-            "-vf", "eq=brightness=-0.12,setsar=1", *ENCODAGE_ETAPE, sortie)
+    entrees = ["-f", "lavfi", "-i", f"color=c=0x{reglages.couleur[1:]}:s={largeur}x{hauteur}:r={IMAGES_PAR_SECONDE}",
+               "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"]
+    if reglages.logo is None:
+        return _ffmpeg(*entrees, "-t", DUREE_FIN, "-vf", "eq=brightness=-0.12,setsar=1", *ENCODAGE_ETAPE, sortie)
+    boite_l, boite_h = int(largeur * 0.42), int(hauteur * 0.17)
+    centre_y = (hauteur // 2 - 180) // 2 + 40  # au-dessus du nom de l'activité
+    filtre = (
+        f"[2:v]scale={boite_l}:{boite_h}:force_original_aspect_ratio=decrease,format=rgba,split[logo][copie];"
+        "[copie]drawbox=c=white@1:t=fill:replace=1,pad=iw+64:ih+64:32:32:color=white[pastille];"
+        "[pastille][logo]overlay=32:32[marque];"
+        "[0:v]eq=brightness=-0.12[fond];"
+        f"[fond][marque]overlay=(W-w)/2:{centre_y}-h/2,setsar=1,format=yuv420p[v]"
+    )
+    # Le logo vient du dossier marque/ du projet, pas d'un dépôt : seule la lecture de fichier est permise.
+    _ffmpeg(*entrees, "-loop", "1", "-protocol_whitelist", "file", "-i", reglages.logo.resolve(), "-t", DUREE_FIN,
+            "-filter_complex", filtre, "-map", "[v]", "-map", "1:a", *ENCODAGE_ETAPE, sortie)
 
 
 def _assembler(images: list[int], reglages: Reglages, dossier: Path, sortie: Path) -> float:

@@ -3,6 +3,7 @@
 import json
 import shutil
 import threading
+import urllib.error
 import urllib.request
 from http.server import ThreadingHTTPServer
 
@@ -18,7 +19,7 @@ import fs from 'node:fs'; import path from 'node:path';
 const a = process.argv.slice(2), style = a[0], sortie = a[a.indexOf('--sortie') + 1];
 const textes = JSON.parse(fs.readFileSync(a[a.indexOf('--textes') + 1], 'utf8'));
 if (textes.accroche[0] === 'PANNE') { console.error('moteur en panne'); process.exit(1); }
-fs.writeFileSync(path.join(sortie, style + '.mp4'), 'video:' + JSON.stringify(textes));
+fs.writeFileSync(path.join(sortie, style + '.mp4'), 'video:' + JSON.stringify(textes) + ' args:' + a.join(' '));
 """
 
 DEMANDE = {"style": "trait", "activite": "Danse Bien-être", "accroche": "Envie de bouger,\nsans pression ?",
@@ -34,7 +35,7 @@ def generateur(tmp_path, monkeypatch):
     (styles / "rendre.mjs").write_text(FAUX_MOTEUR)
     vrai_which = shutil.which
     monkeypatch.setattr(generation.shutil, "which", lambda p: "/bin/" + p if p == "ffmpeg" else vrai_which(p))
-    return Generateur(tmp_path / "generations", styles, demarrer=False)
+    return Generateur(tmp_path / "generations", styles, demarrer=False, logo=lambda: None)
 
 
 def test_manques_signales(tmp_path):
@@ -71,6 +72,37 @@ def test_fabrication_puis_validation(generateur):
     assert g["etat"] == "validee"
 
 
+def test_styles_lus_dans_styles_json(generateur):
+    assert set(generateur.liste_styles()) == set(generation.STYLES)  # pas de styles.json : secours
+    (generateur.styles / "apercus").mkdir()
+    (generateur.styles / "apercus" / "aquarelle.jpg").write_bytes(b"jpg")
+    (generateur.styles / "styles.json").write_text(json.dumps([
+        {"code": "aquarelle", "nom": "Aquarelle", "description": "Couleurs qui coulent", "duree_rendu_s": 150},
+        {"code": "trait", "nom": "Un seul trait", "duree_rendu_s": 20},
+        {"code": "../piege", "nom": "Piège"},
+    ]), encoding="utf-8")
+    styles = generateur.liste_styles()
+    assert list(styles) == ["aquarelle", "trait"]
+    assert styles["aquarelle"]["nom"] == "Aquarelle (environ 2 min)" and styles["aquarelle"]["apercu"]
+    assert styles["trait"]["nom"] == "Un seul trait (environ 20 s)" and not styles["trait"]["apercu"]
+    with pytest.raises(ErreurGeneration, match="style"):
+        generateur.demander({**DEMANDE, "style": "serigraphie"})  # plus proposé
+    assert generateur.demander({**DEMANDE, "style": "aquarelle"})["nom_style"] == "Aquarelle (environ 2 min)"
+
+
+def test_logo_transmis_au_moteur_qui_le_gere(generateur, tmp_path):
+    logo = tmp_path / "logo.png"
+    logo.write_bytes(b"png")
+    generateur.logo = lambda: logo
+    g = generateur.demander(DEMANDE)
+    generateur.fabriquer(g["id"])
+    assert "--logo" not in generateur.video(g["id"]).read_text()  # ancien moteur : option inconnue
+    (generateur.styles / "styles.json").write_text('[{"code": "trait", "nom": "Un seul trait"}]')
+    g = generateur.demander(DEMANDE)
+    generateur.fabriquer(g["id"])
+    assert f"--logo {logo.resolve()}" in generateur.video(g["id"]).read_text()
+
+
 def test_echec_du_moteur_signale(generateur):
     g = generateur.demander({**DEMANDE, "accroche": "PANNE"})
     generateur.fabriquer(g["id"])
@@ -92,6 +124,16 @@ def test_par_le_web(generateur):
         with urllib.request.urlopen(url + "/creer") as r:
             page = r.read().decode()
         assert "Générer une pub" in page and "Livre pop-up" in page
+        assert "{{" not in page and 'href="/creer" aria-current="page"' in page
+        apercus = generateur.styles / "apercus"
+        apercus.mkdir()
+        (apercus / "trait.jpg").write_bytes(b"image")
+        with urllib.request.urlopen(url + "/apercus/trait.jpg") as r:
+            assert r.headers.get_content_type() == "image/jpeg" and r.read() == b"image"
+        for absent in ("/apercus/inconnu.jpg", "/apercus/../rendre.jpg"):
+            with pytest.raises(urllib.error.HTTPError) as e:
+                urllib.request.urlopen(url + absent)
+            assert e.value.code == 404
         req = urllib.request.Request(url + "/api/generations", json.dumps(DEMANDE).encode(),
                                      {"Content-Type": "application/json", "X-Assistant": "1"}, method="POST")
         with urllib.request.urlopen(req) as r:

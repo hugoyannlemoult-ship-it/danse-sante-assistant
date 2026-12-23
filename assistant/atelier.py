@@ -23,6 +23,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import BinaryIO
 
+from . import marque
 from .montage import (ErreurMontage, Plan, Reglages, creer_vignette, lire_infos, monter,
                       verifier_musique)
 
@@ -238,6 +239,7 @@ class Atelier:
         return Reglages(
             **montage["reglages"],
             musique=self.racine / montage["id"] / musique["fichier"] if musique else None,
+            logo=marque.logo(),
             deja_vus=[Plan(positions[p["fichier"]], p["debut"], p["duree"])
                       for p in montage["deja_vus"] if p["fichier"] in positions],
         )

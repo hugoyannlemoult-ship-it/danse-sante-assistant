@@ -12,12 +12,9 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
+from .habillage import page
 from .montage import ErreurMontage
 from .planning import TAILLE_MAX, ErreurPlanning, Planning
-
-PAGE = Path(__file__).parent / "statique" / "planning.html"
 
 
 class RoutesPlanning:
@@ -30,7 +27,7 @@ class RoutesPlanning:
 
     def repondre_planning(self, methode: str, chemin: str) -> None:
         if methode == "GET" and chemin == "/planning":
-            return self._envoyer(200, "text/html", PAGE.read_text(encoding="utf-8"))
+            return self._envoyer(200, "text/html", page("planning.html", "/planning"))
         if methode == "POST" and self.headers.get("X-Assistant") != "1":
             return self._erreur(403, "Demande refusée.")
         action = chemin.removeprefix("/api/planning").removeprefix("/")

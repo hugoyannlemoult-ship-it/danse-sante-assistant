@@ -279,6 +279,12 @@ def serveur(planning, registre, activites, tmp_path):
     srv.server_close()
 
 
+def test_page_planning_au_menu(serveur):
+    page = _requete(serveur + "/planning")[2]
+    assert "{{" not in page and '<a href="/planning" aria-current="page">' in page
+    assert '<a href="/planning">' in _requete(serveur + "/")[2]
+
+
 def test_l_adresse_secrete_n_est_jamais_renvoyee(serveur, planning, agenda):
     for chemin in ("/", "/planning", "/api/planning"):
         statut, _, corps = _requete(serveur + chemin)

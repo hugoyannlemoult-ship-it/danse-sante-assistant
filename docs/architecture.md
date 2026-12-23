@@ -45,9 +45,11 @@ flowchart LR
 | `assistant/validation.py` | **F3** : valider (3 vérifications R3), modifier (R2), reporter, refuser ; `decisions.json` | ✅ v0.4 |
 | `assistant/publication.py` | **F3** : publication des contenus validés du jour, échecs signalés — **simulation** | ✅ v0.4 |
 | `assistant/generation.py` | **F2** : pub animée à partir d'un style de `videos/styles/` (moteur Node, sans IA) | ✅ v0.4 |
+| `assistant/marque.py`, `marque/` | Logo déposé dans `marque/logo.png`, posé sur l'écran de fin de chaque pub | ✅ v0.5 |
 | `assistant/statique/calendrier.html`, `creer.html` | Pages du calendrier et de « Créer une pub » | ✅ v0.4 |
 | `assistant/agenda.py` | Lecture d'un agenda iCal : heures de Paris, répétitions, séances déplacées ou annulées | ✅ v0.5 |
 | `assistant/planning.py`, `web_planning.py` | **F1** : agenda connecté, événements à annoncer, ajout au calendrier ; page `/planning` | ✅ v0.5 |
+| `assistant/habillage.py`, `statique/commun.css` | Menu et feuille de style partagés par toutes les pages | ✅ v0.5 |
 | `deploiement/` | Installation sur le Raspberry Pi (service, sauvegardes) | Semaine 4 |
 
 ## Algorithme de planification (F1)
@@ -153,6 +155,19 @@ on dépose un fichier `.ics` ([décision 0009](decisions/0009-planning-par-agend
 
 L'adresse et la copie de l'agenda sont dans `secrets/`, les annonces choisies dans
 `donnees/<mois>/planning.json` ; rien de cela n'est versionné.
+
+## Interface
+
+Toutes les pages partagent le menu et la feuille de style (`habillage.py`, `commun.css`).
+Ajouter un écran au menu demande une ligne dans `ENTREES`.
+
+| Choix | Raison |
+|---|---|
+| Styles choisis dans une galerie d'images (`videos/styles/apercus/CODE.jpg`, 360 × 640) | Un nom comme « Sérigraphie » ne dit rien à qui ne connaît pas la technique |
+| Bouton « Créer la vidéo » toujours visible (barre en bas sur téléphone, colonne à droite sur PC) | La page est longue sur téléphone |
+| Lignes trop longues coupées automatiquement entre deux mots | Le moteur accepte 25 caractères par ligne ; Christelle n'a pas à les compter |
+| Changer d'activité ne remplace que les textes non modifiés | Ne jamais perdre ce que Christelle a écrit |
+| Contrastes d'au moins 4,5:1 (texte) et 3:1 (bords), cibles d'au moins 44 px | Critères d'accessibilité WCAG 2.1 AA, contrôlés avec axe-core en clair et en sombre |
 
 ## Accès depuis un PC ou un téléphone
 

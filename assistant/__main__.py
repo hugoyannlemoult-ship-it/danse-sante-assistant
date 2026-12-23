@@ -13,6 +13,7 @@ import getpass
 import sys
 from pathlib import Path
 
+from . import marque
 from .acces import Acces, MotDePasseInvalide, definir_mot_de_passe
 from .atelier import Atelier
 from .config import ErreurConfiguration, charger_activites, charger_priorites
@@ -126,7 +127,7 @@ def commande_monter(args: argparse.Namespace) -> int:
         titre=activite.angles[0].sujet if args.titre is None else args.titre,
         activite=activite.nom, action=activite.action, couleur=COULEURS.get(activite.code, "#17a398"),
         format=args.format, rythme=args.rythme, duree=args.duree,
-        son="musique" if args.musique else args.son, musique=args.musique,
+        son="musique" if args.musique else args.son, musique=args.musique, logo=marque.logo(),
     )
     args.sortie.parent.mkdir(parents=True, exist_ok=True)
     plans, duree = monter(args.videos, reglages, args.sortie,

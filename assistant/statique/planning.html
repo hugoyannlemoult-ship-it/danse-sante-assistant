@@ -7,53 +7,35 @@
 <meta name="theme-color" content="#14213d">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icone.svg">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1522);--ink:light-dark(#14171f,#e9edf5);--doux:light-dark(#5b6272,#9aa3b5);--ligne:light-dark(#e3e6ec,#263048);--carte:light-dark(#f6f7f9,#161e2f);--nuit:#14213d;--vif:#fca311;--ok:light-dark(#0f7a4a,#4fd18f);--non:light-dark(#a3261a,#ff9d8f)}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
-.large{max-width:1000px;margin:0 auto}
-header{background:var(--nuit);color:#fff;padding:18px 16px 22px}
-header a{color:#c9d2e3;font-size:15px}
-h1{margin:10px 0 4px;font-size:clamp(32px,6vw,46px);line-height:1.05}
-header p{margin:0;color:#c9d2e3}
-main{padding:20px 16px 48px;display:grid;gap:28px}
-h2{margin:0 0 10px;font-size:22px}
-h3{margin:0;font-size:17px;line-height:1.3}
-p{margin:0}
-button{font:inherit;min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--ligne);background:var(--carte);color:var(--ink);cursor:pointer}
-button:disabled{opacity:.6;cursor:default}
-.principal{background:var(--vif);border-color:var(--vif);color:var(--nuit);font-weight:700}
-:focus-visible{outline:3px solid var(--vif);outline-offset:2px}
-input,select{font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--ligne);background:var(--bg);color:var(--ink);width:100%;font-weight:400}
+{{COMMUN}}
+main{padding:24px 16px 48px;display:grid;gap:28px}
+h3{margin:0;font-size:18px;line-height:1.3}
+main p{margin:0}
 main a{color:inherit}
-input[type=checkbox]{width:20px;height:20px;min-height:0;flex:none}
-.connexion{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));align-items:start}
-.connexion form{display:grid;gap:12px}
+input:is([type=password],[type=file]){font:inherit;width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--bord);border-radius:10px;background:var(--bg);color:var(--ink)}
+.connexion{display:grid;gap:36px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));align-items:start}
+.connexion form{display:grid;gap:14px}
 ol{margin:0;padding-left:1.3em;display:grid;gap:4px}
-label.c{display:grid;gap:4px;font-weight:600}
-.petit{font-size:14px;color:var(--doux)}
-.erreur{color:var(--non)}
-.erreur:empty{display:none}
-.ligne{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label.c{display:grid;gap:6px;font-weight:600}
+label.c :is(input,select){font-weight:400}
+.petit{font-size:15px;color:var(--doux)}
 .source{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;padding-bottom:16px;border-bottom:1px solid var(--ligne)}
 .evs{list-style:none;margin:0;padding:0}
-.evs>li{display:grid;gap:10px;padding:14px 0;border-bottom:1px solid var(--ligne)}
+.evs>li{display:grid;gap:12px;padding:16px 0;border-bottom:1px solid var(--ligne)}
 .tete{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
 .tete>div:first-child{flex:1 1 260px;display:grid;gap:2px}
 .quand{font-weight:700;font-size:15px}
-.pt{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px}
+.evs .pt{margin:0 8px 0 2px;box-shadow:none}
 .annonce{color:var(--ok);font-weight:700;font-size:15px}
-form.panneau{display:grid;gap:14px;background:var(--carte);border:1px solid var(--ligne);border-radius:14px;padding:14px}
-.champs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}
-fieldset{border:0;padding:0;margin:0}
-legend{font-weight:600;margin-bottom:4px}
-fieldset label{display:inline-flex;gap:8px;align-items:center;min-height:44px;margin-right:16px}
-summary{cursor:pointer;min-height:44px;display:list-item;padding:10px 0;font-weight:700}
-[hidden]{display:none!important}
+form.panneau{display:grid;gap:18px;background:var(--carte);border-radius:14px;padding:16px}
+.champs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}
+.res{display:flex;flex-wrap:wrap;gap:0 20px}
+#reguliers{margin-top:8px}
 </style>
 </head>
 <body>
 <header><div class="large">
-<a href="/">← Calendrier</a>
+{{MENU}}
 <h1>Planning</h1>
 <p>Vos cours et événements deviennent des publications à valider, à la bonne date.</p>
 </div></header>
@@ -112,7 +94,7 @@ function activite(code) { return D.activites.find(a => a.code === code); }
 
 function reseaux(a, choisis) {
   if (!a) return `<p class="petit">Choisissez d'abord l'activité.</p>`;
-  return a.reseaux.map(r => `<label><input type="checkbox" name="reseaux" value="${r}" ${choisis.includes(r) ? "checked" : ""}> ${RES[r]}</label>`).join("");
+  return a.reseaux.map(r => `<label class="case"><input type="checkbox" name="reseaux" value="${r}" ${choisis.includes(r) ? "checked" : ""}> ${RES[r]}</label>`).join("");
 }
 // YouTube demande une vidéo : il n'est pas coché d'office.
 const parDefaut = a => a ? a.reseaux.filter(r => r !== "youtube") : [];
@@ -121,8 +103,8 @@ function panneau(e, i) {
   const n = e.annonce || {}, a = activite(n.activite || e.activite);
   return `<form class="panneau" data-i="${i}">
     <div class="champs">
-      <label class="c">Titre public<input name="titre" maxlength="120" required value="${esc(n.titre ?? e.titre)}"></label>
-      <label class="c">Lieu à afficher (facultatif)<input name="lieu" maxlength="200" value="${esc(n.lieu ?? e.lieu)}"></label>
+      <label class="c">Titre public<input type="text" name="titre" maxlength="120" required value="${esc(n.titre ?? e.titre)}"></label>
+      <label class="c">Lieu à afficher (facultatif)<input type="text" name="lieu" maxlength="200" value="${esc(n.lieu ?? e.lieu)}"></label>
       <label class="c">Activité<select name="activite" required><option value="">Choisir…</option>${D.activites.map(x =>
         `<option value="${esc(x.code)}" ${a === x ? "selected" : ""}>${esc(x.nom)}</option>`).join("")}</select></label>
       <label class="c">Annoncer le<input type="date" name="jour" required min="${e.premier}" max="${e.dernier}" value="${n.jour && n.jour >= e.premier && n.jour <= e.dernier ? n.jour : e.propose}"></label>

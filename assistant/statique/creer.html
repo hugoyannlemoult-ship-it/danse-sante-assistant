@@ -7,88 +7,116 @@
 <meta name="theme-color" content="#14213d">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icone.svg">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1522);--ink:light-dark(#14171f,#e9edf5);--doux:light-dark(#5b6272,#9aa3b5);--ligne:light-dark(#e3e6ec,#263048);--carte:light-dark(#f6f7f9,#161e2f);--nuit:#14213d;--vif:#fca311;--ok:light-dark(#0f7a4a,#4fd18f);--non:light-dark(#a3261a,#ff9d8f)}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
-.large{max-width:1000px;margin:0 auto}
-header{background:var(--nuit);color:#fff;padding:18px 16px 22px}
-header a{color:#c9d2e3;font-size:15px}
-h1{margin:10px 0 4px;font-size:clamp(32px,6vw,46px);line-height:1.05}
-header p{margin:0;color:#c9d2e3}
-main{padding:20px 16px 48px;display:grid;gap:28px}
-.choix{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
-.choix a,.choix button{display:grid;gap:6px;text-align:left;padding:20px;border-radius:16px;border:2px solid var(--ligne);background:var(--carte);color:var(--ink);text-decoration:none;font:inherit;cursor:pointer}
-.choix strong{font-size:21px}
-.choix span{color:var(--doux)}
-.choix [aria-pressed=true]{border-color:var(--vif)}
-.choix a:focus-visible,.choix button:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--vif);outline-offset:2px}
-h2{margin:0 0 10px;font-size:22px}
-fieldset{border:0;padding:0;margin:0 0 16px}
-legend{font-weight:700;margin-bottom:8px}
-.styles,.acts{display:flex;flex-wrap:wrap;gap:8px}
-.styles label,.acts label{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--ligne);border-radius:22px;background:var(--carte);cursor:pointer}
-.styles input,.acts input{width:18px;height:18px}
-.styles label:has(input:checked),.acts label:has(input:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
-.pt{width:10px;height:10px;border-radius:50%;display:inline-block}
-.champs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
-label.c{display:grid;gap:4px;font-weight:600}
-label.c small{font-weight:400;color:var(--doux)}
-textarea,input[type=text]{font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--ligne);background:var(--carte);color:var(--ink);width:100%}
-textarea{min-height:5.5em;resize:vertical}
-button{font:inherit;min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--ligne);background:var(--carte);color:var(--ink);cursor:pointer}
-.principal{background:var(--vif);border-color:var(--vif);color:var(--nuit);font-weight:700}
-.alerte{background:light-dark(#fdecea,#3a1714);color:light-dark(#8a1c12,#ffb4a8);border-radius:10px;padding:10px 12px}
-.erreur{color:var(--non);margin:8px 0 0}
-#liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px}
-article{background:var(--carte);border:1px solid var(--ligne);border-radius:14px;padding:14px;display:grid;gap:8px;align-content:start}
-video{width:100%;aspect-ratio:9/16;background:#000;border-radius:10px}
-.attente{aspect-ratio:9/16;border-radius:10px;background:var(--nuit);color:#fff;display:grid;place-items:center;text-align:center;padding:16px}
+{{COMMUN}}
+main{padding:24px 16px 48px;display:grid;gap:44px}
+#formulaire{display:grid;gap:32px}
+#champs{display:grid;gap:32px}
+#champs legend{font-size:20px;margin-bottom:10px}
+
+/* Galerie des styles */
+#styles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 10px}
+#styles label{position:relative;cursor:pointer;display:grid;gap:6px;align-content:start;font-size:15px;line-height:1.25}
+#styles input{position:absolute;opacity:0;inset:0;pointer-events:none}
+.vignette{position:relative;aspect-ratio:9/16;border-radius:12px;overflow:hidden;background:var(--nuit);display:block}
+.vignette img{width:100%;height:100%;object-fit:cover;display:block}
+#styles .vignette{outline:1px solid var(--ligne)}
+#styles :checked+.vignette{outline:4px solid var(--choisi);outline-offset:2px}
+#styles :checked+.vignette::after{content:"✓";position:absolute;right:6px;bottom:6px;width:30px;height:30px;border-radius:50%;background:var(--choisi);color:var(--sur-choisi);display:grid;place-items:center;font-weight:800}
+#styles :focus-visible+.vignette{box-shadow:0 0 0 5px var(--bg),0 0 0 8px var(--choisi)}
+#styles :checked~b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+#styles b{font-weight:600}
+#styles small{color:var(--doux);font-size:14px}
+#tous{margin-top:14px}
+
+/* Textes, dans l'ordre où ils apparaissent */
+.textes{display:grid;gap:18px}
+.textes label{font-weight:600;display:block;margin-bottom:6px}
+.compte{display:flex;justify-content:space-between;gap:10px}
+#reprendre{margin-top:14px}
+
+/* Récapitulatif : colonne à droite sur PC, barre en bas sur téléphone */
+#recap{position:sticky;bottom:0;z-index:2;background:var(--bg);border-top:1px solid var(--ligne);margin:0 -16px;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+#recap .principal{width:100%;min-height:54px;font-size:18px}
+#grand,#detail,#quitter{display:none}
+#temps{text-align:center}
+@media(min-width:900px){
+ #formulaire{grid-template-columns:minmax(0,1fr) 270px;gap:56px;align-items:start}
+ #styles{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:18px 14px}
+ .textes{grid-template-columns:1fr 1fr 1fr}
+ #recap{top:20px;bottom:auto;border:0;margin:0;padding:0}
+ #grand{display:block;max-height:calc(100vh - 290px);margin:0 auto}
+ #quitter{display:block;text-align:center}
+ #detail{display:block;margin:12px 0 14px}#detail b{font-size:19px;display:block}
+}
+
+/* Mes pubs */
+#liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:28px 20px}
+article{display:grid;gap:10px;align-content:start}
+article video{width:100%;aspect-ratio:9/16;background:#000;border-radius:12px;display:block}
+article h3{margin:0;font-size:17px;line-height:1.3}
+article .aide{margin:0}
 .etat{font-weight:700}.etat.validee{color:var(--ok)}.etat.refusee,.etat.echec{color:var(--non)}
-.ligne{display:flex;flex-wrap:wrap;gap:8px}
-form.verif{display:grid;gap:8px;font-size:15px}
-form.verif label{display:flex;gap:8px;align-items:flex-start}
-form.verif input{width:20px;height:20px;flex:none}
-.petit{font-size:14px;color:var(--doux);margin:0}
-[hidden]{display:none!important}
+.vignette.fond img{opacity:.28}
+.vignette p{position:absolute;inset:0;margin:0;padding:20px;display:grid;place-content:center;gap:12px;text-align:center;color:#fff;font-weight:600}
+.vignette progress{width:100%;accent-color:var(--vif)}
+form.verif{display:grid;gap:4px}
+form.verif p{margin:0;font-weight:600}
+form.verif .ligne{margin-top:8px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;margin:0}
+@media(max-width:599px){article video,article .vignette{max-width:270px}}
 </style>
 </head>
 <body>
 <header><div class="large">
-<a href="/">← Calendrier</a>
+{{MENU}}
 <h1>Créer une pub</h1>
-<p>Une vidéo courte pour les réseaux, à partir de vos vidéos ou d'un style tout prêt.</p>
+<nav class="facons" id="facons" aria-label="Façon de créer la pub">
+<a href="/creer" aria-current="page">Générer une pub animée</a><a href="/montage">Monter mes vidéos</a></nav>
 </div></header>
 <main class="large">
-<section class="choix" aria-label="Deux façons de créer une pub">
-  <a href="/montage" id="choix-montage"><strong>Monter mes vidéos</strong>
-    <span>Déposez vos séquences : l'appli choisit les meilleurs passages et en fait un clip de 20 à 30 s.</span></a>
-  <button type="button" id="choix-generer" aria-pressed="true"><strong>Générer une pub</strong>
-    <span>Choisissez un style animé, une activité et vos textes : l'appli fabrique la vidéo, sans crédits d'IA.</span></button>
-</section>
-
-<section id="generer">
-  <h2>Générer une pub</h2>
-  <p class="alerte" id="manques" hidden></p>
-  <form id="formulaire">
-    <fieldset><legend>Style</legend><div class="styles" id="styles"></div></fieldset>
-    <fieldset><legend>Activité</legend><div class="acts" id="acts"></div></fieldset>
-    <div class="champs">
-      <label class="c" for="accroche">Accroche <small>2 lignes au plus, 25 caractères par ligne</small>
-        <textarea id="accroche" name="accroche" rows="2"></textarea></label>
-      <label class="c" for="message">Message <small>3 lignes au plus</small>
-        <textarea id="message" name="message" rows="3"></textarea></label>
-      <label class="c" for="contact">Fin de la vidéo
-        <input type="text" id="contact" name="contact" value="Contactez Christelle" maxlength="40"></label>
+<section id="generer" aria-label="Générer une pub">
+  <div class="alerte" id="manques" style="margin-bottom:24px" hidden>
+    <b>La création de pubs animées n'est pas encore installée sur cet ordinateur.</b><br>
+    Fermez l'appli, double-cliquez sur « installer-windows.bat », puis rouvrez l'appli.
+    <details><summary>Ce qui manque</summary><span id="liste-manques"></span></details>
+  </div>
+  <form id="formulaire" novalidate>
+    <div id="champs">
+      <fieldset><legend>1. Quelle activité ?</legend><div class="choix" id="acts"></div></fieldset>
+      <fieldset><legend>2. Quel style ?</legend><div id="styles"></div>
+        <button type="button" id="tous" hidden></button></fieldset>
+      <fieldset><legend>3. Quels textes ?</legend>
+        <div class="textes">
+          <div><label for="accroche">Au début</label>
+            <textarea id="accroche" name="accroche" rows="3" data-max="2" aria-describedby="n-accroche"></textarea>
+            <p class="aide" id="n-accroche"></p></div>
+          <div><label for="message">Au milieu</label>
+            <textarea id="message" name="message" rows="3" data-max="3" aria-describedby="n-message"></textarea>
+            <p class="aide" id="n-message"></p></div>
+          <div><label for="contact">À la fin</label>
+            <input type="text" id="contact" name="contact" value="Contactez Christelle" maxlength="40" aria-describedby="n-contact">
+            <p class="aide" id="n-contact"></p></div>
+        </div>
+        <button type="button" id="reprendre" hidden>Remettre les textes proposés</button>
+      </fieldset>
     </div>
-    <p class="erreur" id="erreur" role="alert"></p>
-    <div class="ligne"><button class="principal" id="lancer">Générer la vidéo</button></div>
-    <p class="petit">Une vidéo prend de 20 secondes à 6 minutes selon le style. Vous pouvez quitter la page : la vidéo vous attendra ici.</p>
+    <aside id="recap" aria-label="Votre pub">
+      <span class="vignette" id="grand"></span>
+      <div id="detail"><b id="r-nom"></b><span id="r-description"></span>
+        <p class="aide">Image d'exemple : vos textes remplaceront celui-ci.</p></div>
+      <p class="erreur" id="erreur" role="alert" style="margin:0 0 10px"></p>
+      <button class="principal" id="lancer">Créer la vidéo</button>
+      <p class="aide" id="temps"></p>
+      <p class="aide" id="quitter">Vous pouvez quitter la page : la vidéo vous attendra dans « Mes pubs ».</p>
+    </aside>
   </form>
 </section>
 
-<section>
-  <h2>Mes pubs générées</h2>
-  <div id="liste"><p class="petit">Aucune pub générée pour l'instant.</p></div>
+<section id="mes-pubs">
+  <h2 id="titre-pubs" tabindex="-1">Mes pubs</h2>
+  <p class="aide" id="vide">Vos vidéos apparaîtront ici. Vous pourrez les regarder, les valider, puis les télécharger.</p>
+  <div id="liste"></div>
+  <p class="erreur" id="erreur-liste" role="alert"></p>
 </section>
 </main>
 <script id="donnees" type="application/json">{{DONNEES}}</script>
@@ -97,75 +125,187 @@ form.verif input{width:20px;height:20px;flex:none}
 const D = JSON.parse(document.getElementById("donnees").textContent);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $ = id => document.getElementById(id);
-const ETATS = {en_attente: "En attente", en_cours: "Fabrication en cours…", prete: "Prête : à vérifier",
-  validee: "Validée", refusee: "Refusée", echec: "Échec"};
-let generations = [], minuterie = null;
+const LIGNE_MAX = 25;     // comme dans generation.py : au-delà, le texte devient trop petit
+const STYLES_VISIBLES = 9;
+const ETATS = {en_attente: "En attente", en_cours: "Fabrication en cours", prete: "À vérifier",
+  validee: "Validée", refusee: "Refusée", echec: "La fabrication a échoué"};
+
+// `styles` : code -> « nom (environ durée) ». `styles_details` (facultatif) y ajoute {nom, description, duree_rendu_s}.
+const STYLES = Object.entries(D.styles).map(([code, texte]) => {
+  const [, nom, duree] = texte.match(/^(.*?)(?: \(environ (.*)\))?$/);
+  return {...D.styles_details?.[code], code, nom, duree};
+});
+const dureeEnMots = s => s.duree || (!s.duree_rendu_s ? "" :
+  s.duree_rendu_s < 55 ? `${Math.ceil(s.duree_rendu_s / 10) * 10} s` : `${Math.max(1, Math.round(s.duree_rendu_s / 60))} min`);
+// Un style sans aperçu garde un fond bleu nuit.
+const image = code => `<img src="/apercus/${encodeURIComponent(code)}.jpg" alt="" loading="lazy" onerror="this.remove()">`;
+const champ = nom => new FormData($("formulaire")).get(nom);
+const activite = () => D.activites.find(a => a.code === champ("activite")) || D.activites[0];
+const style = () => STYLES.find(s => s.code === champ("style")) || STYLES[0];
 
 async function api(chemin, corps) {
   const options = corps === undefined ? {} : {method: "POST", body: JSON.stringify(corps),
     headers: {"Content-Type": "application/json", "X-Assistant": "1"}};
-  const r = await fetch("/api/generations" + chemin, options);
+  let r;
+  try { r = await fetch("/api/generations" + chemin, options); }
+  catch (e) { throw new Error("L'appli ne répond pas. Vérifiez qu'elle est bien ouverte sur l'ordinateur, puis réessayez."); }
   if (r.status === 401) { location.href = "/connexion"; throw new Error("Session expirée"); }
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.erreur || "Le serveur ne répond pas correctement.");
+  if (!r.ok) throw new Error(j.erreur || "L'appli a rencontré un problème. Réessayez.");
   return j;
 }
 
-if (!D.montage) $("choix-montage").hidden = true;
-$("choix-generer").onclick = () => $("generer").scrollIntoView({behavior: "smooth"});
-if (D.manques.length) {
-  $("manques").hidden = false;
-  $("manques").textContent = "La génération n'est pas encore installée sur cet ordinateur. Il manque : " +
-    D.manques.join(", ") + ". Lancez installer-windows.bat, puis redémarrez l'appli.";
-  $("lancer").disabled = true;
+/* --- Choix --- */
+
+$("acts").innerHTML = D.activites.map((a, i) =>
+  `<label><input type="radio" name="activite" value="${esc(a.code)}" ${i === 1 ? "checked" : ""}><span><i class="pt" style="background:${a.couleur}"></i>${esc(a.nom)}</span></label>`).join("");
+$("styles").innerHTML = STYLES.map((s, i) => `<label><input type="radio" name="style" value="${esc(s.code)}" ${i ? "" : "checked"}>
+  <span class="vignette">${image(s.code)}</span><b>${esc(s.nom)}</b>${dureeEnMots(s) ? `<small>Prête en ${esc(dureeEnMots(s))}</small>` : ""}</label>`).join("");
+
+let tousLesStyles = false;
+function montrerStyles() {
+  [...$("styles").children].forEach((l, i) => l.hidden = !tousLesStyles && i >= STYLES_VISIBLES && !l.firstElementChild.checked);
+  $("tous").hidden = STYLES.length <= STYLES_VISIBLES;
+  $("tous").textContent = tousLesStyles ? "Voir moins de styles" : `Voir les ${STYLES.length} styles`;
+  $("tous").setAttribute("aria-expanded", tousLesStyles);
+}
+$("tous").onclick = () => { tousLesStyles = !tousLesStyles; montrerStyles(); };
+
+function recap() {
+  const s = style();
+  $("grand").innerHTML = image(s.code);
+  $("r-nom").textContent = s.nom;
+  $("r-description").textContent = s.description || "";
+  $("temps").textContent = dureeEnMots(s) && !D.manques.length ? `Prête dans environ ${dureeEnMots(s)}.` : "";
+}
+$("styles").onchange = recap;
+
+/* --- Textes --- */
+
+const lignes = t => t.split("\n").map(l => l.trim()).filter(Boolean);
+const proposes = () => ({accroche: activite().accroche.join("\n"), message: activite().message.join("\n")});
+let derniers = {accroche: "", message: ""};  // derniers textes proposés : ceux qu'on peut remplacer sans perte
+
+function proposer(force) {
+  const nouveaux = proposes();
+  for (const nom of ["accroche", "message"])
+    if (force || $(nom).value === derniers[nom] || !$(nom).value.trim()) $(nom).value = nouveaux[nom];
+  derniers = nouveaux;
+  verifierTextes();
 }
 
-$("styles").innerHTML = Object.entries(D.styles).map(([k, nom], i) =>
-  `<label><input type="radio" name="style" value="${esc(k)}" ${i ? "" : "checked"}> ${esc(nom)}</label>`).join("");
-$("acts").innerHTML = D.activites.map((a, i) =>
-  `<label><input type="radio" name="activite" value="${esc(a.code)}" ${i === 1 ? "checked" : ""}><span class="pt" style="background:${a.couleur}"></span> ${esc(a.nom)}</label>`).join("");
-const remplir = () => {
-  const a = D.activites.find(x => x.code === new FormData($("formulaire")).get("activite"));
-  if (!a) return;
-  $("accroche").value = a.accroche.join("\n");
-  $("message").value = a.message.join("\n");
-};
-$("acts").addEventListener("change", remplir);
-remplir();
+// Une ligne trop longue est coupée entre deux mots, si le résultat tient dans le nombre de lignes permis.
+function couper(texte, max) {
+  const sortie = [];
+  for (const l of lignes(texte)) {
+    let courante = "";
+    for (const mot of l.split(/\s+(?![?!:;»])/)) {
+      if (courante && (courante + " " + mot).length > LIGNE_MAX) { sortie.push(courante); courante = mot; }
+      else courante += (courante && " ") + mot;
+    }
+    sortie.push(courante);
+  }
+  return sortie.length <= max && sortie.every(l => l.length <= LIGNE_MAX) ? sortie.join("\n") : texte;
+}
+
+function verifierTexte(zone) {
+  const max = Number(zone.dataset.max), l = lignes(zone.value), aide = $("n-" + zone.id);
+  const longue = l.find(x => x.length > LIGNE_MAX);
+  const probleme = !l.length ? "Écrivez au moins une ligne."
+    : l.length > max ? `${l.length} lignes : gardez-en ${max} au plus.`
+    : longue ? `« ${longue} » est trop long de ${longue.length - LIGNE_MAX} caractère${longue.length - LIGNE_MAX > 1 ? "s" : ""}.` : "";
+  aide.className = probleme ? "erreur" : "aide";
+  aide.textContent = probleme || `${max} lignes courtes au plus (${LIGNE_MAX} caractères chacune).`;
+  zone.setAttribute("aria-invalid", !!probleme);
+  return !probleme;
+}
+function verifierTextes() {
+  const bons = ["accroche", "message"].map(n => verifierTexte($(n)));
+  $("n-contact").textContent = `Suivi de « ${activite().nom} » et de dansesante.fr.`;
+  const p = proposes();
+  $("reprendre").hidden = $("accroche").value === p.accroche && $("message").value === p.message;
+  return bons.every(Boolean);
+}
+for (const nom of ["accroche", "message"]) {
+  $(nom).addEventListener("input", verifierTextes);
+  $(nom).addEventListener("change", e => { e.target.value = couper(e.target.value, Number(e.target.dataset.max)); verifierTextes(); });
+}
+$("reprendre").onclick = () => { proposer(true); $("accroche").focus(); };
+$("acts").addEventListener("change", () => proposer(false));
 
 $("formulaire").addEventListener("submit", async e => {
   e.preventDefault();
-  const f = new FormData(e.target), a = D.activites.find(x => x.code === f.get("activite"));
-  $("erreur").textContent = ""; $("lancer").disabled = true;
+  $("erreur").textContent = "";
+  if (!verifierTextes()) {
+    $("erreur").textContent = "Corrigez d'abord les textes.";
+    $("formulaire").querySelector("[aria-invalid=true]").focus();
+    return;
+  }
+  $("lancer").disabled = true; $("lancer").textContent = "Envoi…";
   try {
-    await api("", {style: f.get("style"), activite: a?.nom, accroche: f.get("accroche"),
-                   message: f.get("message"), contact: f.get("contact")});
+    await api("", {style: style().code, activite: activite().nom, accroche: champ("accroche"),
+                   message: champ("message"), contact: champ("contact")});
     await charger();
-    $("liste").scrollIntoView({behavior: "smooth"});
+    $("titre-pubs").focus({preventScroll: true});
+    $("mes-pubs").scrollIntoView();
   } catch (err) { $("erreur").textContent = err.message; }
-  $("lancer").disabled = D.manques.length > 0;
+  $("lancer").disabled = false; $("lancer").textContent = "Créer la vidéo";
 });
 
+/* --- Mes pubs --- */
+
+let generations = [], minuterie = null;
+const formulaireVerif = (g, bouton) => `<form class="verif" data-id="${g.id}"><p>Avant de valider, j'ai vérifié :</p>
+  ${Object.entries(D.verifications).map(([k, l]) => `<label class="case"><input type="checkbox" name="v" value="${esc(k)}">${esc(l)}</label>`).join("")}
+  <p class="erreur" role="alert"></p>
+  <div class="ligne"><button class="principal">Valider</button>${bouton}</div></form>`;
+
 function carte(g) {
-  const t = g.textes;
-  const visuel = ["prete", "validee", "refusee"].includes(g.etat)
-    ? `<video src="/api/generations/${g.id}/video" controls playsinline preload="metadata"></video>`
-    : `<div class="attente">${esc(ETATS[g.etat])}${g.etat === "echec" ? `<br><small>${esc(g.erreur)}</small>` : ""}</div>`;
-  const verif = g.etat === "prete" ? `<form class="verif" data-id="${g.id}">
-      ${Object.entries(D.verifications).map(([k, l]) => `<label><input type="checkbox" name="v" value="${esc(k)}"> ${esc(l)}</label>`).join("")}
-      <p class="erreur" role="alert"></p>
-      <div class="ligne"><button class="principal">Valider</button><button type="button" data-refuser="${g.id}">Refuser</button></div></form>` : "";
-  const telecharger = g.etat === "validee" ? `<a href="/api/generations/${g.id}/video?telecharger=1">Télécharger la vidéo</a>` : "";
-  return `<article>${visuel}
-    <div><span class="etat ${esc(g.etat)}">${esc(ETATS[g.etat])}</span> · ${esc(g.nom_style)}</div>
-    <p class="petit">${esc(t.activite)} · ${esc(t.accroche.join(" "))}</p>${verif}${telecharger}</article>`;
+  const t = g.textes, s = STYLES.find(x => x.code === g.style), filmee = ["prete", "validee", "refusee"].includes(g.etat);
+  const nom = s?.nom || g.nom_style;
+  const attente = {
+    en_attente: "En attente : une autre vidéo est en cours de fabrication.",
+    en_cours: `Fabrication en cours<progress aria-label="Fabrication en cours"></progress>${s && dureeEnMots(s) ? `Environ ${esc(dureeEnMots(s))}` : ""}`,
+    echec: "Cette vidéo n'a pas pu être fabriquée."}[g.etat];
+  const visuel = filmee
+    ? `<video src="/api/generations/${g.id}/video#t=0.1" controls playsinline preload="metadata" aria-label="Pub ${esc(t.activite)}, style ${esc(nom)}"></video>`
+    : `<div class="vignette fond">${image(g.style)}<p>${attente}</p></div>`;
+  const refaire = `<button type="button" data-refaire="${g.id}">Refaire avec d'autres choix</button>`;
+  const suite = {
+    prete: () => formulaireVerif(g, `<button type="button" data-refuser="${g.id}">Refuser</button>`),
+    validee: () => `<div class="ligne"><a class="bouton principal" href="/api/generations/${g.id}/video?telecharger=1">Télécharger</a></div>`,
+    refusee: () => `<div class="ligne">${refaire}</div><details><summary>Finalement, la valider</summary>${formulaireVerif(g, "")}</details>`,
+    echec: () => `<div class="ligne">${refaire}</div><details><summary>Détail de la panne</summary><pre>${esc(g.erreur)}</pre></details>`,
+  }[g.etat]?.() || "";
+  return `<article data-id="${g.id}" data-etat="${esc(g.etat)}">${visuel}
+    <div><span class="etat ${esc(g.etat)}">${esc(ETATS[g.etat])}</span>
+    <h3>${esc(t.accroche.join(" "))}</h3>
+    <p class="aide">${esc(t.activite)}, style ${esc(nom)}</p></div>${suite}</article>`;
+}
+
+// Seules les cartes dont l'état a changé sont redessinées : une vidéo en lecture ou des cases
+// déjà cochées ne sont pas perdues pendant qu'une autre vidéo se fabrique.
+function afficher() {
+  const anciennes = new Map([...$("liste").children].map(a => [a.dataset.id, a]));
+  const cartes = generations.map(g => {
+    const a = anciennes.get(g.id);
+    if (a?.dataset.etat === g.etat) return a;
+    const gabarit = document.createElement("template");
+    gabarit.innerHTML = carte(g);
+    return gabarit.content.firstElementChild;
+  });
+  if (cartes.length !== anciennes.size || cartes.some((c, i) => c !== $("liste").children[i])) {
+    cartes.forEach((c, i) => { if ($("liste").children[i] !== c) $("liste").insertBefore(c, $("liste").children[i] || null); });
+    while ($("liste").children.length > cartes.length) $("liste").lastElementChild.remove();
+  }
+  $("vide").hidden = generations.length > 0;
 }
 
 async function charger() {
-  try { generations = await api(""); } catch (e) { return; }
-  $("liste").innerHTML = generations.length ? generations.map(carte).join("")
-    : `<p class="petit">Aucune pub générée pour l'instant.</p>`;
   clearTimeout(minuterie);
+  try { generations = await api(""); $("erreur-liste").textContent = ""; }
+  catch (e) { $("erreur-liste").textContent = e.message; minuterie = setTimeout(charger, 10000); return; }
+  afficher();
   if (generations.some(g => ["en_attente", "en_cours"].includes(g.etat))) minuterie = setTimeout(charger, 3000);
 }
 
@@ -174,13 +314,38 @@ $("liste").addEventListener("submit", async e => {
   const f = e.target, bouton = f.querySelector(".principal");
   bouton.disabled = true;
   try { await api(`/${f.dataset.id}/valider`, {verifications: new FormData(f).getAll("v")}); await charger(); }
-  catch (err) { f.querySelector(".erreur").textContent = err.message; bouton.disabled = false; }
+  catch (err) { f.querySelector(".erreur").textContent = err.message; }
+  bouton.disabled = false;
 });
 $("liste").addEventListener("click", async e => {
-  const id = e.target.closest("[data-refuser]")?.dataset.refuser; if (!id) return;
-  try { await api(`/${id}/refuser`, {}); await charger(); } catch (err) { e.target.closest("article").querySelector(".erreur")?.replaceChildren(err.message); }
+  const {refuser, refaire} = e.target.dataset;
+  if (refuser) {
+    try { await api(`/${refuser}/refuser`, {}); await charger(); }
+    catch (err) { e.target.closest("form").querySelector(".erreur").textContent = err.message; }
+  } else if (refaire) {
+    const g = generations.find(x => x.id === refaire);
+    const cocher = (nom, valeur) => { const c = [...document.getElementsByName(nom)].find(x => x.value === valeur); if (c) c.checked = true; };
+    cocher("activite", D.activites.find(a => a.nom === g.textes.activite)?.code);
+    cocher("style", g.style);
+    derniers = proposes();
+    $("accroche").value = g.textes.accroche.join("\n"); $("message").value = g.textes.message.join("\n");
+    $("contact").value = g.textes.contact;
+    montrerStyles(); recap(); verifierTextes();
+    $("generer").scrollIntoView();
+    $("acts").querySelector(":checked").focus({preventScroll: true});
+  }
 });
-if (D.generation) charger(); else $("generer").hidden = true;
+
+/* --- Démarrage --- */
+
+if (!D.montage) $("facons").hidden = true;
+if (D.manques.length) {
+  $("manques").hidden = false;
+  $("liste-manques").textContent = D.manques.join(", ");
+  $("lancer").hidden = $("quitter").hidden = true;
+}
+if (D.generation) { montrerStyles(); recap(); proposer(true); charger(); }
+else { $("generer").hidden = true; $("mes-pubs").hidden = true; if (D.montage) location.replace("/montage"); }
 }
 </script>
 </body>
