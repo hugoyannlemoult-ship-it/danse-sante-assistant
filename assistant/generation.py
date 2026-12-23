@@ -37,10 +37,10 @@ from .textes import ecarts
 from .validation import VERIFICATIONS
 
 STYLES = {  # secours si videos/styles/styles.json est absent ; durées mesurées sur un PC à 4 cœurs
-    "silhouettes": "Coucher de soleil (environ 35 s)",
-    "neon": "Néons (environ 13 s)",
-    "lucioles": "Lucioles (environ 13 s)",
-    "lanterne": "Papier et lumière (environ 18 s)",
+    "silhouettes": "Coucher de soleil (environ 48 s)",
+    "neon": "Néons (environ 24 s)",
+    "lucioles": "Lucioles (environ 22 s)",
+    "lanterne": "Papier et lumière (environ 26 s)",
 }
 LIGNE_MAX = 25  # au-delà, le moteur réduit fortement la taille du texte
 MUSIQUE_AUTO = "auto"  # l'appli choisit la musique la moins récemment utilisée
@@ -179,6 +179,9 @@ class Generateur:
 
     def accroches_passees(self) -> list[str]:
         return [" ".join(g["textes"]["accroche"]) for g in self.lister()]
+
+    def messages_passes(self) -> list[str]:
+        return [" ".join(g["textes"]["message"]) for g in self.lister()]
 
     # --- Actions de Christelle -------------------------------------------------------------
 

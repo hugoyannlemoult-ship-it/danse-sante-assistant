@@ -20,13 +20,33 @@ hashtags = ["#DanseSanté", "#CoursDeDanse", "#DanseAdultes", "#DanseLoisir", "#
 # Textes par défaut d'une pub vidéo générée (25 caractères au plus par ligne).
 pub_accroche = ["Envie de danser", "toute l'année ?"]
 pub_message = ["Débutants bienvenus.", "Ambiance bienveillante,", "on progresse ensemble."]
-# Autres textes, proposés à tour de rôle quand l'IA locale est absente.
-pub_textes = [
-  {accroche = ["Jamais dansé ?", "On commence ensemble"], message = ["Des pas simples,", "un groupe accueillant,", "et du plaisir."]},
-  {accroche = ["Une pause rien que", "pour vous"], message = ["Chaque semaine, on danse", "et on se change", "les idées."]},
-  {accroche = ["Et si vous", "dansiez enfin ?"], message = ["On peut commencer", "à tout âge,", "sans être jugé."]},
-  {accroche = ["On rit, on danse,", "on recommence"], message = ["Une ambiance chaleureuse", "toute l'année."]},
-  {accroche = ["Prêt à entrer", "dans la danse ?"], message = ["Le groupe vous attend,", "débutant ou non."]},
+# Autres accroches : proposées à tour de rôle sans IA, et données en exemple à l'IA locale.
+pub_accroches = [
+  "Jamais dansé ? On commence ensemble",
+  "Une pause rien que pour vous",
+  "Et si vous dansiez enfin ?",
+  "On rit, on danse, on recommence",
+  "Prêt à entrer dans la danse ?",
+  "Deux pieds gauches ? Venez quand même",
+  "Votre salon ne suffit plus ?",
+  "Vous dansez bien dans la cuisine",
+  "Une chanson, et vos pieds bougent",
+  "Et pourquoi pas vous ?",
+  "Lâchez le canapé, venez danser",
+  "La semaine a besoin de musique",
+]
+# Messages possibles, à marier avec n'importe quelle accroche. L'IA locale choisit parmi eux.
+pub_messages = [
+  "Des pas simples, un groupe accueillant, et du plaisir.",
+  "Chaque semaine, on danse et on se change les idées.",
+  "On peut commencer à tout âge, sans être jugé.",
+  "Le groupe vous attend, débutant ou non.",
+  "On apprend ensemble, chacun à son niveau.",
+  "Les pas sont expliqués simplement. On rit beaucoup.",
+  "Une ambiance chaleureuse, toute l'année.",
+  "D'une séance à l'autre, la chorégraphie prend forme.",
+  "Débutants bienvenus, bonne humeur aussi.",
+  "On se trompe, on en rit, on recommence.",
 ]
 
 [[activite.angles]]
@@ -58,13 +78,33 @@ hashtags = ["#DanseSanté", "#DanseBienÊtre", "#Seniors", "#BougerEnDouceur", "
 # Textes par défaut d'une pub vidéo générée (25 caractères au plus par ligne).
 pub_accroche = ["Envie de bouger,", "sans pression ?"]
 pub_message = ["Pas besoin d'expérience.", "Chacun avance", "à son rythme."]
-# Autres textes, proposés à tour de rôle quand l'IA locale est absente.
-pub_textes = [
-  {accroche = ["Reprendre en douceur,", "ça vous dit ?"], message = ["Des pas simples,", "de la musique,", "sans performance."]},
-  {accroche = ["Bouger, respirer,", "se retrouver"], message = ["Un moment en groupe,", "à votre rythme."]},
-  {accroche = ["Et si on dansait", "tout en douceur ?"], message = ["Aucun niveau demandé,", "personne pour juger."]},
-  {accroche = ["Remettez-vous à bouger", "en musique"], message = ["On reprend pas à pas,", "chacun à sa façon."]},
-  {accroche = ["Peur de ne pas suivre ?"], message = ["Ici, chacun adapte", "les mouvements", "à sa forme du jour."]},
+# Autres accroches : proposées à tour de rôle sans IA, et données en exemple à l'IA locale.
+pub_accroches = [
+  "Reprendre en douceur, ça vous dit ?",
+  "Bouger, respirer, se retrouver",
+  "Et si on dansait tout en douceur ?",
+  "Remettez-vous à bouger en musique",
+  "Peur de ne pas suivre ?",
+  "Venez comme vous êtes",
+  "Le sport, c'était il y a longtemps ?",
+  "Un pas après l'autre, en musique",
+  "Ici, personne ne regarde vos pieds",
+  "Vous aimez la musique ? Ça suffit",
+  "Bouger, oui. Se presser, non.",
+  "Votre chanson préférée passe...",
+]
+# Messages possibles, à marier avec n'importe quelle accroche. L'IA locale choisit parmi eux.
+pub_messages = [
+  "Des pas simples, de la musique, sans performance.",
+  "Un moment en groupe, à votre rythme.",
+  "Aucun niveau demandé, personne pour juger.",
+  "On reprend pas à pas, chacun à sa façon.",
+  "Chacun adapte les mouvements à sa forme du jour.",
+  "Quelques pas simples, puis un temps pour souffler.",
+  "On danse doucement, sur des musiques qu'on aime.",
+  "Pas de compétition. Juste le plaisir d'être là.",
+  "On commence par un échauffement tranquille.",
+  "Vous avancez à votre rythme, le groupe aussi.",
 ]
 
 [[activite.angles]]
@@ -96,12 +136,32 @@ hashtags = ["#DanseSanté", "#MaladieChronique", "#ActivitéPhysiqueAdaptée", "
 # Textes par défaut d'une pub vidéo générée (25 caractères au plus par ligne).
 pub_accroche = ["Danser avec une", "maladie chronique"]
 pub_message = ["Des séances adaptées,", "à votre rythme.", "Parlons-en ensemble."]
-# Autres textes, proposés à tour de rôle quand l'IA locale est absente.
-pub_textes = [
-  {accroche = ["La danse,", "même avec la maladie"], message = ["Des séances adaptées", "à chacun, sans", "esprit de performance."]},
-  {accroche = ["Une séance,", "comment ça se passe ?"], message = ["Christelle vous explique", "tout, simplement."]},
-  {accroche = ["Envie de danser", "à votre façon ?"], message = ["On avance ensemble,", "en vous écoutant."]},
-  {accroche = ["Vous accompagnez", "un proche malade ?"], message = ["Parlez-lui de", "la Danse Santé."]},
+# Autres accroches : proposées à tour de rôle sans IA, et données en exemple à l'IA locale.
+pub_accroches = [
+  "La danse, même avec la maladie",
+  "Une séance, comment ça se passe ?",
+  "Envie de danser à votre façon ?",
+  "Vous accompagnez un proche malade ?",
+  "La maladie n'empêche pas la musique",
+  "Danser, oui, mais à votre rythme",
+  "Et si on dansait quand même ?",
+  "Aujourd'hui, on parle de danse",
+  "Une heure pour vous, en musique",
+  "Vous hésitez ? Parlons-en",
+  "Votre rythme sera le bon",
+  "Ici, on vient comme on est",
+]
+# Messages possibles, à marier avec n'importe quelle accroche. L'IA locale choisit parmi eux.
+pub_messages = [
+  "Des séances adaptées à chacun, sans performance.",
+  "Christelle vous explique tout, simplement.",
+  "On avance ensemble, en vous écoutant.",
+  "Accueil, échauffement adapté, danse, retour au calme.",
+  "Un premier échange, et on voit ensemble.",
+  "On danse en groupe, chacun à son rythme.",
+  "Un cadre attentif, des mouvements adaptés.",
+  "Vous faites ce que vous pouvez, et c'est très bien.",
+  "Posez vos questions à Christelle avant de venir.",
 ]
 
 [[activite.angles]]
@@ -133,12 +193,32 @@ hashtags = ["#DanseSanté", "#DanseAssise", "#EHPAD", "#AnimationSeniors", "#Ré
 # Textes par défaut d'une pub vidéo générée (25 caractères au plus par ligne).
 pub_accroche = ["Un atelier de danse", "sur chaise"]
 pub_message = ["Pour tous les résidents.", "Clé en main pour", "votre équipe."]
-# Autres textes, proposés à tour de rôle quand l'IA locale est absente.
-pub_textes = [
-  {accroche = ["Et si vos résidents", "dansaient ?"], message = ["Un atelier sur chaise,", "adapté à chacun."]},
-  {accroche = ["Danser,", "même assis"], message = ["De la musique, des gestes", "simples, un moment", "partagé."]},
-  {accroche = ["Animateurs, une idée", "pour vos résidents"], message = ["Un atelier de danse", "sur chaise,", "clé en main."]},
-  {accroche = ["La danse s'invite", "dans votre résidence"], message = ["On danse assis,", "avec les bras", "et le sourire."]},
+# Autres accroches : proposées à tour de rôle sans IA, et données en exemple à l'IA locale.
+pub_accroches = [
+  "Et si vos résidents dansaient ?",
+  "Danser, même assis",
+  "Animateurs, une idée pour vos résidents",
+  "La danse s'invite dans votre résidence",
+  "Une chaise suffit pour danser",
+  "Ce matin, le salon se met à danser",
+  "Une chanson, et les mains s'animent",
+  "Qui a dit qu'il fallait se lever ?",
+  "On pousse les tables, on danse",
+  "Vos résidents connaissent la chanson",
+  "Une idée pour votre programme ?",
+  "Bras, épaules, sourires : on danse",
+]
+# Messages possibles, à marier avec n'importe quelle accroche. L'IA locale choisit parmi eux.
+pub_messages = [
+  "Un atelier sur chaise, adapté à chacun.",
+  "De la musique, des gestes simples, un moment partagé.",
+  "Un atelier de danse sur chaise, clé en main.",
+  "On danse assis, avec les bras et le sourire.",
+  "Nous venons avec la musique et le déroulé.",
+  "Vous réunissez les résidents, on s'occupe du reste.",
+  "Chaque résident participe, à sa mesure.",
+  "L'atelier s'adapte au groupe présent.",
+  "Un atelier animé dans votre établissement.",
 ]
 
 [[activite.angles]]

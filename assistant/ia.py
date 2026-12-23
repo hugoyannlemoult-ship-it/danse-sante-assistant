@@ -1,15 +1,14 @@
 """L'IA locale : elle écrit, l'appli contrôle, Christelle décide.
 
 Un petit modèle de langue, exécuté sur l'ordinateur par Ollama, écrit en une fois plusieurs
-idées de pub (accroche et message). Il ne fabrique pas la vidéo et ne choisit pas les couleurs
-ni les pas : aux essais, il reprenait toujours les mêmes. L'appli tire donc des ambiances
-éloignées les unes des autres (`variantes.py`) et lui demande des mots pour chacune.
+accroches, et choisit pour chacune le message qui va avec. Il ne fabrique pas la vidéo.
 
-Un petit modèle se trompe souvent. Trois garde-fous, tous dans du code ordinaire :
-1. sa réponse suit un schéma JSON ;
-2. ses textes passent par `controler_texte` (règles des fiches, longueur, rien d'inventé) ; les
-   idées refusées, et elles seules, lui sont redemandées une fois avec la raison ;
-3. s'il échoue, s'il est trop lent ou absent, des textes des fiches prennent la place (`idees.py`).
+Un petit modèle se trompe souvent. On lui demande donc peu, et on vérifie :
+1. le message, qui informe, est choisi parmi des phrases des fiches : rien ne peut y être inventé ;
+2. l'accroche passe par `controler_texte` (règles des fiches, longueur, formules creuses, déjà vu) ;
+   il en écrit deux par idée et la première qui convient est gardée ;
+3. les idées refusées, et elles seules, lui sont redemandées une fois avec la raison ;
+4. s'il échoue, s'il est trop lent ou absent, des textes des fiches prennent la place (`idees.py`).
 """
 
 from __future__ import annotations
@@ -113,47 +112,61 @@ def ressemble(a: str, b: str) -> bool:
     return ma[:2] == mb[:2] or len(set(ma) & set(mb)) >= 0.6 * min(len(set(ma)), len(set(mb)))
 
 
-def controler_texte(accroche: str, message: str, deja_vues: list[str]) -> list[str]:
-    problemes = ecarts(f"{accroche} {message}")
-    problemes += [aide for motif, aide in INVENTIONS if re.search(motif, f"{accroche} {message}", re.IGNORECASE)]
-    for nom, texte in (("accroche", accroche), ("message", message)):
-        if len(texte) < 8:
-            problemes.append(f"{nom} trop courte" if nom == "accroche" else f"{nom} trop court")
-        elif couper(texte, LIGNES[nom]) is None:
-            problemes.append(f"{nom} : {LIGNES[nom] * 20} caractères au maximum (tu en as écrit {len(texte)})")
+def controler_texte(accroche: str, deja_vues: list[str]) -> list[str]:
+    """Ce qui ne va pas dans une accroche (vide si tout va bien)."""
+    problemes = ecarts(accroche)
+    problemes += [aide for motif, aide in INVENTIONS if re.search(motif, accroche, re.IGNORECASE)]
+    if creux := re.search(CREUX, accroche, re.IGNORECASE):
+        problemes.append(f"mot à éviter (« {creux.group()} »), dis quelque chose de concret et de gai")
+    if len(accroche) < 8:
+        problemes.append("accroche trop courte")
+    elif couper(accroche, LIGNES["accroche"]) is None:
+        problemes.append(f"{LIGNES['accroche'] * 20} caractères au maximum (tu en as écrit {len(accroche)})")
     if any(ressemble(accroche, vue) for vue in deja_vues):
-        problemes.append("cette accroche ressemble à une autre, trouve une autre idée")
+        problemes.append("ressemble à une autre accroche, trouve une autre idée")
     return problemes
 
 
 # --- Le modèle ---------------------------------------------------------------------------------
 
-CONSIGNE = """Tu écris de courtes pubs vidéo en français pour Danse Santé, l'association de danse de Christelle.
-Ton : chaleureux, simple, direct, vouvoiement. Des phrases que l'on dirait à une amie : concrètes, correctes, sans poésie ni jargon.
-- accroche : 6 mots au maximum ({a} caractères), elle donne envie.
-- message : 9 mots au maximum ({m} caractères), il rassure. Il complète l'accroche sans la répéter.
+CONSIGNE = """Tu écris l'accroche de courtes pubs vidéo en français pour Danse Santé, l'association de danse de Christelle.
+Parle comme une personne chaleureuse et drôle qui invite une voisine : mots de tous les jours, vouvoiement, français correct.
+Pour chaque idée :
+- a et b : deux accroches différentes, de 3 à 7 mots ({a} caractères au maximum). Concret : un geste, une chaise, une chanson, un rire, une hésitation. Jamais de formule vague comme « Laissez votre énergie vibrer ».
+- message : le numéro du message qui répond le mieux à tes accroches.
 Interdits : prix, « gratuit », chiffres, dates, horaires, lieux, promesse de guérison ou de bienfait médical, émojis.
-N'invente aucune information : sers-toi seulement de la fiche.
-Les idées doivent être très différentes les unes des autres. L'ambiance donne le ton ; ne décris pas les images."""
+Les idées doivent être très différentes les unes des autres. L'ambiance donne le ton."""
 
 
 # Une par idée, tirée au sort : sans elle, un petit modèle commence toujours par « Envie de… ».
-FORMES = ["une question courte", "une invitation à l'impératif", "une petite phrase qui rassure",
-          "une image ou une sensation liée à la danse", "ce que pourrait se dire le lecteur"]
+FORMES = [
+    "une question simple sur une envie ou un souvenir",
+    "une excuse du lecteur, retournée avec humour",
+    "une invitation directe et rassurante",
+    "un petit moment vécu pendant le cours",
+    "trois groupes de mots rythmés",
+    "un contraste entre ce que le lecteur redoute et ce qu'il va vivre",
+    "une phrase que se dit le lecteur",
+]
+
+# Les formules creuses qu'un petit modèle affectionne : elles sonnent bien et ne disent rien. Et des
+# mots qui supposent une fragilité du lecteur (« perdu », « inhibitions »), déplacés dans une pub.
+CREUX = (r"vibr|[ée]nergie|harmoni|reconnect|ressourc|s'exprimer|[ée]panoui|lib[ée]r|voyage|magie|souffle|[âa]me\b"
+         r"|int[ée]rieur|laissez-vous|votre corps|espace (de|pour|bienveillant)|sensation|instant pr[ée]sent|s'[ée]veill"
+         r"|\bperdue?\b|inhibition|rem[ée]mor|\bc'est ça\b|\b(bleu|violet|prune|rouge)")
 
 
 def _saison(jour: date) -> str:
     return ["hiver", "printemps", "été", "automne"][(jour.month % 12) // 3]
 
 
-def demande(activite: Activite, ambiances: list[str], deja_vues: list[str], jour: date, alea: random.Random) -> str:
+def demande(activite: Activite, ambiances: list[str], messages: list[list[str]], deja_vues: list[str], jour: date, alea: random.Random) -> str:
     """La fiche, puis une ligne par idée avec son sujet, sa forme et son ambiance."""
     lignes = [f"Activité : {activite.nom}", f"Public : {activite.public}", f"À faire comprendre : {activite.message_cle}",
               f"Saison : {_saison(jour)} ({MOIS[jour.month - 1]}). N'en parle que si c'est naturel."]
-    exemples = alea.sample(activite.pub_textes, min(2, len(activite.pub_textes)))
+    exemples = alea.sample(activite.pub_accroches, min(4, len(activite.pub_accroches)))
     if exemples:
-        lignes.append("Exemples de ton et de longueur, à ne pas recopier : "
-                      + " / ".join(f"« {' '.join(a)} » puis « {' '.join(m)} »" for a, m in exemples))
+        lignes.append("Le ton attendu, à ne pas recopier : " + " / ".join(exemples))
     if deja_vues:
         lignes.append("Accroches déjà utilisées, à ne pas imiter : " + " / ".join(deja_vues[:5]))
     angles = alea.sample(activite.angles, len(activite.angles))
@@ -161,14 +174,18 @@ def demande(activite: Activite, ambiances: list[str], deja_vues: list[str], jour
     for i, ambiance in enumerate(ambiances):
         angle = angles[i % len(angles)]
         sujet = re.sub(r"^Nouveau en \w+ : ", "", angle.sujet)
-        lignes.append(f"idee{i + 1}. Sujet : {sujet}. {angle.texte} Accroche : {formes[i % len(formes)]}. Ambiance : {ambiance}.")
+        lignes.append(f"idee{i + 1}. Sujet : {sujet}. {angle.texte} Accroche : {formes[i % len(formes)]}. Ambiance : {ambiance}. "
+                      + "Messages : " + " ".join(f"{n}) {m}" for n, m in enumerate(messages[i], 1)))
     return "\n".join(lignes)
 
 
-def schema(cles: list[str]) -> dict:
+def schema(choix: dict[str, int]) -> dict:
+    """`choix` : pour chaque idée, le nombre de messages proposés."""
     texte = {"type": "string"}
-    idee = {"type": "object", "properties": {"accroche": texte, "message": texte}, "required": ["accroche", "message"]}
-    return {"type": "object", "properties": {c: idee for c in cles}, "required": cles}
+    return {"type": "object", "required": list(choix), "properties": {
+        cle: {"type": "object", "required": ["a", "b", "message"], "properties": {
+            "a": texte, "b": texte, "message": {"type": "integer", "enum": list(range(1, n + 1))}}}
+        for cle, n in choix.items()}}
 
 
 class IALocale:
@@ -203,56 +220,62 @@ class IALocale:
             r = self._appel("/api/chat", {
                 "model": self.reglages.modele, "messages": messages, "format": format_, "stream": False, "think": False,
                 "keep_alive": "3m",  # puis la mémoire est rendue, pour la fabrication des vidéos
-                "options": {"temperature": 0.7, "num_predict": 400, "num_ctx": 3072}}, reste)
+                "options": {"temperature": 0.9, "num_predict": 400, "num_ctx": 3072}}, reste)
             return r["message"]["content"]
         except (OSError, ValueError, KeyError, TypeError) as e:
             raise IAIndisponible(str(e)) from e
 
-    def proposer(self, activite: Activite, ambiances: list[str], deja_vues: list[str],
+    def proposer(self, activite: Activite, ambiances: list[str], messages: list[list[str]], deja_vues: list[str],
                  jour: date | None = None, alea: random.Random | None = None) -> list[Texte | None]:
-        """Une accroche et un message, en lignes prêtes à afficher, par ambiance ; None si l'idée est refusée."""
+        """Pour chaque ambiance, une accroche et un des `messages` proposés ; None si l'idée est refusée."""
         limite = time.monotonic() + self.reglages.delai_s
         if not self._verrou.acquire(timeout=self.reglages.delai_s):
             raise IAIndisponible("déjà occupée")
         try:
-            idees: dict[str, Texte | None] = {f"idee{i + 1}": None for i in range(len(ambiances))}
-            vues, debuts = list(deja_vues), set()
-            messages = [{"role": "system", "content": CONSIGNE.format(a=LIGNES["accroche"] * 20, m=LIGNES["message"] * 20)},
-                        {"role": "user", "content": demande(activite, ambiances, deja_vues, jour or date.today(),
-                                                            alea or random.SystemRandom())}]
+            possibles = {f"idee{i + 1}": m for i, m in enumerate(messages)}
+            idees: dict[str, Texte | None] = dict.fromkeys(possibles)
+            vues, debuts = [*deja_vues, *activite.pub_accroches], set()  # il aime recopier ses exemples
+            echange = [{"role": "system", "content": CONSIGNE.format(a=LIGNES["accroche"] * 20)},
+                       {"role": "user", "content": demande(activite, ambiances, messages, deja_vues, jour or date.today(),
+                                                           alea or random.SystemRandom())}]
             for _ in range(ESSAIS):
                 manquantes = [c for c, texte in idees.items() if texte is None]
                 if not manquantes:
                     break
                 try:
-                    brut = self._converser(messages, schema(manquantes), limite)
+                    brut = self._converser(echange, schema({c: len(possibles[c]) for c in manquantes}), limite)
                 except IAIndisponible:
                     if len(manquantes) == len(idees):
                         raise
                     break  # les idées déjà acceptées restent bonnes
                 refus = []
                 for cle in manquantes:
-                    accroche, message, problemes = self._lire(brut, cle, vues)
-                    debut = accroche.split(" ")[0]
-                    if debut in debuts:
-                        problemes.append(f"commence par un autre mot que « {debut} »")
+                    accroche, message, problemes = self._lire(brut, cle, possibles[cle], vues, debuts)
                     if problemes:
                         refus.append(f"{cle} : {', '.join(problemes)}")
                     else:
                         vues.append(accroche)
-                        debuts.add(debut)
+                        debuts.add(accroche.split(" ")[0])
                         idees[cle] = (couper(accroche, LIGNES["accroche"]), couper(message, LIGNES["message"]))
-                messages += [{"role": "assistant", "content": brut},
-                             {"role": "user", "content": "À corriger. " + " ; ".join(refus) + ". Réécris seulement ces idées."}]
+                echange += [{"role": "assistant", "content": brut},
+                            {"role": "user", "content": "À corriger. " + " ; ".join(refus) + ". Réécris seulement ces idées."}]
             return list(idees.values())
         finally:
             self._verrou.release()
 
     @staticmethod
-    def _lire(brut: str, cle: str, vues: list[str]) -> tuple[str, str, list[str]]:
+    def _lire(brut: str, cle: str, messages: list[str], vues: list[str], debuts: set[str]) -> tuple[str, str, list[str]]:
+        """La première des deux accroches qui convient, sinon les raisons du refus de la dernière."""
         try:
             idee = json.loads(brut)[cle]
-            accroche, message = nettoyer(idee["accroche"]), nettoyer(idee["message"])
-        except (ValueError, KeyError, TypeError):
+            accroches, message = [nettoyer(idee["a"]), nettoyer(idee["b"])], messages[int(idee["message"]) - 1]
+        except (ValueError, KeyError, TypeError, IndexError):
             return "", "", ["réponse illisible"]
-        return accroche, message, controler_texte(accroche, message, vues)
+        for accroche in accroches:
+            problemes = controler_texte(accroche, vues)
+            debut = accroche.split(" ")[0]
+            if debut in debuts:
+                problemes.append(f"commence par un autre mot que « {debut} »")
+            if not problemes:
+                break
+        return accroche, message, problemes

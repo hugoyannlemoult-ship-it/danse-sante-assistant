@@ -6,10 +6,10 @@ charte, et qui varient à chaque vidéo. Les vingt styles retirés le 23/12/2026
 
 | Style | Code | Description | Fabrication (4 cœurs, sans carte graphique) |
 |---|---|---|---|
-| Coucher de soleil | `silhouettes` | Des silhouettes dansent devant la mer, dans la lumière du soir. | 35 s |
-| Néons | `neon` | Des enseignes lumineuses qui s'allument sur un mur de briques. | 14 s |
-| Lucioles | `lucioles` | Des points de lumière se rassemblent la nuit et forment les danseurs. | 13 s |
-| Papier et lumière | `lanterne` | Un paysage en papier découpé, éclairé de l'intérieur. | 17 s |
+| Coucher de soleil | `silhouettes` | Des silhouettes dansent devant la mer, dans la lumière du soir. | 48 s |
+| Néons | `neon` | Des enseignes lumineuses qui s'allument sur un mur de briques. | 24 s |
+| Lucioles | `lucioles` | Des points de lumière se rassemblent la nuit et forment les danseurs. | 22 s |
+| Papier et lumière | `lanterne` | Un paysage en papier découpé, éclairé de l'intérieur. | 26 s |
 
 La liste lue par l'application est `styles.json` ; l'image de chaque style est `apercus/CODE.jpg`.
 
@@ -21,11 +21,24 @@ La liste lue par l'application est `styles.json` ; l'image de chaque style est `
 Une variante décrit le reste. Les choix possibles sont dans `variantes.json` :
 
 ```json
-{"teinte": "violet", "scene": "duo", "vedette": "nadia", "pas": "salsa",
- "assis": "un", "miroir": false, "graine": 42}
+{"teinte": "violet", "scene": "rencontre", "decor": "deux", "vedette": "nadia", "pas": "ensemble",
+ "texte": "mots", "assis": "un", "miroir": false, "graine": 42}
 ```
 
-`assis` vaut `un`, `tous` (Danse Assise) ou `aucun` ; `graine` décide du décor et des autres danseurs.
+`assis` vaut `un`, `tous` (Danse Assise) ou `aucun` ; `graine` décide des autres danseurs et de
+leur groupe final. `scene` est la mise en scène, ce qui change le plus d'une pub à l'autre :
+
+| `scene` | Ce qu'on voit |
+|---|---|
+| `rencontre` | Deux personnes se rejoignent et dansent en couple |
+| `rejoindre` | Une personne seule, puis d'autres viennent la rejoindre |
+| `portraits` | Des gros plans, un danseur à la fois |
+| `travelling` | La caméra longe une file de danseurs |
+| `ronde` | Une ronde tourne |
+| `croisements` | Les danseurs échangent leurs places |
+| `bras` | Des bras qui se lèvent, puis la caméra découvre le corps |
+| `horizon` | Une personne arrive de loin |
+
 Dans l'application, `assistant/variantes.py` choisit la variante pour s'éloigner des pubs précédentes.
 
 ## Changer les textes et refaire les vidéos
@@ -55,11 +68,13 @@ et `--variante` doivent se trouver dans ce dossier.
 
 ## Comment c'est fait
 
-- `danseurs.js` : les sept danseurs et leurs pas. Une fonction `pose(personnage, t)` calcule la
-  position du corps ; chaque style la dessine à sa façon.
+- `danseurs.js` : les sept danseurs, leurs pas et leur dessin, en silhouette ou en contour.
+- `danseurs/` : les corps 3D et les mouvements captés sur de vrais danseurs ([mode d'emploi et droits](danseurs/README.md)).
 - `variante.js` : applique la variante avant de charger le film.
+- `mise-en-scene.js` : les huit récits. Chacun est une suite de plans qui donne la place des danseurs
+  en mètres et le mouvement d'une caméra en perspective.
 - `commun.js` : format, durée, moments des coupes (calés sur la musique) et écran de fin.
-- `base2d.js` : plans, placements et textes.
+- `base2d.js` : plans, contours et animation des textes.
 - `films/` : un fichier par style. Chacun exporte `creer(textes)`, qui renvoie `dessine(t)`.
 - `musique.py` : une valse originale par style et la signature sonore, synthétisées.
 - `rendre.mjs` : filme la page image par image, puis ajoute la musique.
@@ -70,5 +85,9 @@ et `--variante` doivent se trouver dans ce dossier.
   (révision `439b98a`), licence MIT (`moteurs/LICENCE-MIT.txt`), adapté. Son fichier `LICENSE` précise que
   les films réalisés avec la bibliothèque appartiennent à leur auteur, usage commercial compris, sans
   mention obligatoire.
+- `danseurs/` : corps et mouvements de vrais danseurs, libres d'usage ; sources dans
+  [danseurs/README.md](danseurs/README.md).
 - `polices/Quicksand.ttf` : Google Fonts, licence SIL OFL 1.1.
+- Danseurs : mouvements de la base CMU et corps Anny, réutilisables sans restriction
+  ([détail](danseurs/README.md)).
 - Musique : composée et synthétisée pour ce projet. Pas de voix.

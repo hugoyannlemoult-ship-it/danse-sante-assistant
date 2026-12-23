@@ -3,24 +3,24 @@
     "code": "silhouettes",
     "nom": "Coucher de soleil",
     "description": "Des silhouettes dansent devant la mer, dans la lumière du soir.",
-    "duree_rendu_s": 35
+    "duree_rendu_s": 48
   },
   {
     "code": "neon",
     "nom": "Néons",
     "description": "Des enseignes lumineuses qui s'allument sur un mur de briques.",
-    "duree_rendu_s": 14
+    "duree_rendu_s": 24
   },
   {
     "code": "lucioles",
     "nom": "Lucioles",
     "description": "Des points de lumière se rassemblent la nuit et forment les danseurs.",
-    "duree_rendu_s": 13
+    "duree_rendu_s": 22
   },
   {
     "code": "lanterne",
     "nom": "Papier et lumière",
     "description": "Un paysage en papier découpé, éclairé de l'intérieur.",
-    "duree_rendu_s": 17
+    "duree_rendu_s": 26
   }
 ]

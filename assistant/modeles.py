@@ -57,7 +57,8 @@ class Activite:
     hashtags: tuple[str, ...] = ()
     pub_accroche: tuple[str, ...] = ()  # textes par défaut d'une pub vidéo générée
     pub_message: tuple[str, ...] = ()
-    pub_textes: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = ()  # autres (accroche, message)
+    pub_accroches: tuple[str, ...] = ()  # autres accroches
+    pub_messages: tuple[str, ...] = ()  # messages qui vont avec toutes les accroches
 
 
 @dataclass(frozen=True)

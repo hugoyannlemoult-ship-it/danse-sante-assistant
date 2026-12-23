@@ -1,4 +1,4 @@
-"""Faire varier les pubs d'un même style : couleurs, danseurs, pas, placements, décor, musique.
+"""Faire varier les pubs d'un même style : couleurs, danseurs, pas, récit, décor, musique.
 
 Un style décrit une technique (néon, papier…). Une **variante** décrit une pub précise dans ce
 style. Les possibilités sont dans `videos/styles/variantes.json`, lu aussi par le moteur
@@ -15,8 +15,8 @@ import random
 from pathlib import Path
 
 # Ce qui se remarque le plus d'une pub à l'autre pèse le plus lourd.
-POIDS = {"teinte": 3, "scene": 3, "vedette": 2, "pas": 2}
-LISTES = {"teinte": "teintes", "scene": "scenes", "vedette": "vedettes", "pas": "pas"}
+POIDS = {"scene": 5, "teinte": 3, "decor": 2, "vedette": 2, "pas": 2, "texte": 1}
+LISTES = {"scene": "scenes", "teinte": "teintes", "decor": "decors", "vedette": "vedettes", "pas": "pas", "texte": "textes"}
 TIRAGES = 200
 RECENTES = 8  # nombre de pubs du même style comparées en détail
 ASSISE = "Danse Assise"
@@ -65,11 +65,17 @@ def completer(variante: dict, activite: str, alea: random.Random | None = None) 
 
 
 def decrire(catalogue: dict | None, variante: dict | None) -> str:
-    """Résumé lisible, ex. « bleu nuit, calme ; deux personnes ensemble ; pas de côté, simples »."""
+    """Résumé lisible, ex. « deux personnes se rejoignent ; bleu nuit, calme ; pas de côté, simples »."""
     if not catalogue or not variante:
         return ""
-    noms = [catalogue[d].get(variante.get(d)) for d in ("teinte", "scene", "pas")]
+    noms = [catalogue[d].get(variante.get(d)) for d in ("scene", "teinte", "pas")]
     return " ; ".join(n for n in noms if n)
+
+
+def ton(catalogue: dict | None, variante: dict | None) -> str:
+    """Le ton de la teinte sans sa couleur, ex. « calme » pour « bleu nuit, calme »."""
+    teinte = (catalogue or {}).get("teinte", {}).get((variante or {}).get("teinte"), "")
+    return teinte.partition(", ")[2]
 
 
 def choisir_musique(musiques: dict[str, dict], activite: str, passees: list[str],
