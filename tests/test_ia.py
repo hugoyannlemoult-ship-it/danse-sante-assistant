@@ -23,13 +23,14 @@ from test_web import _calculer
 RACINE = Path(__file__).resolve().parent.parent
 ACTIVITES = charger_activites(RACINE / "config" / "activites.toml")
 BIEN_ETRE = ACTIVITES["bien_etre"]
-IDEES = [("Laissez la musique vous porter", "Chacun danse comme il le sent."),
-         ("Un pas, puis un autre", "On apprend ensemble, sans se presser."),
-         ("Qui danse avec vous ?", "Le groupe vous attend avec le sourire.")]
+IDEES = [("On enlève les chaussures ?", "Et hop, on danse !"),
+         ("Qui danse avec vous ?", "Votre voisine danse déjà"),
+         ("Les chaises sont poussées", "On met la musique ?")]
+MESSAGES = [["Premier message.", "Deuxième message."]] * 3
 
 
-def reponse(*textes, premiere=1):
-    return {f"idee{i}": {"accroche": a, "message": m} for i, (a, m) in enumerate(textes, premiere)}
+def reponse(*accroches, premiere=1, message=2):
+    return {f"idee{i}": {"a": a, "b": b, "message": message} for i, (a, b) in enumerate(accroches, premiere)}
 
 
 @pytest.fixture
@@ -95,18 +96,17 @@ def test_nettoyer():
     assert nettoyer("On danse?") == "On danse ?"
 
 
-@pytest.mark.parametrize("accroche, message, attendu", [
-    ("Dansez dès lundi 5", "Le groupe vous attend.", "chiffre"),
-    ("La danse guérit tout", "Le groupe vous attend.", ""),
-    ("Venez danser avec nous", "Un cours offert pour vous.", "prix"),
-    ("Viens danser avec tes amis", "Le groupe vous attend.", "vouvoie"),
-    ("Venez danser avec nous", "Tout le matériel est fourni.", "n'invente rien"),
-    ("Qui danse avec vous ce soir ?", "Le groupe vous attend.", "ressemble"),
-    ("Venez danser avec nous toute l'année dans une ambiance joyeuse", "Le groupe vous attend.", "maximum"),
+@pytest.mark.parametrize("accroche, attendu", [
+    ("Dansez dès lundi 5", "chiffre"),
+    ("Premier cours gratuit", "Gratuit"),
+    ("Un cours offert pour vous", "prix"),
+    ("Viens danser avec tes amis", "vouvoie"),
+    ("Laissez votre énergie vibrer", "creuse"),
+    ("Qui danse avec vous ce soir ?", "ressemble"),
+    ("Venez danser avec nous toute l'année dans une ambiance joyeuse", "maximum"),
 ])
-def test_textes_refuses(accroche, message, attendu):
-    problemes = controler_texte(accroche, message, ["Qui danse avec vous ?"])
-    assert problemes and attendu in " ".join(problemes)
+def test_accroches_refusees(accroche, attendu):
+    assert attendu in " ".join(controler_texte(accroche, ["Qui danse avec vous ?"]))
 
 
 def test_ressemble():
@@ -116,12 +116,11 @@ def test_ressemble():
 
 @pytest.mark.parametrize("activite", ACTIVITES.values(), ids=lambda a: a.code)
 def test_textes_des_fiches_utilisables(activite):
-    textes = idees.textes_de_reserve(activite, [], 99)
-    assert len(textes) >= 5
-    for accroche, message in textes:
-        assert len(accroche) <= 2 and len(message) <= 3
-        assert all(len(x) <= 25 for x in accroche + message)
-        assert not ecarts(" ".join(accroche + message))
+    assert len(activite.pub_accroches) >= 10 and len(activite.pub_messages) >= 9
+    for textes, lignes in ((activite.pub_accroches, 2), (activite.pub_messages, 3)):
+        for texte in textes:
+            assert couper(texte, lignes), texte
+            assert not ecarts(texte), texte
 
 
 # --- Conversation avec le modèle ---
@@ -129,37 +128,45 @@ def test_textes_des_fiches_utilisables(activite):
 def test_trois_idees_du_premier_coup(ollama):
     ia, recues = ollama(reponse(*IDEES))
     assert ia.prete()
-    textes = ia.proposer(BIEN_ETRE, ["bleu", "rouge", "violet"], ["Déjà vue"], alea=random.Random(1))
+    textes = ia.proposer(BIEN_ETRE, ["bleu", "rouge", "violet"], MESSAGES, ["Déjà vue"], alea=random.Random(1))
     assert [" ".join(a) for a, _ in textes] == [a for a, _ in IDEES]
+    assert textes[0][1] == ["Deuxième message."]
     assert len(recues) == 1
     demande = recues[0]["messages"][1]["content"]
     assert "Déjà vue" in demande and "Ambiance : rouge" in demande and "Nouveau en" not in demande
+    assert "2) Deuxième message." in demande
+
+
+def test_la_seconde_accroche_remplace_la_premiere(ollama):
+    ia, recues = ollama(reponse(("Un cours gratuit", "Et hop, on danse !"), *IDEES[1:]))
+    textes = ia.proposer(BIEN_ETRE, ["a", "b", "c"], MESSAGES, [])
+    assert textes[0][0] == ["Et hop, on danse !"] and len(recues) == 1
 
 
 def test_seule_l_idee_refusee_est_redemandee(ollama):
-    mauvaise = ("Un cours gratuit", "Le groupe vous attend.")
+    mauvaise = ("Un cours offert", "Un cours gratuit")
     ia, recues = ollama(reponse(IDEES[0], mauvaise, IDEES[2]), reponse(IDEES[1], premiere=2))
-    textes = ia.proposer(BIEN_ETRE, ["a", "b", "c"], [])
+    textes = ia.proposer(BIEN_ETRE, ["a", "b", "c"], MESSAGES, [])
     assert " ".join(textes[1][0]) == IDEES[1][0]
     assert recues[1]["format"]["required"] == ["idee2"] and "Gratuit" in recues[1]["messages"][-1]["content"]
 
 
 def test_accroches_qui_commencent_pareil(ollama):
-    pareille = ("Laissez vos soucis au vestiaire", "Le groupe vous attend.")
-    ia, recues = ollama(reponse(IDEES[0], pareille, IDEES[2]), reponse(IDEES[1], premiere=2))
-    ia.proposer(BIEN_ETRE, ["a", "b", "c"], [])
-    assert "un autre mot que « Laissez »" in recues[1]["messages"][-1]["content"]
+    pareilles = ("On oublie sa journée", "On chante un peu, aussi")
+    ia, recues = ollama(reponse(IDEES[0], pareilles, IDEES[2]), reponse(IDEES[1], premiere=2))
+    ia.proposer(BIEN_ETRE, ["a", "b", "c"], MESSAGES, [])
+    assert "un autre mot que « On »" in recues[1]["messages"][-1]["content"]
 
 
 def test_idee_toujours_refusee_ou_illisible(ollama):
-    ia, _ = ollama(reponse(IDEES[0], IDEES[0], IDEES[2]), "pas du JSON")
-    textes = ia.proposer(BIEN_ETRE, ["a", "b", "c"], [])
+    ia, _ = ollama(reponse(IDEES[0], (IDEES[0][0],) * 2, IDEES[2]), "pas du JSON")
+    textes = ia.proposer(BIEN_ETRE, ["a", "b", "c"], MESSAGES, [])
     assert textes[0] and textes[1] is None and textes[2]
 
 
 def test_ia_arretee(ollama):
     with pytest.raises(IAIndisponible):
-        ollama()[0].proposer(BIEN_ETRE, ["a"], [])
+        ollama()[0].proposer(BIEN_ETRE, ["a"], [["Un message."]], [])
     assert not IALocale(Reglages(True, "petit", "http://127.0.0.1:9")).prete()
     assert not IALocale(Reglages(True, "autre", ollama()[0].reglages.adresse)).prete()  # modèle pas téléchargé
 
@@ -176,14 +183,13 @@ def test_reglages(tmp_path):
 def test_idees_sans_ia(generateur):
     r = idees.proposer(generateur, None, BIEN_ETRE, "neon")
     assert not r["ia"] and len(r["idees"]) == 3
-    for cle in ("teinte", "scene"):
-        assert len({i["variante"][cle] for i in r["idees"]}) >= 2
+    assert len({i["variante"]["scene"] for i in r["idees"]}) == 3
     assert len({i["musique"] for i in r["idees"]}) == 3
     assert len({" ".join(i["accroche"]) for i in r["idees"]}) == 3
 
 
 def test_idees_completees_par_les_fiches(generateur, ollama):
-    ia, _ = ollama(reponse(IDEES[0], IDEES[0], IDEES[2]), "pas du JSON")
+    ia, _ = ollama(reponse(IDEES[0], (IDEES[0][0],) * 2, IDEES[2]), "pas du JSON")
     r = idees.proposer(generateur, ia, BIEN_ETRE, "neon")
     assert r["ia"] and [i["source"] for i in r["idees"]] == ["ia", "fiche", "ia"]
 
@@ -213,9 +219,10 @@ def test_l_ia_et_le_rendu_chacun_son_tour(generateur, monkeypatch):
     assert journal == ["video 1", "ia", "video 2"]
 
 
-def test_texte_de_reserve_le_plus_ancien():
-    toutes = [" ".join(a) for a, _ in idees.textes_de_reserve(BIEN_ETRE, [], 99)]
-    assert " ".join(idees.textes_de_reserve(BIEN_ETRE, toutes, 1)[0][0]) == toutes[-1]
+def test_le_texte_le_plus_ancien_revient_en_premier():
+    alea = random.Random(1)
+    assert idees.moins_utilises(["a", "b", "c"], ["B", "a", "c"], alea) == ["c", "a", "b"]
+    assert idees.moins_utilises(["a", "b", "c"], ["a", "b"], alea)[0] == "c"
 
 
 def test_autres_idees_sans_repetition(generateur):

@@ -17,8 +17,9 @@ sans abonnement.
 | IA locale qui écrit les textes, moteur à règles pour l'image | Rapide, contrôlable, marche sans IA | L'image ne varie que dans les limites prévues | 0 € |
 
 ## Décision
-La troisième. Le modèle `gemma3:4b`, lancé par Ollama, écrit trois idées à la fois. L'appli choisit
-les couleurs, les danseurs, les pas, les placements et la musique en s'éloignant des pubs déjà faites.
+La troisième. Le modèle `gemma3:4b`, lancé par Ollama, écrit trois accroches à la fois et choisit
+le message parmi les phrases des fiches. L'appli choisit la mise en scène, les couleurs, les danseurs,
+les pas et la musique en s'éloignant des pubs déjà faites.
 
 ## Justification
 - Mesuré sur 4 cœurs, sans carte graphique : [essai du 23/12/2026](../essais/2026-12-23-ia-locale.md).

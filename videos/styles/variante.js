@@ -2,11 +2,12 @@
 //
 // `appliquer(variante)` doit être appelé AVANT d'importer le film : les films lisent la teinte et
 // les placements au chargement. Sans variante, le style garde son aspect par défaut.
-// Variante : { teinte, vedette, pas, scene, assis, miroir, graine }, choisie par
+// Variante : { teinte, vedette, pas, scene, decor, texte, assis, miroir, graine }, choisie par
 // assistant/variantes.py parmi les possibilités de variantes.json.
 import { semer } from './moteurs/lib-decoupe.js';
 import { TROUPE, PERSONNAGES, choisirPas } from './danseurs.js';
-import { SOLO, TRIO, DIAGONALE, retourner } from './base2d.js';
+import { animation, retourner } from './base2d.js';
+import { mettreEnScene } from './mise-en-scene.js';
 
 // --- Couleurs ------------------------------------------------------------------------------
 // On tourne la teinte dans l'espace OKLCH, qui garde la clarté perçue : un texte lisible sur
@@ -75,29 +76,21 @@ export function suivreTeinte(dominante) {
   CanvasGradient.prototype.addColorStop = function (o, c) { ajouter.call(this, o, actif ? teinter(c) : c); };
 }
 
-// --- Danseurs et placements ----------------------------------------------------------------
-const QUATUOR = [['nadia', 175, 1570, 238], ['claire', 420, 1625, 238], ['marc', 660, 1625, 238], ['paul', 905, 1570, 238]];
-const QUINTETTE = [['nadia', 350, 1440, 215], ['paul', 730, 1440, 215], ['claire', 205, 1600, 255], ['marc', 875, 1600, 255], ['odile', 540, 1655, 285]];
-const ZIGZAG = [['marc', 775, 1090, 285], ['claire', 300, 1370, 285], ['odile', 760, 1700, 300]];
-const SCENES = {
-  soliste: {},
-  duo: { solo: [['couple', 540, 1600, 470]], trio: QUATUOR },
-  vedette: { solo: [['marc', 200, 1480, 255], ['nadia', 880, 1480, 255], ['claire', 540, 1610, 455]], trio: QUINTETTE, diagonale: ZIGZAG },
-  groupe: { solo: [['nadia', 232, 1560, 300], ['marc', 848, 1560, 300], ['claire', 540, 1625, 340]], trio: [['claire', 330, 1615, 330], ['marc', 750, 1615, 330]], diagonale: ZIGZAG },
-};
-const remplacer = (tableau, contenu) => contenu && tableau.splice(0, tableau.length, ...contenu);
+// --- Danseurs, récit et décor ---------------------------------------------------------------
+export let decorChoisi = 0; // trois décors par style : chaque film décide de ce qu'ils changent
+const ROLES = ['claire', 'marc', 'odile', 'nadia', 'paul', 'mei', 'ines'];
 
 export function appliquer(v) {
-  semer(v.graine | 0); teinteChoisie = v.teinte;
+  semer(v.graine | 0); teinteChoisie = v.teinte; decorChoisi = ({ un: 0, deux: 1, trois: 2 })[v.decor] ?? 0;
   // La vedette prend le premier rôle ; la graine distribue les autres personnages.
   const hasard = i => Math.abs(Math.sin((v.graine % 9973) * (i + 1) * 12.9898) * 43758.5453) % 1;
   const vedette = v.vedette in PERSONNAGES ? v.vedette : 'claire';
   const autres = Object.keys(PERSONNAGES).filter(n => n !== vedette).map((n, i) => [hasard(i), n]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-  ['claire', 'marc', 'odile', 'nadia', 'paul'].forEach((role, i) => {
-    Object.assign(TROUPE[role], PERSONNAGES[i ? autres[i - 1] : vedette], { assis: v.assis === 'tous' || (v.assis === 'un' && role === 'odile') });
+  const copies = Object.fromEntries(Object.entries(PERSONNAGES).map(([n, p]) => [n, { ...p }]));
+  ROLES.forEach((role, i) => {
+    Object.assign(TROUPE[role], copies[i ? autres[i - 1] : vedette], { assis: v.assis === 'tous' || (v.assis === 'un' && role === 'odile') });
   });
-  choisirPas(v.pas, v.graine);
-  const s = SCENES[v.scene] ?? {};
-  remplacer(SOLO, s.solo); remplacer(TRIO, s.trio); remplacer(DIAGONALE, s.diagonale);
+  choisirPas(v.pas, v.graine); mettreEnScene(v);
+  if (v.texte) animation.mode = v.texte;
   retourner.actif = !!v.miroir;
 }

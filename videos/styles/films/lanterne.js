@@ -1,9 +1,10 @@
 // Style « Papier et lumière » : couches de papier découpé éclairées par l'arrière, lanternes et pleine lune.
-import { vnoise, eio, mulberry, TAU } from '../moteurs/lib-decoupe.js';
+import { vnoise, mulberry } from '../moteurs/lib-decoupe.js';
 import { TEXTES, chargerPolice } from '../charte.js';
-import { sansTeinte, suivreTeinte } from '../variante.js';
+import { decorChoisi, sansTeinte, suivreTeinte } from '../variante.js';
 import { L, H, DUREE, toile } from '../commun.js';
-import { plan, SOLO, TRIO, uni, danser, ecrire, decor, grain, cercle } from '../base2d.js';
+import { uni, danser, ecrire, decor, grain, cercle } from '../base2d.js';
+import { scene, visible, poserCouche } from '../mise-en-scene.js';
 
 export async function creer(textes) {
   await chargerPolice(); suivreTeinte(262);
@@ -25,16 +26,22 @@ export async function creer(textes) {
     ctx.fillStyle = rouge ? '#ee2730' : '#ff9c45'; ctx.fillRect(x - 23 * s, y + 34 * s, 46 * s, 9 * s);
   }
   return function dessine(t) {
-    const { n, u } = plan(t), derive = t / DUREE; ctx.drawImage(ciel, 0, 0);
-    const ly = [1010, 960, 1060][n], lr = [430, 330, 380][n];
-    const halo = ctx.createRadialGradient(540, ly, lr * 0.8, 540, ly, lr * 2); halo.addColorStop(0, 'rgba(255,240,200,.55)'); halo.addColorStop(1, 'rgba(255,240,200,0)'); ctx.fillStyle = halo; ctx.fillRect(0, 0, L, H);
-    ctx.fillStyle = '#fff3cf'; cercle(ctx, 540, ly, lr); ctx.fill(); ctx.fillStyle = 'rgba(236,205,140,.35)'; for (const [a, b, c] of [[-0.4, -0.3, 0.2], [0.35, 0.1, 0.13], [-0.1, 0.45, 0.24], [0.2, -0.55, 0.1]]) { cercle(ctx, 540 + a * lr, ly + b * lr, c * lr); ctx.fill(); }
-    couches.slice(0, 3).forEach((c, i) => ctx.drawImage(c, -20 - 90 * (i + 1) / 2 * derive * 1.6, 0));
-    for (let i = 0; i < (n ? 9 : 5); i++) { const s = 0.5 + (i * 0.37 % 1) * 0.6, x = (i * 233 + 90) % L; if (Math.abs(x - 540) < 150) continue; const y = 1650 - ((t * 38 * s + i * 310) % 1050); sansTeinte(() => lanterne(x + 16 * Math.sin(t + i), y, s, i % 3 === 1)); }
-    ctx.drawImage(couches[3], -40 - 150 * derive, 0);
-    ctx.save(); ctx.shadowColor = 'rgba(255,214,140,.95)'; ctx.shadowBlur = 0;
-    for (const d of n ? TRIO : SOLO) { const e = [d[0], d[1], d[2] + 70, d[3]]; ctx.save(); ctx.translate(-5, -4); danser(ctx, e, t, uni(ctx, '#ffd48c')); ctx.restore(); danser(ctx, e, t, uni(ctx, '#0b1440')); }
-    ctx.restore(); ctx.drawImage(devant, -60 - 200 * derive, 30); ctx.drawImage(texture, 0, 0);
+    const { camera: c, qui } = scene(t), derive = t / DUREE, zoom = (c.zoom / 330) ** 0.3; ctx.drawImage(ciel, 0, 0);
+    // La lune : derrière les danseurs, sur le côté, ou petite et haute avec beaucoup de lanternes.
+    const [mx, my, mr, nombre] = [[540, 1000, 390, 9], [800, 900, 230, 9], [270, 800, 130, 18]][decorChoisi], lr = mr * zoom, lx = 540 + (mx - 540) * zoom - c.x * 50, ly = my - 40 * derive;
+    const halo = ctx.createRadialGradient(lx, ly, lr * 0.8, lx, ly, lr * 2); halo.addColorStop(0, 'rgba(255,240,200,.55)'); halo.addColorStop(1, 'rgba(255,240,200,0)'); ctx.fillStyle = halo; ctx.fillRect(0, 0, L, H);
+    ctx.fillStyle = '#fff3cf'; cercle(ctx, lx, ly, lr); ctx.fill(); ctx.fillStyle = 'rgba(236,205,140,.35)'; for (const [a, b, r] of [[-0.4, -0.3, 0.2], [0.35, 0.1, 0.13], [-0.1, 0.45, 0.24], [0.2, -0.55, 0.1]]) { cercle(ctx, lx + a * lr, ly + b * lr, r * lr); ctx.fill(); }
+    couches.slice(0, 3).forEach((image, i) => poserCouche(ctx, image, c, 14 - 5 * i, -150 - 60 * (i + 1) * derive));
+    const envol = nombre === 18 ? 70 : 38;
+    for (let i = 0; i < nombre; i++) { const s = 0.5 + (i * 0.37 % 1) * 0.6, x = (i * 233 + 90) % L; if (nombre < 18 && Math.abs(x - lx) < 150) continue; const y = 1650 - ((t * envol * s + i * 310) % 1050); sansTeinte(() => lanterne(x + 16 * Math.sin(t + i) - c.x * 90 * s, y, s, i % 3 === 1)); }
+    poserCouche(ctx, couches[3], c, 2, -150 - 60 * derive);
+    for (const d of qui) {
+      if (!visible(d)) continue;
+      const e = [d[0], d[1], d[2] + 50, d[3]], b = Math.max(3, d[3] / 90);
+      ctx.save(); ctx.translate(-b, -b * 0.8); danser(ctx, e, t, uni(ctx, '#ffd48c')); ctx.restore(); danser(ctx, e, t, uni(ctx, '#0b1440'));
+    }
+    // Les sapins du premier plan sortent du cadre quand la caméra s'approche.
+    ctx.drawImage(devant, -150 - 70 * derive - c.x * 40, 30 + Math.max(0, c.zoom - 330) * 0.5); ctx.drawImage(texture, 0, 0);
     ecrire(ctx, t, textes, TEXTES);
     return ecran;
   };

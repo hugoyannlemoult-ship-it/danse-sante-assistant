@@ -180,6 +180,9 @@ class Generateur:
     def accroches_passees(self) -> list[str]:
         return [" ".join(g["textes"]["accroche"]) for g in self.lister()]
 
+    def messages_passes(self) -> list[str]:
+        return [" ".join(g["textes"]["message"]) for g in self.lister()]
+
     # --- Actions de Christelle -------------------------------------------------------------
 
     def demander(self, demande: dict) -> dict:

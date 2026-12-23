@@ -1,5 +1,5 @@
 // Outils communs aux styles dessinés en 2D : textes, placements, danseurs, textures.
-import { clamp, back, mulberry, TAU } from './moteurs/lib-decoupe.js';
+import { clamp, back, eo, mulberry, TAU } from './moteurs/lib-decoupe.js';
 import { L, H, TEMPS, COUPES, toile, tailleQuiTient } from './commun.js';
 import { dessiner, contours as contoursDe } from './danseurs.js';
 
@@ -8,11 +8,6 @@ export function plan(t) {
   if (t < COUPES.message) return { n: 0, u: t };
   return t < COUPES.fin ? { n: 1, u: t - COUPES.message } : { n: 2, u: t - COUPES.fin };
 }
-
-// Placements : [personnage, x, pieds, pixels par mètre].
-export const SOLO = [['claire', 540, 1600, 520]];
-export const TRIO = [['claire', 235, 1600, 300], ['odile', 540, 1640, 300], ['marc', 835, 1600, 300]];
-export const DIAGONALE = [['claire', 290, 1090, 285], ['marc', 775, 1370, 285], ['odile', 320, 1700, 300]];
 
 // Retourne le dessin déjà posé sur un calque (gauche et droite échangées), avant d'écrire les textes.
 let copie;
@@ -30,47 +25,67 @@ export function danser(ctx, [nom, x, y, k], t, peindre) {
 }
 export const uni = (ctx, couleur) => (partie, regle) => { ctx.fillStyle = couleur; ctx.fill(regle); };
 // Contours en pixels : tous (danseurs, vides entre bras et buste), ou seulement le tour principal.
-export const contours = ([nom, x, y, k], t) => contoursDe(nom, t).map(c => c.map(([a, b]) => [x + a * k, y - b * k]));
+export const contours = ([nom, x, y, k], t) => contoursDe(nom, t).map(c => Object.assign(c.map(([a, b]) => [x + a * k, y - b * k]), { danseur: c.danseur }));
+// Sans les petits vides entre bras et buste, qui se lisent mal quand seul le bord est dessiné.
+const PETIT = 0.95; // mètres de tour
+const tour = c => c.reduce((s, [a, b], i) => { const [x, y] = c[(i || c.length) - 1]; return s + Math.hypot(a - x, b - y); }, 0);
+export const grandsContours = (place, t) => contours(place, t).filter((c, i) => !i || tour(c) > PETIT * place[3]);
 export const contour = (place, t) => contours(place, t)[0];
 export function tracer(ctx, pts, de = 0, a = pts.length) {
   ctx.beginPath();
   for (let i = Math.max(0, Math.floor(de)); i < Math.min(pts.length, a); i++) ctx.lineTo(pts[i][0], pts[i][1]);
 }
 
+// Façons d'animer les textes ; leur place, leur police et leur taille ne changent pas (charte).
+export const animation = { mode: 'monte' };
 // Écrit le texte du plan en cours. o : titre et petit (taille → police), couleur, et en option
-// y, x, aligne, largeur, max, majuscules, mode ('monte' | 'pop' | 'coupe' | 'trace' | 'machine'),
-// ligne(ctx, texte, x, y, taille, info) pour un tracé particulier.
+// y, largeur, max et ligne(ctx, texte, x, y, taille, info) pour un tracé particulier.
 export function ecrire(ctx, t, textes, o) {
   retourner(ctx);
-  const { n, u } = plan(t);
-  const { x = L / 2, aligne = 'center', largeur = 900, mode = 'monte', interligne = 1.12 } = o;
-  const couleur = Array.isArray(o.couleur) ? o.couleur[n] : o.couleur;
-  const y = Array.isArray(o.y) ? o.y[n] : o.y ?? 300;
-  const maj = l => (o.majuscules ? l.toLocaleUpperCase('fr') : l);
+  const { n, u } = plan(t), { largeur = 900, y = 300 } = o, interligne = 1.12, mode = animation.mode;
+  const reste = [COUPES.message, COUPES.fin, 99][n] - t;
+  const dessiner = (texte, x, py, taille, info) => (o.ligne ? o.ligne(ctx, texte, x, py, taille, info) : ctx.fillText(texte, x, py));
+  let avant = 0; // mots des lignes précédentes, pour enchaîner d'une ligne à l'autre
   const poser = (texte, py, taille, police, debut, i, genre) => {
     // La première image de la vidéo montre déjà l'accroche.
     const v = n === 0 ? u + 1.5 : u - debut;
     if (v < 0) return;
-    const e = clamp(v / 0.35);
-    ctx.save(); ctx.font = police(taille); ctx.fillStyle = couleur; ctx.textAlign = aligne; ctx.textBaseline = 'alphabetic';
-    if (mode === 'monte') { ctx.globalAlpha *= e; ctx.translate(0, 34 * (1 - back(e))); }
-    if (mode === 'pop') { const s = 0.4 + 0.6 * back(e, 2.4); ctx.translate(x, py - taille * 0.35); ctx.scale(s, s); ctx.translate(-x, -(py - taille * 0.35)); }
-    if (mode === 'machine') { texte = texte.slice(0, Math.ceil(v * 30)); }
-    if (mode === 'trace') {
-      const l = ctx.measureText(texte).width + 80, g = aligne === 'center' ? x - l / 2 : x - 40;
-      ctx.beginPath(); ctx.rect(g, py - taille * 1.3, l * clamp(v / 0.7), taille * 2); ctx.clip();
+    const e = clamp(v / 0.35), info = { i, genre, u: v, n, t };
+    ctx.save(); ctx.font = police(taille); ctx.fillStyle = o.couleur; ctx.textBaseline = 'alphabetic';
+    ctx.globalAlpha = n < 2 ? clamp(reste / 0.2) : 1;
+    const l = ctx.measureText(texte).width, g = L / 2 - l / 2;
+    if (genre === 'petit' || mode === 'monte' || mode === 'zoom') {
+      const s = mode === 'zoom' && genre !== 'petit' ? 1 + 0.35 * (1 - back(e, 1.2)) : 1;
+      ctx.globalAlpha *= e; ctx.textAlign = 'center'; ctx.translate(L / 2, py + (s === 1 ? 34 * (1 - back(e)) : 0)); ctx.scale(s, s); dessiner(texte, 0, 0, taille, info);
+    } else if (mode === 'trace') { // une lumière découvre la ligne de gauche à droite
+      ctx.beginPath(); ctx.rect(g - 60, py - taille * 1.4, (l + 120) * eo(v / 0.8), taille * 2.1); ctx.clip();
+      ctx.textAlign = 'center'; dessiner(texte, L / 2, py, taille, info);
+    } else { // 'mots' : un mot après l'autre ; 'vague' : lettre par lettre, puis une ondulation légère
+      ctx.textAlign = 'left';
+      const morceaux = mode === 'mots' ? texte.split(/(?<= )(?![?!:;»])/) : [...texte];
+      let x = g, k = 0;
+      for (const m of morceaux) {
+        const rang = avant + k++, w = v - rang * (mode === 'mots' ? 0.16 : 0.018) + i * TEMPS / 2, f = n === 0 ? 1 : clamp(w / 0.3);
+        const large = ctx.measureText(m).width;
+        if (f > 0 && m.trim()) {
+          ctx.save(); ctx.globalAlpha *= Math.min(1, f * 1.5);
+          const s = mode === 'mots' ? 0.6 + 0.4 * back(f, 2.4) : 1, onde = mode === 'vague' ? 9 * Math.sin(t * 3.2 - rang * 0.32) + 40 * (1 - eo(f)) : 0;
+          ctx.translate(x + large / 2, py - taille * 0.33 + onde); ctx.scale(s, s); dessiner(m, -large / 2, taille * 0.33, taille, info); ctx.restore();
+        }
+        x += large;
+      }
+      avant += k;
     }
-    if (o.ligne) o.ligne(ctx, texte, x, py, taille, { i, genre, u: v, n, t }); else ctx.fillText(texte, x, py);
     ctx.restore();
   };
   if (n < 2) {
-    const lignes = (n ? textes.message : textes.accroche).map(maj);
+    const lignes = n ? textes.message : textes.accroche;
     const s = tailleQuiTient(ctx, lignes, o.titre, largeur, n ? o.max?.[1] ?? 112 : o.max?.[0] ?? 150);
     lignes.forEach((l, i) => poser(l, y + i * s * interligne, s, o.titre, i * TEMPS / 2, i, 'titre'));
     return;
   }
-  const s = tailleQuiTient(ctx, [maj(textes.activite)], o.titre, largeur, o.max?.[2] ?? 160);
-  poser(maj(textes.activite), y, s, o.titre, 0, 0, 'titre');
+  const s = tailleQuiTient(ctx, [textes.activite], o.titre, largeur, o.max?.[2] ?? 160);
+  poser(textes.activite, y, s, o.titre, 0, 0, 'titre');
   const p = Math.min(o.petite ?? 64, tailleQuiTient(ctx, [textes.contact, textes.site], o.petit, largeur, 90));
   poser(textes.contact, y + p * 1.6, p, o.petit, TEMPS, 1, 'petit');
   poser(textes.site, y + p * 2.85, p, o.petit, 2 * TEMPS, 2, 'petit');

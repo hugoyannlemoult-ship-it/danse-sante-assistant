@@ -5,6 +5,7 @@ export const L = 1080, H = 1920;
 export const IPS = 24;
 // Valse à 80 battements par minute : une mesure dure 2,25 s, les coupes tombent sur le premier temps.
 export const TEMPS = 0.75;
+// La coupe de l'accroche au message dépend du récit (mise-en-scene.js) ; celle de l'écran de fin ne bouge pas.
 export const COUPES = { message: 4.5, fin: 9 };
 export const DUREE = 13.5;
 

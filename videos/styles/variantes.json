@@ -12,10 +12,14 @@
     "gestes": "grands gestes des bras, doux"
   },
   "scenes": {
-    "soliste": "une personne seule, puis le groupe",
-    "duo": "deux personnes ensemble",
-    "vedette": "une personne devant le groupe",
-    "groupe": "trois personnes dès le début"
+    "rencontre": "deux personnes se rejoignent",
+    "rejoindre": "une personne seule, puis d'autres la rejoignent",
+    "portraits": "des portraits en gros plan",
+    "travelling": "la caméra longe les danseurs",
+    "ronde": "une ronde qui tourne",
+    "croisements": "les danseurs échangent leurs places",
+    "bras": "des bras qui se lèvent, puis tout le corps",
+    "horizon": "une personne arrive de loin"
   },
   "vedettes": {
     "claire": "une femme en robe, chignon",
@@ -25,5 +29,17 @@
     "nadia": "une femme en robe, cheveux afro",
     "mei": "une femme en pantalon, chignon",
     "paul": "un homme en pantalon, avec un chapeau"
+  },
+  "decors": {
+    "un": "premier décor",
+    "deux": "deuxième décor",
+    "trois": "troisième décor"
+  },
+  "textes": {
+    "monte": "lignes qui montent",
+    "zoom": "lignes qui se posent",
+    "trace": "lignes découvertes par la lumière",
+    "mots": "mot après mot",
+    "vague": "lettres qui ondulent"
   }
 }

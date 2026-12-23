@@ -64,7 +64,7 @@ function formes(nom, t) {
   const cle = nom + TROUPE[nom].corps + TROUPE[nom].assis + pas + graine + t.toFixed(4);
   let f = recentes.get(cle);
   if (!f) {
-    f = distribution(nom).map(({ corps, danse }) => ({ corps, danse, S: squelette(corps, danse, t), boucles: [...silhouette(corps, danse, t), ...(danse.assis && corps.tenue === 'robe' ? robeAssise(corps, danse, t) : [])] }));
+    f = distribution(nom).map(({ corps, danse }, danseur) => ({ corps, danse, danseur, S: squelette(corps, danse, t), boucles: [...silhouette(corps, danse, t), ...(danse.assis && corps.tenue === 'robe' ? robeAssise(corps, danse, t) : [])] }));
     // Un couple : le partenaire du fond d'abord, découpé autour de celui de devant (voir `autour`).
     if (f.length > 1) { f.sort((a, b) => a.S.P[0][2] - b.S.P[0][2]); f[0].devant = f[1].boucles; }
     if (recentes.size > 40) recentes.delete(recentes.keys().next().value);
@@ -115,14 +115,14 @@ const dernieres = new Map();
 export function contours(nom, t) {
   const cle = nom + TROUPE[nom].corps + TROUPE[nom].assis + pas + graine + t.toFixed(4);
   if (dernieres.has(cle)) return dernieres.get(cle);
-  const listes = formes(nom, t).flatMap(({ corps, danse, S, boucles, devant }) => {
+  const listes = formes(nom, t).flatMap(({ corps, danse, danseur, S, boucles, devant }) => {
     const planches = danse.assis ? chaise(corps, danse.tour) : [];
     // Le contour commence au sommet de la tête : les points restent à peu près à leur place d'une image à l'autre.
     const tete = [S.P[6][0], S.P[6][1] + 0.2];
     return releverBord([...boucles, ...planches], c => {
       c.fill();
       if (devant) { c.globalCompositeOperation = 'destination-out'; tracerBoucles(c, devant); c.lineWidth = 2 * FILET; c.lineJoin = 'round'; c.fill(); c.stroke(); }
-    }).map(c => partirDe(c, tete));
+    }).map(c => Object.assign(partirDe(c, tete), { danseur })); // 0, ou 1 pour le second partenaire d'un couple
   }).sort((a, b) => b.length - a.length);
   if (dernieres.size > 40) dernieres.delete(dernieres.keys().next().value);
   dernieres.set(cle, listes); return listes;
