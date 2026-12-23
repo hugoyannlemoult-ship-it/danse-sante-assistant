@@ -4,8 +4,7 @@ import { lerp, ss, eio } from '../moteurs/lib-decoupe.js';
 import { L, H, TEMPS, COUPES, DUREE, toile } from '../commun.js';
 import { TEXTES, chargerPolice } from '../charte.js';
 import { teinteChoisie } from '../variante.js';
-import { SOLO, TRIO, ecrire } from '../base2d.js';
-import { TROUPE, pose, dessinerDanseur } from '../danseurs.js';
+import { SOLO, TRIO, ecrire, danser, uni } from '../base2d.js';
 
 const FOCALE = 3 * H;
 // Le ciel, la mer et les reflets sont flous par nature : les calculer en petit puis les agrandir
@@ -27,13 +26,9 @@ export async function creer(textes) {
   for (const c of [R, X, O]) c.scale(REDUCTION, REDUCTION);
   ctx.imageSmoothingQuality = 'high';
 
-  function danseur(perso, t, x, pieds, k) {
-    const p = pose(perso, t);
-    for (const [c, sens] of [[F, -1], [R, 1]]) {
-      c.save(); c.translate(x, pieds); c.scale(k, sens * k); c.fillStyle = '#0a0410';
-      dessinerDanseur(c, perso, p, (partie, regle) => partie !== 'visage' && c.fill(regle || 'nonzero'));
-      c.restore();
-    }
+  function danseur(nom, t, x, pieds, k) {
+    danser(F, [nom, x, pieds, k], t, uni(F, '#0a0410'));
+    R.save(); R.translate(0, 2 * pieds); R.scale(1, -1); danser(R, [nom, x, pieds, k], t, uni(R, '#0a0410')); R.restore();
   }
   // Un rond dans l'eau part des pieds à chaque temps.
   function ronds(t, x, pieds, k, cadence) {
@@ -53,7 +48,7 @@ export async function creer(textes) {
       horizon = 1400; soleil = [0, 400 - 25 * t]; rayon = 420 * zoom;
       for (const [nom, x, y, taille] of SOLO) {
         const e = taille / 520, sol = pieds + (y - 1600);
-        danseur(TROUPE[nom], t + (nom === 'claire' ? 1.1 : 0), x, sol, k * e); ronds(t, x, sol, k * e, 3 * TEMPS);
+        danseur(nom, t, x, sol, k * e); ronds(t, x, sol, k * e, 3 * TEMPS);
       }
     } else {
       // Plan large : chacun danse à sa cadence, puis tout le monde se retrouve pour la fin.
@@ -61,7 +56,7 @@ export async function creer(textes) {
       horizon = 1425; soleil = [0, lerp(330, 60, (t - COUPES.message) / (DUREE - COUPES.message))]; rayon = 360;
       for (const [nom, x, y, taille] of TRIO) {
         const e = taille / 300, px = L / 2 + (x - L / 2) * k * 1.02 / 295, sol = pieds + (y - 1610) * 0.8;
-        danseur(TROUPE[nom], t, px, sol, k * e); ronds(t, px, sol, k * e, TROUPE[nom].mesure / 2);
+        danseur(nom, t, px, sol, k * e); ronds(t, px, sol, k * e, 3 * TEMPS);
       }
     }
     const battement = Math.exp(-(t % (3 * TEMPS)) * 4);

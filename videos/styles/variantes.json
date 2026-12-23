@@ -6,13 +6,10 @@
     "rouge": "rouge, énergique"
   },
   "pas": {
-    "valse": "balancés de valse, lents",
-    "cote": "pas de côté, simples",
-    "salsa": "déhanchés de salsa, festifs",
-    "vague": "bras en vague, doux",
-    "ciel": "bras vers le ciel, joyeux",
-    "mains": "mains qui frappent, entraînant",
-    "pointe": "pointes sur le côté, élégant"
+    "salsa": "salsa, chacun ses pas",
+    "ensemble": "salsa, tous le même pas",
+    "twist": "twist et danses des années 60",
+    "gestes": "grands gestes des bras, doux"
   },
   "scenes": {
     "soliste": "une personne seule, puis le groupe",

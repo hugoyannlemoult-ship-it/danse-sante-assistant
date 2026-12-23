@@ -1,7 +1,7 @@
 // Outils communs aux styles dessinés en 2D : textes, placements, danseurs, textures.
 import { clamp, back, mulberry, TAU } from './moteurs/lib-decoupe.js';
 import { L, H, TEMPS, COUPES, toile, tailleQuiTient } from './commun.js';
-import { TROUPE, pose, dessinerDanseur, contourDanseur, lisser } from './danseurs.js';
+import { dessiner, contours as contoursDe } from './danseurs.js';
 
 // Plan en cours : n = 0 (accroche), 1 (message) ou 2 (fin) ; u = secondes depuis la coupe.
 export function plan(t) {
@@ -22,22 +22,16 @@ export function retourner(ctx) {
   ctx.save(); ctx.setTransform(-1, 0, 0, 1, L, 0); ctx.globalAlpha = 1; ctx.filter = 'none'; ctx.shadowColor = 'transparent'; ctx.globalCompositeOperation = 'copy'; ctx.drawImage(c, 0, 0); ctx.restore();
 }
 
-// Le solo démarre bras ouverts, pour une première image déjà dansante.
-export const instant = (nom, t) => (nom === 'claire' && t < COUPES.message ? t + 1.1 : t);
-
-// Trace un danseur. peindre(partie, regle, teintes) reçoit chaque morceau du corps, chemin déjà tracé.
-export function danser(ctx, [nom, x, y, k], t, peindre, ips = 0) {
-  const u = instant(nom, t), perso = TROUPE[nom];
+// Trace un danseur. peindre(partie, regle, role) reçoit chaque morceau ('chaise', 'corps'), chemin déjà tracé.
+export function danser(ctx, [nom, x, y, k], t, peindre) {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, -k);
-  dessinerDanseur(ctx, perso, pose(perso, ips ? Math.floor(u * ips) / ips : u), (partie, regle) => peindre(partie, regle || 'nonzero', nom));
+  dessiner(ctx, nom, t, partie => peindre(partie, 'nonzero', nom));
   ctx.restore();
 }
-export const uni = (ctx, couleur) => (partie, regle) => { if (partie !== 'visage') { ctx.fillStyle = couleur; ctx.fill(regle); } };
-// Contour lissé, en pixels.
-export function contour([nom, x, y, k], t, ips = 0) {
-  const u = instant(nom, t), perso = TROUPE[nom];
-  return lisser(contourDanseur(perso, pose(perso, ips ? Math.floor(u * ips) / ips : u))).map(([a, b]) => [x + a * k, y - b * k]);
-}
+export const uni = (ctx, couleur) => (partie, regle) => { ctx.fillStyle = couleur; ctx.fill(regle); };
+// Contours en pixels : tous (danseurs, vides entre bras et buste), ou seulement le tour principal.
+export const contours = ([nom, x, y, k], t) => contoursDe(nom, t).map(c => c.map(([a, b]) => [x + a * k, y - b * k]));
+export const contour = (place, t) => contours(place, t)[0];
 export function tracer(ctx, pts, de = 0, a = pts.length) {
   ctx.beginPath();
   for (let i = Math.max(0, Math.floor(de)); i < Math.min(pts.length, a); i++) ctx.lineTo(pts[i][0], pts[i][1]);

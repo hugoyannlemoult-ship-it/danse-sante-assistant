@@ -81,7 +81,7 @@ const QUINTETTE = [['nadia', 350, 1440, 215], ['paul', 730, 1440, 215], ['claire
 const ZIGZAG = [['marc', 775, 1090, 285], ['claire', 300, 1370, 285], ['odile', 760, 1700, 300]];
 const SCENES = {
   soliste: {},
-  duo: { solo: [['claire', 318, 1590, 405], ['marc', 748, 1610, 405]], trio: QUATUOR },
+  duo: { solo: [['couple', 540, 1600, 470]], trio: QUATUOR },
   vedette: { solo: [['marc', 200, 1480, 255], ['nadia', 880, 1480, 255], ['claire', 540, 1610, 455]], trio: QUINTETTE, diagonale: ZIGZAG },
   groupe: { solo: [['nadia', 232, 1560, 300], ['marc', 848, 1560, 300], ['claire', 540, 1625, 340]], trio: [['claire', 330, 1615, 330], ['marc', 750, 1615, 330]], diagonale: ZIGZAG },
 };
@@ -96,7 +96,7 @@ export function appliquer(v) {
   ['claire', 'marc', 'odile', 'nadia', 'paul'].forEach((role, i) => {
     Object.assign(TROUPE[role], PERSONNAGES[i ? autres[i - 1] : vedette], { assis: v.assis === 'tous' || (v.assis === 'un' && role === 'odile') });
   });
-  choisirPas(v.pas);
+  choisirPas(v.pas, v.graine);
   const s = SCENES[v.scene] ?? {};
   remplacer(SOLO, s.solo); remplacer(TRIO, s.trio); remplacer(DIAGONALE, s.diagonale);
   retourner.actif = !!v.miroir;
