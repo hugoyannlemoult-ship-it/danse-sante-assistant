@@ -45,3 +45,6 @@ donnees/*/planning.tmp
 generations/
 videos/styles/.textes-*.json
 videos/styles/.variante-*.json
+
+# Pubs en 3D : calques et rendus
+videos/affiche/sortie/
