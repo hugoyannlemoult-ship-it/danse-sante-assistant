@@ -86,7 +86,7 @@ const RECITS = {
   ],
   // On ne voit d'abord que des bras qui se lèvent ; la caméra descend et découvre les danseurs.
   bras: [
-    { duree: 5.25, camera: u => glisse(cam(-0.1, 760, 2900), cam(0, 440, 1660), u - 0.3, 4), qui: () => [['claire', 0, 0], ['marc', -1.05, 0.7], ['nadia', 1.05, 0.7]] },
+    { duree: 5.25, camera: u => glisse(cam(-0.1, 760, 2620), cam(0, 440, 1660), u - 0.3, 4), qui: () => [['claire', 0, 0], ['marc', -1.05, 0.7], ['nadia', 1.05, 0.7]] },
     { duree: 1.875, camera: u => glisse(cam(-0.75, 760, 2130), cam(-0.55, 760, 2130), u, 1.875), qui: () => [['marc', -0.65, 0]] },
     { duree: 1.875, camera: u => glisse(cam(0.55, 760, 2130), cam(0.75, 760, 2130), u, 1.875), qui: () => [['nadia', 0.65, 0]] },
     fin(['claire', 'marc', 'nadia'], cam(0, 350, 1650)),

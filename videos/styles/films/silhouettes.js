@@ -46,7 +46,8 @@ export async function creer(textes) {
     for (const d of qui) if (visible(d)) { danseur(d, t); ronds(t, d[1], d[2], d[3], 3 * TEMPS); }
     // Le soleil descend pendant toute la pub ; le décor choisit son côté et sa taille.
     const [cote, taille] = [[0, 400], [-250, 300], [230, 520]][decorChoisi];
-    const horizon = camera.horizon, rayon = taille * zoom, soleil = [cote * zoom - camera.x * 60, lerp(430, 90, avance) * zoom];
+    const horizon = camera.horizon, rayon = taille * zoom, soleil = [cote * zoom - camera.x * 60, 0];
+    soleil[1] = Math.min(lerp(430, 90, avance) * zoom, horizon - rayon - 620); // jamais derrière les textes
     const battement = Math.exp(-(t % (3 * TEMPS)) * 4);
     O.drawImage(formes, 0, 0);
     peindreCiel({
