@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const IPS = 24, DEBUT = 8, FIN = 30.1, TEMPO = 0.6, DANSE = 11, FINALE = 22.65;
+export const IPS = 24, DEBUT = 8, FIN = 30.1, TEMPO = 0.6897, DANSE = 10.74, FINALE = 20.73;
 // corps3d.js est écrit pour le navigateur : fetch() n'ouvre pas les fichiers du disque dans Node.
 globalThis.fetch = async url => {
   const b = fs.readFileSync(fileURLToPath(url));
@@ -29,8 +29,8 @@ const JAMBES = new Set([0, 1, 12, 13, 14, 20, 21, 22]), BRAS = [[1, 8, 9, 10, 11
 function pose(t) {
   const { Q, P } = squelette(corps, { mouvement: 'gestea', depart: 6 + (t - DEBUT) * 0.3, vitesse: 1, tour: 0, assis: true }, 0);
   const vif = ss((t - DANSE + 0.4) / 1.2), leve = ss((t - FINALE) / 0.55), temps = (t - DANSE) / TEMPO;
-  const v = temps * Math.PI / 2 + 0.35 * Math.sin(temps * Math.PI) * vif; // une vague pour quatre temps, avec un élan sur chaque temps
-  const rebond = Math.abs(Math.sin(temps * Math.PI / 2 * 2)) * vif;
+  const v = temps * Math.PI * 2 / 3 + 0.3 * Math.sin(temps * Math.PI) * vif; // valse : une vague par mesure de trois temps, avec un élan sur chaque temps
+  const rebond = Math.abs(Math.sin(temps * Math.PI)) * vif;
   // Buste droit et tête haute ; il s'incline, tourne et marque chaque temps autour du bassin.
   const calme = 1 - 0.75 * leve;
   const R = mul(axe(0.17 * vif * calme * Math.sin(v - 0.4), 0, 0, 1), mul(axe(0.26 * vif * calme * Math.sin(v * 0.5), 0, 1, 0), axe(-0.10 - 0.05 * leve, 1, 0, 0))), bas = P[0];
@@ -43,7 +43,7 @@ function pose(t) {
     P[p] = plus(P[g], tourne(Q[g], moins(T[p], T[g]))); Q[p] = mul(axe(0.25 * haut, 1, 0, 0), Q[p]);
   });
   for (const [s, e, c, p, d] of BRAS) {
-    const f = v + (s > 0 ? 0 : mele(0, Math.PI, ss((temps - 4) / 4)) - mele(0, Math.PI, ss((temps - 13) / 3))); // ensemble, puis en réponse, puis ensemble
+    const f = v + (s > 0 ? 0 : mele(0, Math.PI, ss((temps - 3) / 3)) - mele(0, Math.PI, ss((temps - 9) / 3))); // ensemble, puis en réponse, puis ensemble
     const vague = (centre, ampleur, retard, repose, final) => mele(mele(repose, centre + ampleur * Math.sin(f - retard), vif), final + 0.07 * Math.sin(temps * Math.PI - retard), leve);
     const dir = (h, a) => tourne(R, [s * Math.cos(h) * Math.cos(a), Math.sin(h), Math.cos(h) * Math.sin(a)]);
     const devant = mele(1.0, 0.35 + 0.3 * Math.sin(f * 0.5 + 1), vif) * (1 - 0.7 * leve);

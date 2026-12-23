@@ -19,13 +19,14 @@ from PIL import Image, ImageDraw, ImageFont
 ICI = Path(__file__).resolve().parent
 DEPOT = ICI.parents[1]
 L, H, IPS, DUREE = 1080, 1920, 24, 30
-CHUTE, IMPACT, LANCER, LOGO = 4.6, 6.6, 23.0, 26.35  # comme dans film.py
+CHUTE, IMPACT, LANCER, LOGO = 4.6, 6.6, 21.08, 24.43  # comme dans film.py
 BLANC = (1.0, 0.985, 0.95)
+EXTRAIT = 204.21  # début de l'extrait dans la valse : l'impact, le lancer et l'accord final (25,2 s) tombent chacun sur un premier temps
 # Phrase, grande ou non, taille, ligne de base, apparition, disparition. Gros, épais, contrasté : lisible par tous.
-TEXTES = [("Qui a dit qu'il fallait", False, 80, 250, 0.15, 4.9), ("se lever ?", True, 206, 440, 0.8, 4.9),
-          ("On danse", False, 88, 270, 11.9, 16.9), ("assis !", True, 250, 480, 12.4, 16.9),
-          ("Avec les bras,", False, 84, 270, 17.6, 22.7), ("à son rythme", True, 148, 440, 18.2, 22.7),
-          ("Danse Assise", True, 146, 835, LOGO + 0.2, 99), ("Contactez Christelle", False, 74, 935, LOGO + 0.45, 99), ("dansesante.fr", False, 74, 1022, LOGO + 0.6, 99)]
+TEXTES = [("Qui a dit qu'il fallait", False, 92, 250, 0.15, 4.9), ("se lever ?", True, 206, 445, 0.8, 4.9),
+          ("On danse", False, 118, 265, 11.4, 15.7), ("assis !", True, 250, 485, 11.9, 15.7),
+          ("Avec les bras,", False, 108, 265, 16.1, 20.6), ("à son rythme", True, 148, 430, 16.7, 20.6),
+          ("Danse Assise", True, 146, 832, LOGO + 0.2, 99), ("Contactez Christelle", False, 86, 938, LOGO + 0.45, 99), ("dansesante.fr", False, 86, 1032, LOGO + 0.6, 99)]
 
 
 def ss(u):
@@ -34,12 +35,9 @@ def ss(u):
 
 
 @functools.cache
-def phrase(s, grande, taille):
+def phrase(s, taille):
     """Les calques d'une phrase : lettres, bord intérieur, lueur, ombre, et la hauteur de la ligne de base."""
-    dossier = DEPOT / "videos/styles/polices"
-    f = ImageFont.truetype(str(dossier / ("Fraunces-BoldItalic.ttf" if grande else "Quicksand.ttf")), taille)
-    if not grande:
-        f.set_variation_by_axes([700])
+    f = ImageFont.truetype(str(DEPOT / "videos/styles/polices/Fraunces-BoldItalic.ttf"), taille)
     assert f.getlength(s) < 1000, (s, f.getlength(s))
     base, h = int(taille * 1.5), int(taille * 2.4)
     im = Image.new("L", (L, h))
@@ -53,12 +51,12 @@ def phrase(s, grande, taille):
 
 
 def ecrire(image, t):
-    """Les petites phrases sont blanches ; les mots forts ont un cœur blanc et un bord d'eau bleu et rose, où court un reflet."""
+    """Toutes les lettres ont un cœur blanc ; les mots forts ont en plus un bord d'eau bleu et rose, où court un reflet."""
     x = np.arange(L, dtype=np.float32)[None]
     for s, grande, taille, y, debut, fin in TEXTES:
         if not debut < t < fin:
             continue
-        a, bord, lueur, ombre, base = phrase(s, grande, taille)
+        a, bord, lueur, ombre, base = phrase(s, taille)
         v = float(ss((fin - t) / 0.4))
         pente = 0.35 * (np.arange(a.shape[0], dtype=np.float32)[:, None] - base)
         front = 40 + (t - debut) / (0.85 if grande else 0.6) * 1200  # la phrase se découvre de gauche à droite
@@ -191,6 +189,7 @@ def main():
     a.add_argument("dossier", type=Path)
     a.add_argument("sortie", type=Path)
     a.add_argument("--images", help="instants en secondes : écrit des JPEG à côté de la sortie")
+    a.add_argument("--musique", type=Path, help="« English Waltz » de JuliusH (Pixabay)")
     o = a.parse_args()
     calques = o.dossier / "calques"
     cv2.setNumThreads(1)
@@ -198,10 +197,13 @@ def main():
         for x in o.images.split(","):
             Image.fromarray(finir(round(float(x) * IPS), calques)).save(o.sortie.with_name(f"{o.sortie.stem}-{x}.jpg"), quality=94)
         return
-    musique = o.dossier / "musique.wav"
-    subprocess.run([sys.executable, ICI / "son.py", musique], check=True)
-    f = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{L}x{H}", "-r", str(IPS), "-i", "-", "-i", musique,
-                          "-af", "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000", "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-c:v", "libx264", "-preset", "slow", "-crf", "18",
+    if not o.musique:
+        sys.exit("--musique : il faut le fichier de la valse")
+    # Avant l'impact, la valse s'entend comme sous l'eau ; elle s'ouvre quand la goutte touche le sol.
+    son = (f"[1:a]asplit[a][b];[a]lowpass=f=420,lowpass=f=420,volume=1.5,afade=t=in:d=0.5,afade=t=out:st={IMPACT - 0.08}:d=0.16[c];[b]afade=t=in:st={IMPACT - 0.08}:d=0.10[d];"
+           f"[c][d]amix=inputs=2:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,afade=t=out:st={DUREE - 1.4}:d=1.4[son]")
+    f = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{L}x{H}", "-r", str(IPS), "-i", "-", "-ss", str(EXTRAIT), "-t", str(DUREE), "-i", o.musique,
+                          "-filter_complex", son, "-map", "0:v", "-map", "[son]", "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-c:v", "libx264", "-preset", "slow", "-crf", "18",
                           "-maxrate", "16M", "-bufsize", "24M", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
                           "-c:a", "aac", "-b:a", "192k", "-t", str(DUREE), "-movflags", "+faststart", o.sortie], stdin=subprocess.PIPE)
     with multiprocessing.Pool() as p:

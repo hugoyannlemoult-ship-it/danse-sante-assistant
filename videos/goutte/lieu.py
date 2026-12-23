@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 POLICE = Path(__file__).resolve().parents[1] / "styles" / "polices" / "Quicksand.ttf"
 CYAN, ROSE, OR, VERT, VIOLET = (0.02, 0.75, 1), (1, 0.03, 0.42), (1, 0.52, 0.14), (0.1, 1, 0.35), (0.32, 0.1, 1)
-AMPOULES = [OR, OR, CYAN, ROSE, OR, VERT]
+AMPOULES = [OR]  # une seule couleur : multicolores et floues, elles ressemblent à des confettis
 
 
 # --- Matières ---------------------------------------------------------------------------------
