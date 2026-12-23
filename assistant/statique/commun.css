@@ -1,0 +1,66 @@
+/* Base commune à toutes les pages, insérée par habillage.py.
+   Contrastes vérifiés (WCAG AA) : texte 4,5:1, bords des champs et repères 3:1. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1522);--carte:light-dark(#f5f6f9,#19223a);
+--ink:light-dark(#14171f,#e9edf5);--doux:light-dark(#565d6d,#a3acbe);
+--ligne:light-dark(#dfe3ea,#2c3853);--bord:light-dark(#7b8496,#7483a3);
+--nuit:#14213d;--vif:#fca311;
+--choisi:light-dark(#14213d,#fca311);--sur-choisi:light-dark(#ffffff,#14213d);
+--ok:light-dark(#0f7a4a,#4fd18f);--non:light-dark(#a3261a,#ff9d8f);
+--fond-non:light-dark(#fdecea,#3a1714)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.large{max-width:1160px;margin:0 auto}
+main.large,footer.large{max-width:1192px} /* 1160 + leurs marges intérieures */
+:focus-visible{outline:3px solid var(--choisi);outline-offset:2px}
+
+/* En-tête et menu */
+body>header{background:var(--nuit);color:#fff;padding:0 16px 20px}
+body>header :focus-visible{outline-color:#fff}
+body>header p{margin:4px 0 0;color:#c9d2e3}
+h1{margin:14px 0 0;font-size:clamp(28px,5vw,40px);line-height:1.1;font-weight:800;text-wrap:balance}
+h2{margin:0 0 12px;font-size:22px;line-height:1.25}
+.menu{display:flex;align-items:center;gap:4px;border-bottom:1px solid #33446b;margin:0 -16px;padding:0 16px;overflow-x:auto}
+.menu img{border-radius:8px;border:1px solid #4a5a7e;margin-right:8px;flex:none}
+.menu a{color:#c9d2e3;text-decoration:none;font-weight:600;font-size:16px;min-height:56px;padding:3px 10px 0;display:flex;align-items:center;white-space:nowrap;border-bottom:3px solid transparent}
+.menu a:hover{color:#fff}
+.menu a[aria-current]{color:#fff;border-color:var(--vif)}
+.menu a:focus-visible{outline-offset:-4px}
+
+/* Boutons */
+button,.bouton{font:inherit;font-weight:600;min-height:46px;padding:6px 18px;border-radius:23px;border:1px solid var(--bord);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;line-height:1.25}
+button:hover,.bouton:hover{background:var(--carte)}
+button:disabled{opacity:.55;cursor:default}
+.principal,.principal:hover{background:var(--vif);border-color:var(--vif);color:var(--nuit);font-weight:700}
+.ligne{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+/* Choix à puces : cases radio présentées comme des boutons */
+fieldset{border:0;margin:0;padding:0}
+legend,.etiquette{font-weight:700;padding:0;margin:0 0 8px;display:block}
+.choix{display:flex;flex-wrap:wrap;gap:8px}
+.choix label{position:relative;cursor:pointer}
+.choix input{position:absolute;opacity:0;inset:0;pointer-events:none}
+.choix span{display:flex;align-items:center;gap:8px;min-height:46px;padding:4px 16px;border:1px solid var(--bord);border-radius:23px;line-height:1.25}
+.choix :checked+span{background:var(--choisi);color:var(--sur-choisi);border-color:var(--choisi);font-weight:600}
+.choix :focus-visible+span{outline:3px solid var(--choisi);outline-offset:2px}
+.pt{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none;box-shadow:0 0 0 2px #fff}
+
+/* Champs, messages */
+textarea,select,input:is([type=text],[type=date]){font:inherit;width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--bord);border-radius:10px;background:var(--bg);color:var(--ink)}
+textarea{resize:vertical;display:block}
+input[type=checkbox]{width:24px;height:24px;margin:0;flex:none;accent-color:var(--choisi)}
+.case{display:flex;gap:12px;align-items:center;min-height:44px;cursor:pointer;line-height:1.35}
+.aide{color:var(--doux);font-size:15px;margin:6px 0 0}
+.erreur{color:var(--non);font-weight:600;margin:8px 0 0;white-space:pre-line}
+.erreur:empty{display:none}
+.alerte{background:var(--fond-non);color:var(--non);border-radius:10px;padding:12px 14px;margin:0}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--doux);font-size:15px;text-decoration:underline;text-underline-offset:3px}
+
+/* Les deux façons de créer une pub (pages « Créer » et « Monter ») */
+.facons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px;max-width:620px}
+.facons a{color:#fff;text-decoration:none;font-weight:700;line-height:1.25;border:1px solid #6e7fa6;border-radius:12px;min-height:56px;padding:8px 12px;display:grid;place-items:center;text-align:center}
+.facons a:hover{border-color:#fff}
+.facons a[aria-current]{background:#fff;color:var(--nuit);border-color:#fff}
+@media(prefers-reduced-motion:no-preference){button,.bouton,.choix span{transition:background .15s,border-color .15s}}

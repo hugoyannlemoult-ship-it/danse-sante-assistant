@@ -21,9 +21,9 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from .atelier import Atelier, Introuvable
+from .habillage import en_json, page
 from .montage import ErreurMontage, ffmpeg_disponible
 
-PAGE = Path(__file__).parent / "statique" / "montage.html"
 TAILLE_JSON_MAX = 64 * 1024
 
 
@@ -80,9 +80,8 @@ class RoutesMontage:
     def _aiguiller(self, methode: str, chemin: str, parametres: dict[str, list[str]]) -> None:
         atelier = self.atelier
         if chemin == "/montage" and methode == "GET":
-            donnees = json.dumps({"activites": self.activites_montage(), "ffmpeg": ffmpeg_disponible()},
-                                 ensure_ascii=False).replace("</", "<\\/")
-            return self._envoyer(200, "text/html", PAGE.read_text(encoding="utf-8").replace("{{DONNEES}}", donnees))
+            donnees = en_json({"activites": self.activites_montage(), "ffmpeg": ffmpeg_disponible()})
+            return self._envoyer(200, "text/html", page("montage.html", "/creer", DONNEES=donnees))
         if chemin == "/api/montages":
             return self._json(200, atelier.lister() if methode == "GET" else atelier.creer())
 
