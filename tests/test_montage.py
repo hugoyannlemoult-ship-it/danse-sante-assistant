@@ -7,7 +7,7 @@ import pytest
 
 from assistant.montage import (DUREE_FIN, RYTHMES, ErreurMontage, InfosVideo, Mesure, Plan, Reglages,
                                choisir_plans, ecrire_textes, ffmpeg_disponible, lire_infos,
-                               lire_mesures, monter)
+                               lire_mesures, monter, _carton_fin)
 
 avec_ffmpeg = pytest.mark.skipif(not ffmpeg_disponible(), reason="FFmpeg absent")
 
@@ -145,3 +145,23 @@ def test_fichiers_pieges_refuses(tmp_path):
     for nom in ("texte.mp4", "liste.mp4"):
         with pytest.raises(ErreurMontage):
             lire_infos(tmp_path / nom)
+
+
+@avec_ffmpeg
+@pytest.mark.parametrize("fond, attendu", [("red", "rouge"), ("red@0", "blanc"), (None, "activite")])
+def test_logo_sur_l_ecran_de_fin(tmp_path, fond, attendu):
+    """Le logo est posé dans une pastille blanche, visible aussi derrière un logo transparent."""
+    logo = None
+    if fond:
+        logo = tmp_path / "logo.png"
+        subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", f"color=c={fond}:s=300x100,format=rgba",
+                        "-frames:v", "1", str(logo)], check=True)
+    carton = tmp_path / "carton.mkv"
+    _carton_fin(Reglages(format="vertical", logo=logo), carton)
+    assert 2.9 <= float(sonder(carton)["format"]["duration"]) <= 3.1
+    r, v, b = subprocess.run(  # centre de la zone du logo, ramené à 1 pixel
+        ["ffmpeg", "-v", "error", "-ss", "1", "-i", str(carton), "-frames:v", "1",
+         "-vf", "crop=20:20:530:430,scale=1:1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+        check=True, capture_output=True).stdout
+    couleur = "blanc" if min(r, v, b) > 230 else "rouge" if r > 180 and v < 80 else "activite"
+    assert couleur == attendu, (r, v, b)
