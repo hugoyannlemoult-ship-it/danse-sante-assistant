@@ -2,7 +2,7 @@
 import { makePaper, drawPaper, vignette } from '../moteurs/papier-trait.js';
 import { clamp, lerp, eio, ss, vnoise } from '../moteurs/lib-decoupe.js';
 import { L, H, TEMPS, COUPES, DUREE, police, toile, tailleQuiTient } from '../commun.js';
-import { TROUPE, pose, contourDanseur } from '../danseurs.js';
+import { TROUPE, pose, contourDanseur, lisser } from '../danseurs.js';
 
 const ENCRE = '#1d1a17', ROUGE = '#c2382f';
 // Place de chaque danseur sur la feuille ; inverse = tracé de droite à gauche.
@@ -12,19 +12,6 @@ const PLACES = [
   { perso: TROUPE.odile, x: -0.62, y: 0.0, inverse: true },
 ];
 
-// Courbe lisse (Catmull-Rom) échantillonnée tous les ~6 mm.
-function lisser(pts) {
-  const sortie = [];
-  for (let i = 0; i < pts.length - 1; i++) {
-    const a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[i + 1], d = pts[Math.min(pts.length - 1, i + 2)];
-    const n = 12;
-    for (let j = 0; j < n; j++) {
-      const u = j / n, u2 = u * u, u3 = u2 * u;
-      sortie.push([0, 1].map(k => 0.5 * (2 * b[k] + (c[k] - a[k]) * u + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * u2 + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * u3)));
-    }
-  }
-  return sortie;
-}
 const coeur = (cx, cy, r) => Array.from({ length: 25 }, (_, i) => {
   const a = Math.PI + i / 24 * 2 * Math.PI;
   return [cx + r * Math.pow(Math.sin(a), 3), cy + r * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 16];

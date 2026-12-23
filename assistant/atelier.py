@@ -18,12 +18,13 @@ import re
 import secrets
 import shutil
 import sys
+import tempfile
 import threading
 from datetime import datetime
 from pathlib import Path
 from typing import BinaryIO
 
-from . import marque
+from . import marque, musiques
 from .montage import (ErreurMontage, Plan, Reglages, creer_vignette, lire_infos, monter,
                       verifier_musique)
 
@@ -197,6 +198,11 @@ class Atelier:
                 "duree": float(reglages.get("duree", 25)),
                 "son": str(reglages.get("son", "")),
             }
+            if montage["reglages"]["son"] == "maison":
+                morceau = str(reglages.get("morceau", ""))
+                if morceau not in musiques.catalogue():
+                    raise ErreurMontage("Choisissez une musique de la liste.")
+                montage["reglages"]["morceau"] = morceau
             self._reglages(montage).verifier()
             # Règle R2 : un film refait doit être vérifié et validé à nouveau.
             montage.update(etat="en_attente", erreur=None, verifications=[])
@@ -233,12 +239,19 @@ class Atelier:
 
     # --- Montage en arrière-plan ---
 
-    def _reglages(self, montage: dict) -> Reglages:
-        musique = montage["musique"]
+    def _reglages(self, montage: dict, travail: Path | None = None) -> Reglages:
+        reglages = dict(montage["reglages"])
+        morceau = reglages.pop("morceau", None)
+        if morceau:  # musique du projet : composée à la durée du film, dans son dossier de travail
+            reglages["son"] = "musique"
+            musique = musiques.preparer(morceau, reglages["duree"], travail) if travail else musiques.ecoute(morceau)
+        else:
+            depose = montage["musique"]
+            musique = self.racine / montage["id"] / depose["fichier"] if depose else None
         positions = {v["fichier"]: i for i, v in enumerate(montage["videos"])}
         return Reglages(
-            **montage["reglages"],
-            musique=self.racine / montage["id"] / musique["fichier"] if musique else None,
+            **reglages,
+            musique=musique,
             logo=marque.logo(),
             deja_vus=[Plan(positions[p["fichier"]], p["debut"], p["duree"])
                       for p in montage["deja_vus"] if p["fichier"] in positions],
@@ -267,8 +280,10 @@ class Atelier:
             self._avancements[identifiant] = (avancement, etape)
 
         try:
-            plans, duree = monter([dossier / v["fichier"] for v in montage["videos"]],
-                                  self._reglages(montage), dossier / "film.mp4", suivi)
+            with tempfile.TemporaryDirectory(prefix="travail-", dir=dossier) as travail:
+                suivi(0.0, "Je prépare la musique et les réglages")
+                plans, duree = monter([dossier / v["fichier"] for v in montage["videos"]],
+                                      self._reglages(montage, Path(travail)), dossier / "film.mp4", suivi)
             montage.update(
                 etat="a_valider", duree=round(duree, 1), version=montage["version"] + 1,
                 plans=[{"fichier": montage["videos"][p.video]["fichier"], "debut": p.debut,

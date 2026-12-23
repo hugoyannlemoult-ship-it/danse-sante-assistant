@@ -3,12 +3,21 @@
 <style>body{margin:0;background:#222}canvas{height:100vh;display:block;margin:auto}</style>
 <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
 <script type="module">
-import { DUREE } from './commun.js';
+import { DUREE, image, toile, poserLogo } from './commun.js';
 const q = new URLSearchParams(location.search), style = q.get('style') || 'silhouettes';
 const textes = await (await fetch(q.get('textes') || 'textes.json')).json();
 const { creer } = await import(`./films/${style}.js`);
-const dessine = await creer(textes);
-document.body.append(dessine(0));
+const film = await creer(textes);
+// Le logo, s'il y en a un, se pose sur la dernière scène dans une pastille blanche.
+const logo = q.get('logo') ? await image(q.get('logo')) : null;
+const final = toile(), ctx = final.getContext('2d');
+function dessine(t) {
+  ctx.drawImage(film(t), 0, 0);
+  if (logo) poserLogo(ctx, logo, t, style);
+  return final;
+}
+dessine(0);
+document.body.append(final);
 window.image = (t, qualite = 0.95) => dessine(t).toDataURL('image/jpeg', qualite);
 window.DUREE = DUREE;
 window.PRET = true;

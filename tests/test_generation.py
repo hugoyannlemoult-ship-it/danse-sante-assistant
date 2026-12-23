@@ -103,6 +103,30 @@ def test_logo_transmis_au_moteur_qui_le_gere(generateur, tmp_path):
     assert f"--logo {logo.resolve()}" in generateur.video(g["id"]).read_text()
 
 
+def test_musique_choisie(generateur, monkeypatch):
+    with pytest.raises(ErreurGeneration, match="musique"):
+        generateur.demander({**DEMANDE, "musique": "valse-lente"})  # ancien moteur : option inconnue
+    (generateur.styles / "styles.json").write_text('[{"code": "trait", "nom": "Un seul trait"}]')
+    with pytest.raises(ErreurGeneration, match="musique"):
+        generateur.demander({**DEMANDE, "musique": "../../secret"})
+
+    def preparer(code, duree, dossier):
+        assert (code, duree) == ("valse-lente", 13.5)
+        (dossier / "m.wav").write_bytes(b"wav")
+        return dossier.resolve() / "m.wav"
+
+    monkeypatch.setattr(generation.musiques, "preparer", preparer)
+    g = generateur.demander({**DEMANDE, "musique": "valse-lente"})
+    generateur.fabriquer(g["id"])
+    assert "--musique" in generateur.video(g["id"]).read_text()
+    assert not (generateur.racine / g["id"] / "m.wav").exists()
+    # Une demande enregistrée avant l'arrivée des musiques se fabrique toujours.
+    g = generateur.demander(DEMANDE)
+    generateur._ecrire({k: v for k, v in g.items() if k != "musique"})
+    generateur.fabriquer(g["id"])
+    assert "--musique" not in generateur.video(g["id"]).read_text()
+
+
 def test_echec_du_moteur_signale(generateur):
     g = generateur.demander({**DEMANDE, "accroche": "PANNE"})
     generateur.fabriquer(g["id"])
