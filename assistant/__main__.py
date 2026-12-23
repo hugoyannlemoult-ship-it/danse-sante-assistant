@@ -14,17 +14,19 @@ import sys
 from pathlib import Path
 
 from . import marque
-from .acces import Acces, MotDePasseInvalide, definir_mot_de_passe
+from .acces import LONGUEUR_MIN, Acces, definir_mot_de_passe
 from .atelier import Atelier
 from .config import ErreurConfiguration, charger_activites, charger_priorites
-from .generation import Generateur
-from .ia import IALocale, lire_reglages
 from .export import en_csv, en_markdown, textes_markdown
 from .montage import FORMATS, RYTHMES, ErreurMontage, Reglages, ffmpeg_disponible, monter
 from .planification import planifier
+from .meta import DROITS, ErreurMeta, echanger, ecrire_acces
+from .planning import Planning
 from .publication import DiffuseurSimulation, choisir_diffuseur, publier_le_jour
-from .validation import Registre
+from .pubs import Pubs, charger_plan
 from .textes import rediger_tout
+from .validation import Registre
+from .videotheque import Videotheque
 from .web import COULEURS, page_calendrier, servir
 
 RACINE = Path(__file__).resolve().parent.parent
@@ -33,7 +35,9 @@ RACINE = Path(__file__).resolve().parent.parent
 def _calculer(args: argparse.Namespace):
     activites = charger_activites(args.activites)
     priorites = charger_priorites(args.priorites, activites)
-    publications = rediger_tout(planifier(priorites, activites), activites)
+    calendrier = _planning(args).completer(planifier(priorites, activites), activites, priorites,
+                                           _registre(args).decidees())
+    publications = rediger_tout(calendrier, activites)
     return publications, activites, priorites.annee, priorites.mois
 
 
@@ -59,12 +63,23 @@ def _registre(args: argparse.Namespace) -> Registre:
     return Registre(args.priorites.parent / "decisions.json")
 
 
+def _planning(args: argparse.Namespace) -> Planning:
+    """L'agenda connecté vaut pour tous les mois ; les annonces choisies, pour un seul."""
+    return Planning(RACINE / "secrets", args.priorites.parent / "planning.json")
+
+
+def _videos(args: argparse.Namespace) -> Videotheque:
+    """Les vidéos prêtes valent pour tous les mois."""
+    return Videotheque(args.medias / "videos")
+
+
 def _diffuseur(args: argparse.Namespace) -> DiffuseurSimulation:
-    return choisir_diffuseur(RACINE / "secrets", args.priorites.parent / "journal-publication.jsonl")
+    """Le calendrier du mois reste en simulation : seules les pubs de l'année peuvent partir vraiment."""
+    return DiffuseurSimulation(args.priorites.parent / "journal-publication.jsonl", _videos(args))
 
 
 def commande_serveur(args: argparse.Namespace) -> int:
-    _calculer(args)  # vérifie les fichiers avant de démarrer
+    charger_plan(_calculer(args)[1])  # vérifie les fichiers avant de démarrer
     if args.sans_mot_de_passe:
         acces, hote = None, "127.0.0.1"  # sans mot de passe : jamais ouvert au réseau
     elif not args.acces.exists():
@@ -74,33 +89,59 @@ def commande_serveur(args: argparse.Namespace) -> int:
         acces, hote = Acces(args.acces), args.hote
     if not ffmpeg_disponible():
         print("FFmpeg est absent : le montage vidéo ne marchera pas (sudo apt install ffmpeg).", file=sys.stderr)
-    generateur = Generateur(args.generations, RACINE / "videos" / "styles")
-    if generateur.manques():
-        print("Génération de pubs pas encore prête, il manque : " + ", ".join(generateur.manques()), file=sys.stderr)
-    ia = IALocale(lire_reglages(RACINE / "config" / "ia.toml"))
-    if not ia.prete():
-        print("IA locale absente : les idées de pub viendront des textes des fiches.", file=sys.stderr)
+    videos = _videos(args)
+    diffuseur = choisir_diffuseur(RACINE / "secrets", args.medias / "pubs" / "journal.jsonl", videos)
+    if diffuseur.nom != "simulation":
+        print("Envoi réel activé : les pubs validées partent sur Facebook et Instagram.")
     servir(lambda: _calculer(args), hote=hote, port=args.port, atelier=Atelier(args.medias),
-           registre=_registre(args), acces=acces, diffuseur=_diffuseur(args), generateur=generateur, ia=ia)
+           registre=_registre(args), acces=acces, diffuseur=_diffuseur(args),
+           videos=videos, planning=_planning(args), pubs=Pubs(args.medias / "pubs", videos, diffuseur))
     return 0
 
 
-def commande_mot_de_passe(args: argparse.Namespace) -> int:
-    mot = getpass.getpass("Nouveau mot de passe : ")
-    if mot != getpass.getpass("Encore une fois : "):
-        print("Les deux saisies sont différentes.", file=sys.stderr)
-        return 2
+def _vider_clavier() -> None:
+    """Oublie les touches tapées avant la question, par exemple Entrée pendant les téléchargements."""
     try:
-        definir_mot_de_passe(args.acces, mot)
-    except MotDePasseInvalide as e:
-        print(e, file=sys.stderr)
+        import msvcrt  # Windows
+    except ImportError:
+        import termios
+        try:
+            termios.tcflush(sys.stdin, termios.TCIFLUSH)
+        except (termios.error, OSError, ValueError):  # l'entrée n'est pas un clavier
+            pass
+        return
+    while msvcrt.kbhit():
+        msvcrt.getwch()
+
+
+def commande_mot_de_passe(args: argparse.Namespace) -> int:
+    print("Rien ne s'affiche pendant la frappe, c'est normal. Terminez par la touche Entrée.")
+    _vider_clavier()
+    try:
+        while True:
+            mot = getpass.getpass("Nouveau mot de passe : ")
+            if not mot:
+                print("Rien n'a été saisi. Recommençons.")
+            elif len(mot) < LONGUEUR_MIN:
+                print(f"Il faut au moins {LONGUEUR_MIN} caractères. Recommençons.")
+            elif mot != getpass.getpass("Le même, encore une fois : "):
+                print("Les deux saisies sont différentes. Recommençons.")
+            else:
+                break
+    except (EOFError, KeyboardInterrupt):
+        print("\nAucun mot de passe enregistré.", file=sys.stderr)
         return 2
-    print(f"Mot de passe enregistré (empreinte seulement) dans {args.acces}. Redémarrez le serveur.")
+    definir_mot_de_passe(args.acces, mot)
+    print(f"Mot de passe enregistré (empreinte seulement) dans {args.acces}. "
+          "Si l'appli est ouverte, relancez-la.")
     return 0
 
 
 def commande_publier(args: argparse.Namespace) -> int:
     """À lancer chaque jour (tâche planifiée) : publie les contenus validés du jour."""
+    erreur = _planning(args).actualiser()  # un cours annulé entre-temps ne doit pas être annoncé
+    if erreur:
+        print(f"Planning non relu, dernière copie utilisée : {erreur}", file=sys.stderr)
     publications = _registre(args).appliquer(_calculer(args)[0])
     r = publier_le_jour(publications, _registre(args), _diffuseur(args))
     print(f"Simulation : {len(r.publiees)} publiée(s), {len(r.echecs)} en échec, "
@@ -108,6 +149,39 @@ def commande_publier(args: argparse.Namespace) -> int:
     for ident, raison in r.echecs:
         print(f"  échec {ident} : {raison}", file=sys.stderr)
     return 1 if r.echecs else 0
+
+
+def commande_relier(args: argparse.Namespace) -> int:
+    """Relie la Page Facebook et le compte Instagram. Tout reste sur cet ordinateur."""
+    print("Guide pas à pas : docs/publication-reseaux.md. Rien ne s'affiche pendant la saisie des codes.")
+    print("Le jeton provisoire doit avoir ces autorisations : " + ", ".join(DROITS))
+    _vider_clavier()
+    try:
+        app_id = input("Identifiant de l'application Meta : ").strip()
+        secret = getpass.getpass("Clé secrète de l'application : ").strip()
+        jeton = getpass.getpass("Jeton provisoire : ").strip()
+        pages = echanger(app_id, secret, jeton)
+        if not pages:
+            print("Aucune Page trouvée : vérifiez que vous gérez la Page et que vous l'avez cochée.", file=sys.stderr)
+            return 2
+        for i, page in enumerate(pages, 1):
+            print(f"  {i}. {page['nom']}" + (f" (Instagram : {page['instagram']})" if page["compte_id"] else " (pas d'Instagram relié)"))
+        choix = input("Numéro de la Page à relier : ").strip() if len(pages) > 1 else "1"
+        if not choix.isdigit() or not 1 <= int(choix) <= len(pages):
+            print("Ce numéro n'est pas dans la liste. Rien n'a été enregistré.", file=sys.stderr)
+            return 2
+        print("Envoi réel : les pubs validées par Christelle partiront vraiment, visibles par tout le monde.")
+        reel = input("Tapez OUI pour l'activer, ou Entrée pour rester en simulation : ").strip().lower() == "oui"
+        ecrire_acces(args.fichier, pages[int(choix) - 1], reel)
+    except (EOFError, KeyboardInterrupt):
+        print("\nRien n'a été enregistré.", file=sys.stderr)
+        return 2
+    except ErreurMeta as e:
+        print(f"Erreur : {e}", file=sys.stderr)
+        return 2
+    print(f"« {pages[int(choix) - 1]['nom']} » est reliée. " + ("L'envoi réel est activé." if reel else "L'appli reste en simulation.")
+          + " Si l'appli est ouverte, relancez-la.")
+    return 0
 
 
 def commande_monter(args: argparse.Namespace) -> int:
@@ -146,8 +220,6 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--port", type=int, default=8000)
     s.add_argument("--medias", type=Path, default=RACINE / "medias",
                    help="Dossier des vidéos déposées et montées (défaut : medias/, jamais versionné)")
-    s.add_argument("--generations", type=Path, default=RACINE / "generations",
-                   help="Dossier des pubs générées (défaut : generations/, jamais versionné)")
     s.add_argument("--acces", type=Path, default=RACINE / "secrets" / "acces.json",
                    help="Fichier du mot de passe (défaut : secrets/acces.json, jamais versionné)")
     s.add_argument("--sans-mot-de-passe", action="store_true",
@@ -158,9 +230,14 @@ def main(argv: list[str] | None = None) -> int:
     w.add_argument("--acces", type=Path, default=RACINE / "secrets" / "acces.json")
     w.set_defaults(fonction=commande_mot_de_passe)
 
+    x = sous.add_parser("relier-reseaux", help="Relier la Page Facebook et le compte Instagram")
+    x.add_argument("--fichier", type=Path, default=RACINE / "secrets" / "reseaux.toml")
+    x.set_defaults(fonction=commande_relier)
+
     d = sous.add_parser("publier", help="Publier les contenus validés du jour (simulation, F3)")
     d.add_argument("priorites", type=Path, help="Fichier des priorités du mois (TOML)")
     d.add_argument("--activites", type=Path, default=RACINE / "config" / "activites.toml")
+    d.add_argument("--medias", type=Path, default=RACINE / "medias", help="Dossier des vidéos (défaut : medias/)")
     d.set_defaults(fonction=commande_publier)
 
     m = sous.add_parser("monter", help="Monter des vidéos en un film de 20 à 30 s (F2)")

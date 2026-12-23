@@ -44,13 +44,18 @@ flowchart LR
 | `assistant/acces.py` | Mot de passe (empreinte scrypt), sessions, blocage après 5 essais | ✅ v0.4 |
 | `assistant/validation.py` | **F3** : valider (3 vérifications R3), modifier (R2), reporter, refuser ; `decisions.json` | ✅ v0.4 |
 | `assistant/publication.py` | **F3** : publication des contenus validés du jour, échecs signalés — **simulation** | ✅ v0.4 |
-| `assistant/generation.py` | **F2** : pub animée à partir d'un style de `videos/styles/` (moteur Node, sans IA) | ✅ v0.4 |
-| `assistant/variantes.py` | **F2** : couleurs, danseurs, pas, placements et musique, éloignés des pubs précédentes | ✅ v0.6 |
-| `assistant/ia.py`, `config/ia.toml` | **F2** : IA locale (Ollama), écrit des textes contrôlés par des règles ; facultative | ✅ v0.6 |
-| `assistant/idees.py` | **F2** : trois idées de pub (textes, musique, ambiance) | ✅ v0.6 |
+| `assistant/videotheque.py` | **F2** : vidéos déjà prêtes, ajoutées aux publications (`medias/videos/`) | ✅ v0.7 |
+| `assistant/conseils.py`, `config/conseils.toml` | **F1** : heure, musique et jours conseillés, avec leurs sources | ✅ v0.7 |
+| `fabrique/`, `videos/styles/` | **F2** : pubs animées, fabriquées à part de l'appli (styles, variantes, idées, IA locale) | ✅ v0.7 |
+| `assistant/pubs.py`, `config/pubs.toml` | **F1, F3** : les huit pubs de l'année, dates et textes proposés, envoi à l'heure dite | ✅ v0.8 |
+| `assistant/web_pubs.py`, `statique/pubs.html` | Page d'accueil : planning, « Publier une vidéo », validation | ✅ v0.8 |
+| `assistant/son.py` | **F2** : met une musique du projet dans une vidéo muette, sans toucher à l'image | ✅ v0.8 |
+| `assistant/meta.py` | **F3** : envoi vers Facebook et Instagram, éteint par défaut | ✅ v0.8, à essayer avec les vrais comptes |
 | `assistant/marque.py`, `marque/` | Logo déposé dans `marque/logo.png`, posé sur l'écran de fin de chaque pub | ✅ v0.5 |
 | `assistant/musiques.py`, `musiques/` | Six musiques originales, recomposées à la durée exacte de chaque vidéo | ✅ v0.5 |
-| `assistant/statique/calendrier.html`, `creer.html` | Pages du calendrier et de « Créer une pub » | ✅ v0.4 |
+| `assistant/statique/calendrier.html` | Page du calendrier : textes, vidéos, conseils, validation | ✅ v0.4 |
+| `assistant/agenda.py` | Lecture d'un agenda iCal : heures de Paris, répétitions, séances déplacées ou annulées | ✅ v0.5 |
+| `assistant/planning.py`, `web_planning.py` | **F1** : agenda connecté, événements à annoncer, ajout au calendrier ; page `/planning` | ✅ v0.5 |
 | `assistant/habillage.py`, `statique/commun.css` | Menu et feuille de style partagés par toutes les pages | ✅ v0.5 |
 | `deploiement/` | Installation sur le Raspberry Pi (service, sauvegardes) | Semaine 4 |
 
@@ -94,8 +99,7 @@ le style, puis reçoit un film à valider. Tout se passe sur le Pi, sans IA ni e
 
 **Limites connues** : l'outil mesure le mouvement, il ne reconnaît ni les visages ni la qualité
 d'un geste, et ne sous-titre pas la parole. Le temps de montage sur le Raspberry Pi reste à
-mesurer (issue #9). Il n'y a **pas encore de mot de passe** : toute personne sur le même Wi-Fi peut
-voir et effacer les vidéos. À régler avant d'y déposer de vraies vidéos de participants.
+mesurer (issue #9).
 
 ## Utilisation
 
@@ -131,14 +135,59 @@ informations, autorisations d'image, droits musicaux.
    avoir coché informations, autorisations d'image, droits musicaux ; un texte avec alerte ne
    peut pas être validé), *modifier* (la publication repasse « à valider »), *reporter* ou
    *refuser*. Les décisions sont enregistrées dans `donnees/<mois>/decisions.json`.
-3. **Créer une pub** : *monter mes vidéos* (page `/montage`) ou *générer une pub* : style,
-   activité, accroche, message ; la vidéo est fabriquée en arrière-plan, puis validée ou refusée.
+3. **Compléter chaque carte** : *Ajouter la vidéo* (un MP4 déjà prêt, réutilisable d'un réseau à
+   l'autre) et *Heure et musique* (conseils à suivre ou à changer). « Comment la publier » liste les
+   étapes. Sur une publication validée, chaque changement demande une nouvelle validation (R2).
 4. **Publier** : le bouton (ou `python -m assistant publier`, à planifier chaque jour) envoie les
    publications validées dont la date est arrivée. Simulation pour l'instant :
-   [brancher les réseaux](publication-reseaux.md).
+   [relier les réseaux](publication-reseaux.md).
 
 Les requêtes qui modifient quelque chose exigent l'en-tête `X-Assistant`, qu'un autre site ne
 peut pas ajouter : une page piégée ne peut rien valider ni publier à la place de Christelle.
+
+## Les pubs de l'année
+
+Page d'accueil ([décision 0013](decisions/0013-pubs-de-l-annee.md)). Le planning vient de `config/pubs.toml`.
+
+1. **Ma vidéo** : on choisit la pub et le fichier. Les consignes de Christelle sont affichées à côté.
+2. **Le son** : FFmpeg mesure si la vidéo est muette. Si oui, l'appli propose une musique selon l'ambiance
+   et la fait entendre avec la vidéo. À la fin, elle crée une copie avec ce son ; l'original est gardé.
+3. **Où et quand** : premier soir fort du réseau, à 7 jours au moins d'une autre pub et 14 jours de la
+   même. Le texte tourne à chaque passage.
+4. **Validation** par Christelle (R1 à R3), puis envoi à l'heure dite par un fil qui regarde toutes les
+   30 secondes. Voir [Publier directement](publication-reseaux.md).
+
+Les vidéos, passages et décisions sont dans `medias/`, jamais versionné.
+
+## Agenda des cours et événements
+
+Sur la page **Agenda**, on connecte Google Agenda (ou Outlook, iCloud) par son adresse iCal, ou
+on dépose un fichier `.ics` ([décision 0011](decisions/0011-planning-par-agenda-ical.md)).
+
+1. L'appli lit les titres, lieux et dates du mois affiché et du suivant. Elle ne garde ni les
+   descriptions ni les invités, et ignore les événements marqués « privés ».
+2. L'activité est reconnue dans le titre (`mots_planning` dans `config/activites.toml`) et la date
+   proposée est sept jours avant l'événement. On ajuste, puis « Ajouter au calendrier ».
+3. L'annonce prend la place de la publication habituelle du même jour sur le même réseau, sauf si
+   celle-ci a déjà reçu une décision. Le reste du mois ne bouge pas.
+4. L'agenda est relu quand la page Agenda s'ouvre et avant chaque publication (au plus toutes les
+   15 minutes). Événement modifié : annonce à revalider (R2). Événement supprimé : annonce retirée.
+   Sans Internet, la dernière copie sert.
+
+L'adresse et la copie de l'agenda sont dans `secrets/`, les annonces choisies dans
+`donnees/<mois>/planning.json` ; rien de cela n'est versionné.
+
+## Conseils de publication (F1)
+
+| Conseil | D'où il vient |
+|---|---|
+| **Heure** | Un créneau par réseau et par jour, tiré d'études de 2026 citées dans `config/conseils.toml`. L'heure suit la date en cas de report. Une annonce qui paraît le jour de l'événement part à 9 h |
+| **Meilleur jour** | Compare le rythme du mois aux jours forts et faibles de chaque réseau, et propose un échange |
+| **Musique** | Mots à chercher selon l'activité, et musique originale équivalente ; ils tournent d'une publication à l'autre |
+| **Étapes** | Déduites de la carte : vidéo, musique, texte, date et heure, suivi |
+
+Ce sont des **moyennes générales**, et les études se contredisent parfois. L'écran le dit. Les
+statistiques des vraies pages les remplaceront une fois les comptes reliés.
 
 ## Interface
 
@@ -147,13 +196,13 @@ Ajouter un écran au menu demande une ligne dans `ENTREES`.
 
 | Choix | Raison |
 |---|---|
-| Styles choisis dans une galerie d'images (`videos/styles/apercus/CODE.jpg`, 360 × 640) | Une image se comprend plus vite qu'un nom |
-| Bouton « Créer la vidéo » toujours visible (barre en bas sur téléphone, colonne à droite sur PC) | La page est longue sur téléphone |
-| Lignes trop longues coupées automatiquement entre deux mots | Le moteur accepte 25 caractères par ligne ; Christelle n'a pas à les compter |
-| Changer d'activité ne remplace que les textes non modifiés | Ne jamais perdre ce que Christelle a écrit |
+| Conseils et étapes repliés dans chaque carte | La carte reste courte ; on ouvre ce dont on a besoin |
+| Durée et sens de la vidéo lus par le navigateur | Prévenir d'une vidéo horizontale ou trop longue sans installer FFmpeg |
 | Contrastes d'au moins 4,5:1 (texte) et 3:1 (bords), cibles d'au moins 44 px | Critères d'accessibilité WCAG 2.1 AA, contrôlés avec axe-core en clair et en sombre |
 
 ## Des pubs variées dans un même style (F2)
+
+> Depuis la [décision 0012](decisions/0012-creation-a-part.md), cette partie est dans `fabrique/`, hors de l'appli.
 
 ```mermaid
 flowchart LR
@@ -163,7 +212,7 @@ flowchart LR
     I --> C{règles<br/>respectées ?}
     C -->|non : redemandé une fois,<br/>puis texte des fiches| C2[3 idées]
     C -->|oui| C2
-    C2 --> K[Christelle choisit,<br/>modifie] --> R[rendre.mjs<br/>fabrique la vidéo]
+    C2 --> K[on choisit,<br/>on modifie] --> R[rendre.mjs<br/>fabrique la vidéo]
 ```
 
 - **Variante** : mise en scène (8), teinte (4), décor (3), danseur vedette (7), pas (4) et animation du

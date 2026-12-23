@@ -1,7 +1,7 @@
 # Musiques originales de Danse Santé
 
-Six morceaux écrits pour le projet, à choisir et à écouter dans « Créer une pub » et
-« Monter mes vidéos ». Tout est calculé par programme : aucun échantillon, aucune parole,
+Six morceaux écrits pour le projet, à choisir et à écouter dans le calendrier
+(« Heure et musique ») et sur la page « Montage ». Tout est calculé par programme : aucun échantillon, aucune parole,
 aucune mélodie reprise. Les playlists fournies par Hugo n'ont servi qu'à fixer le style,
 le tempo et l'ambiance.
 

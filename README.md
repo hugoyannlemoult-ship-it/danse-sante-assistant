@@ -37,31 +37,39 @@ ou génération), sans jamais retirer la décision humaine.
 Le code a commencé en parallèle du cadrage ([décision 0007](docs/decisions/0007-coder-en-parallele-du-cadrage.md)).
 L'appli, protégée par un mot de passe, permet de :
 
+- **suivre les huit pubs de l'année** : une ambiance par trimestre, assise et debout, avec les
+  consignes de Christelle ([`config/pubs.toml`](config/pubs.toml)) ;
+- **publier une vidéo** : on l'ajoute, l'appli propose un son, un texte et le meilleur moment,
+  Christelle valide, puis elle part ;
 - **planifier le mois** (F1) et **rédiger les textes** de chaque publication par réseau (F2) ;
+- **connecter l'agenda** (Google Agenda ou fichier `.ics`) et annoncer ses événements à la
+  bonne date ;
+- **ajouter une vidéo déjà prête** à chaque publication ;
+- **suivre des conseils** : heure de publication, musique à chercher, meilleurs jours du mois et
+  étapes pour publier, à partir d'études citées dans [`config/conseils.toml`](config/conseils.toml) ;
 - **valider, modifier, reporter ou refuser** chaque publication, avec les trois vérifications
   de Christelle (F3, R1 à R3) ;
-- **créer une pub** : monter ses propres vidéos en un clip de 20 à 30 s, ou générer une pub
-  animée à partir d'un style tout prêt, sans crédits d'IA ;
-- **publier** les contenus validés à leur date, pour l'instant en **simulation**
-  ([brancher les réseaux](docs/publication-reseaux.md)).
+- **monter ses propres vidéos** en un clip de 20 à 30 s ;
+- rester en **mode essai** tant que les comptes Facebook et Instagram ne sont pas reliés
+  ([les relier](docs/publication-reseaux.md)).
+
+Les pubs animées se fabriquent à part, avec le dossier [`fabrique/`](fabrique/README.md)
+([décision 0012](docs/decisions/0012-creation-a-part.md)).
 
 Voir [l'architecture](docs/architecture.md).
 
 ### Installer et lancer sur Windows
 
-1. Télécharger le dépôt (bouton **Code → Download ZIP** sur GitHub), puis **l'extraire** :
-   clic droit sur le ZIP → **Extraire tout…**. Les fichiers ne se lancent pas depuis l'intérieur du ZIP.
-   Si Windows affiche « Windows a protégé votre ordinateur », cliquer sur
-   **Informations complémentaires → Exécuter quand même**.
-2. Double-cliquer sur **`installer-windows.bat`** : il installe Python, Node.js et FFmpeg s'ils
-   manquent, prépare les styles vidéo et demande de choisir le mot de passe.
-   Il propose aussi l'**IA locale** (gratuite, facultative, environ 3,3 Go) qui écrit les idées de pub.
+1. Télécharger le dépôt (bouton **Code → Download ZIP** sur GitHub). **Avant de l'extraire** :
+   clic droit sur le ZIP → **Propriétés** → cocher **Débloquer** → **OK**. Sans cela, le Contrôle
+   intelligent des applications de Windows 11 peut bloquer l'installation.
+   Ensuite, clic droit sur le ZIP → **Extraire tout…**. Les fichiers ne se lancent pas depuis l'intérieur du ZIP.
+   Un blocage persiste ? Voir [Installer sur Windows](docs/installation-windows.md).
+2. Double-cliquer sur **`installer-windows.bat`** : il installe Python et FFmpeg s'ils manquent
+   et demande de choisir le mot de passe.
    Si des programmes viennent d'être installés, il demande de le relancer une fois.
 3. Double-cliquer sur **`lancer-windows.bat`** : l'appli s'ouvre dans le navigateur
    (`http://localhost:8000`). Garder la fenêtre noire ouverte pendant l'utilisation.
-
-Pour terminer chaque pub par le logo, déposer le fichier dans le dossier [`marque/`](marque/README.md)
-sous le nom `logo.png`.
 
 Un téléphone sur le même Wi-Fi peut aussi l'ouvrir, à l'adresse affichée dans la fenêtre.
 
@@ -77,7 +85,7 @@ python -m pytest -q
 ```
 
 Python 3.11 ou plus, aucune dépendance Python pour l'appli (pytest pour les tests). Le montage
-demande FFmpeg ; la génération de pubs demande en plus Node.js et numpy.
+demande FFmpeg ; la [fabrique](fabrique/README.md) demande en plus Node.js et numpy.
 
 ## Dossier de reprise
 

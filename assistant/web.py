@@ -5,9 +5,11 @@
 - `servir()` lance un petit serveur HTTP de la bibliothèque standard, prévu pour tourner
   sur le Raspberry Pi : on l'ouvre depuis n'importe quel appareil du réseau Wi-Fi.
 
-Le montage vidéo a ses propres pages, dans `web_montage.py`.
-Le calendrier permet de valider, modifier, reporter et refuser (F3, `validation.py`) et de
-lancer la publication simulée (`publication.py`). Tout est derrière un mot de passe (`acces.py`).
+La page d'accueil, avec les pubs de l'année, est dans `web_pubs.py` ; le montage vidéo dans
+`web_montage.py` ; l'agenda dans `web_planning.py`.
+Le calendrier permet d'ajouter une vidéo déjà prête (`videotheque.py`), de suivre les conseils
+d'heure et de musique (`conseils.py`), de valider, modifier, reporter et refuser (F3,
+`validation.py`) et de lancer la publication simulée (`publication.py`). Tout est derrière un mot de passe (`acces.py`).
 """
 
 from __future__ import annotations
@@ -15,21 +17,25 @@ from __future__ import annotations
 import json
 import re
 import socket
-from urllib.parse import parse_qs
 from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlsplit
 
-from . import idees, musiques
+from . import conseils, musiques
 from .export import MOIS, en_csv
-from .atelier import Atelier
+from .atelier import Atelier, Introuvable
 from .acces import COOKIE, DUREE_SESSION, PAGE_CONNEXION, Acces, jeton_du_cookie
-from .generation import ErreurGeneration, Generateur
-from .ia import IALocale
-from .habillage import STATIQUE, en_json, page
+from .habillage import STATIQUE, TETE_APPLI, en_json, page
 from .modeles import Activite, Publication, Statut
+from .montage import ErreurMontage
 from .publication import publier_le_jour
-from .validation import ACTIONS, VERIFICATIONS, ActionImpossible, Registre, identifiant
+from .validation import ACTIONS, MUSIQUES, VERIFICATIONS, ActionImpossible, Registre, identifiant
+from .planning import Planning
+from .videotheque import Videotheque
+from .pubs import Facteur, Pubs
 from .web_montage import RoutesMontage
+from .web_planning import RoutesPlanning
+from .web_pubs import RoutesPubs
 
 COULEURS = {  # une couleur par activité, reprise partout dans l'interface
     "loisir": "#e4572e",
@@ -66,7 +72,7 @@ FICHIERS_STATIQUES = {f"/{f.name}": f for f in STATIQUE.glob("*.png")}
 # Service worker : rend l'appli installable et garde la dernière version du calendrier
 # pour la consulter sans réseau. Stratégie « réseau d'abord » : on montre toujours la
 # version à jour quand le Raspberry Pi répond, la copie sinon.
-SERVICE_WORKER = """const CACHE = "danse-sante-v2";
+SERVICE_WORKER = """const CACHE = "danse-sante-v4";
 self.addEventListener("install", e => e.waitUntil(
   caches.open(CACHE).then(c => c.addAll(["/", "/icone-192.png"])).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(
@@ -100,6 +106,10 @@ def publication_json(p: Publication) -> dict:
         "texte": p.texte,
         "alertes": p.alertes,
         "notes": p.notes,
+        "heure": conseils.heure(p),
+        "musique": p.musique,
+        "video": p.video,
+        "conseil": conseils.pour_ecran(p),
         "actions": [a for a, permis in ACTIONS.items() if p.statut in permis],
     }
 
@@ -111,6 +121,10 @@ def _donnees(publications: list[Publication], activites: dict[str, Activite],
         "mode": mode,  # « serveur » : les actions sont enregistrées ; « demo » : aperçu local
         "connexion": connexion,
         "verifications": VERIFICATIONS,
+        "musiques": {"sources": MUSIQUES, "maison": [{"code": m["code"], "nom": m["nom"], "ambiance": m["ambiance"]}
+                                                     for m in musiques.catalogue().values()]},
+        "conseils": {"mois": conseils.du_mois(publications), "avertissement": conseils.reperes().avertissement,
+                     "sources": conseils.reperes().sources},
         "actions": {s.value: [a for a, permis in ACTIONS.items() if s in permis] for s in Statut},
         "activites": [
             {"code": a.code, "nom": a.nom, "couleur": COULEURS.get(a.code, "#666")}
@@ -138,17 +152,8 @@ def page_calendrier(
     mode = "serveur" if application and decisions else ("lecture" if application else "demo")
     donnees = _donnees(publications, activites, mode, connexion)
     titre = f"{MOIS[mois - 1].capitalize()} {annee}"
-    tete_appli = (
-        '<link rel="manifest" href="/manifest.webmanifest">\n'
-        '<link rel="icon" href="/icone.svg">\n'
-        '<link rel="apple-touch-icon" href="/icone-192.png">\n'
-        '<meta name="theme-color" content="#14213d">\n'
-        "<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js')</script>"
-        if application
-        else ""
-    )
-    return page("calendrier.html", "/" if application else None,
-                TITRE=titre, APPLI=tete_appli, DONNEES=en_json(donnees))
+    return page("calendrier.html", "/calendrier" if application else None,
+                TITRE=titre, APPLI=TETE_APPLI if application else "", DONNEES=en_json(donnees))
 
 
 def adresses_locales(port: int) -> list[str]:
@@ -173,14 +178,16 @@ def fabrique_gestionnaire(
     registre: Registre | None = None,
     acces: Acces | None = None,
     diffuseur=None,
-    generateur: Generateur | None = None,
-    ia: IALocale | None = None,
+    videos: Videotheque | None = None,
+    planning: Planning | None = None,
+    pubs: Pubs | None = None,
 ):
     """Crée la classe qui répond aux requêtes. `calculer` relit les fichiers à chaque visite,
     pour qu'une modification des priorités apparaisse sans redémarrer le serveur.
     Sans `atelier`, les pages de montage répondent « introuvable » ; sans `registre`, le
     calendrier est en lecture seule ; sans `acces`, aucun mot de passe n'est demandé
-    (réservé aux tests et à un usage sur l'ordinateur lui-même)."""
+    (réservé aux tests et à un usage sur l'ordinateur lui-même). Sans `pubs`, la page d'accueil
+    est le calendrier."""
 
     def calendrier():
         publications, activites, annee, mois = calculer()
@@ -188,10 +195,17 @@ def fabrique_gestionnaire(
             registre.appliquer(publications)
         return publications, activites, annee, mois
 
-    class Gestionnaire(RoutesMontage, BaseHTTPRequestHandler):
+    class Gestionnaire(RoutesPubs, RoutesPlanning, RoutesMontage, BaseHTTPRequestHandler):
         def activites_montage(self) -> list[dict]:
             return [{"code": a.code, "nom": a.nom, "couleur": COULEURS.get(a.code, "#666666"),
                      "action": a.action, "angles": [x.sujet for x in a.angles]} for a in calculer()[1].values()]
+
+        def calcul_planning(self):
+            return calculer()
+
+        def activites_planning(self, activites: dict[str, Activite]) -> list[dict]:
+            return [{"code": a.code, "nom": a.nom, "couleur": COULEURS.get(a.code, "#666"),
+                     "reseaux": [r.value for r in a.reseaux]} for a in activites.values()]
 
         def _envoyer(self, code: int, type_mime: str, corps: str | bytes, entetes: dict | None = None):
             if isinstance(corps, str):
@@ -240,33 +254,7 @@ def fabrique_gestionnaire(
                        else "Mot de passe incorrect.")
             self._envoyer(401, "text/html", PAGE_CONNEXION.replace("{{ERREUR}}", f'<p class="erreur">{message}</p>'))
 
-        # --- Créer une pub : monter ou générer --------------------------------------------
-        def _page_creer(self) -> None:
-            activites = calculer()[1]
-            styles = generateur.liste_styles() if generateur else {}
-            donnees = {
-                "montage": atelier is not None,
-                "generation": generateur is not None,
-                "manques": generateur.manques() if generateur else [],
-                # code → nom (lu par la page actuelle) ; détails : description, durée, aperçu
-                "styles": {c: s["nom"] for c, s in styles.items()},
-                "styles_details": styles,
-                "musiques": list(generateur.liste_musiques().values()) if generateur else [],
-                "ia": ia is not None and ia.prete(),
-                "verifications": VERIFICATIONS,
-                "activites": [{"code": a.code, "nom": a.nom, "couleur": COULEURS.get(a.code, "#666"),
-                               "accroche": list(a.pub_accroche), "message": list(a.pub_message)}
-                              for a in activites.values()],
-            }
-            self._envoyer(200, "text/html", page("creer.html", "/creer", DONNEES=en_json(donnees)))
-
-        def _apercu_style(self, code: str) -> None:
-            """Image d'exemple d'un style, pour la galerie de « Créer une pub »."""
-            image = generateur.styles / "apercus" / f"{code}.jpg" if generateur else None
-            if image is None or not image.is_file():
-                return self._envoyer(404, "text/plain", "Pas d'aperçu pour ce style")
-            self._envoyer(200, "image/jpeg", image.read_bytes())
-
+        # --- Musiques du projet et vidéos déjà prêtes ---------------------------------------
         def _ecoute(self, code: str) -> None:
             """Extrait d'une musique du projet, à écouter avant de la choisir."""
             try:
@@ -274,54 +262,29 @@ def fabrique_gestionnaire(
             except KeyError as e:
                 self._envoyer(404, "text/plain", e.args[0])
 
-        def _generations(self, methode: str, chemin: str) -> None:
-            if generateur is None:
-                return self._erreur(404, "Génération indisponible.")
-            if methode == "POST" and self.headers.get("X-Assistant") != "1":
-                return self._erreur(403, "Demande refusée.")
-            trouve = re.fullmatch(r"/api/generations(?:/([0-9a-f]{16})(?:/([a-z]+))?)?", chemin)
-            if not trouve:
+        def _videos(self, methode: str, chemin: str) -> None:
+            """GET /api/videos (liste), GET /api/videos/ID (le fichier), POST /api/videos?nom=… (dépôt)."""
+            if videos is None:
                 return self._erreur(404, "Page introuvable")
-            ident, action = trouve.groups()
+            url = urlsplit(self.path)
             try:
-                if methode == "GET" and ident is None:
-                    return self._json(200, generateur.lister())
-                if methode == "GET" and action is None:
-                    return self._json(200, generateur.lire(ident))
-                if methode == "GET" and action == "video":
-                    return self._fichier(generateur.video(ident), "telecharger" in self.path)
-                if methode == "POST" and ident is None:
-                    return self._json(200, generateur.demander(self._corps_json()))
-                if methode == "POST" and action in ("valider", "refuser"):
-                    return self._json(200, generateur.decider(ident, action, self._corps_json()))
-                return self._erreur(404, "Page introuvable")
-            except KeyError as e:
-                self._erreur(404, e.args[0] if e.args else "Introuvable.")
-            except ErreurGeneration as e:
-                self._erreur(400, str(e))
-            except ValueError:
-                self._erreur(400, "Demande invalide.")
-            except Exception as e:  # demande trop longue (ErreurMontage)
-                self._erreur(400, str(e))
-
-        def _idees(self) -> None:
-            """Trois idées de pub différentes ; avec l'IA locale, la réponse peut prendre une minute."""
-            if generateur is None:
-                return self._erreur(404, "Génération indisponible.")
-            if self.headers.get("X-Assistant") != "1":
-                return self._erreur(403, "Demande refusée.")
-            try:
-                corps = self._corps_json()
-                activite = calculer()[1].get(str(corps.get("activite")))
-                if activite is None:
-                    return self._erreur(400, "Choisissez une activité.")
-                vues = corps.get("vues") if isinstance(corps.get("vues"), list) else []
-                vues = [v[:80] for v in vues[:9] if isinstance(v, str)]
-                self._json(200, idees.proposer(generateur, ia, activite, str(corps.get("style")), vues))
-            except ErreurGeneration as e:
-                self._erreur(400, str(e))
-            except ValueError:
-                self._erreur(400, "Demande invalide.")
+                if methode == "POST" and chemin == "/api/videos":
+                    if self.headers.get("X-Assistant") != "1":
+                        return self._erreur(403, "Demande refusée.")
+                    nom = parse_qs(url.query).get("nom", [""])[0]
+                    return self._json(200, videos.ajouter(nom, self.rfile, int(self.headers.get("Content-Length") or 0)))
+                if methode == "GET" and chemin == "/api/videos":
+                    return self._json(200, videos.lister())
+                if methode == "GET":
+                    fichier = videos.chemin(chemin.removeprefix("/api/videos/"))
+                    return self._fichier(fichier, "telecharger" in parse_qs(url.query))
+                self._erreur(404, "Page introuvable")
+            except Introuvable as e:
+                self._erreur(404, str(e))
+            except (ErreurMontage, ValueError) as e:
+                self._erreur(400, str(e) if isinstance(e, ErreurMontage) else "Demande invalide.")
+            except ConnectionError:
+                self.close_connection = True  # l'appareil est parti : personne à qui répondre
 
         # --- Requêtes ----------------------------------------------------------------
         def do_GET(self):  # noqa: N802 (nom imposé par http.server)
@@ -332,17 +295,17 @@ def fabrique_gestionnaire(
                 if acces is None or self._connecte():
                     return self._envoyer(303, "text/plain", "", {"Location": "/"})
                 return self._envoyer(200, "text/html", PAGE_CONNEXION.replace("{{ERREUR}}", ""))
-            if chemin == "/creer":
-                return self._page_creer()
-            if apercu := re.fullmatch(r"/apercus/([a-z0-9_-]+)\.jpg", chemin):
-                return self._apercu_style(apercu[1])
             if morceau := re.fullmatch(r"/musiques/([a-z0-9-]+)\.mp3", chemin):
                 return self._ecoute(morceau[1])
-            if chemin.startswith("/api/generations"):
-                return self._generations("GET", chemin)
+            if chemin == "/api/videos" or chemin.startswith("/api/videos/"):
+                return self._videos("GET", chemin)
             if chemin == "/api/publications":
                 return self._envoyer(200, "application/json",
                                      json.dumps([publication_json(p) for p in calendrier()[0]], ensure_ascii=False))
+            if self.concerne_pubs(chemin):
+                return self.repondre_pubs("GET", chemin)
+            if self.concerne_planning(chemin):
+                return self.repondre_planning("GET", chemin)
             if self.concerne_montage(chemin):
                 return self.repondre_montage("GET")
             if chemin == "/manifest.webmanifest":
@@ -353,7 +316,7 @@ def fabrique_gestionnaire(
                 return self._envoyer(200, "text/javascript", SERVICE_WORKER)
             if chemin in FICHIERS_STATIQUES:
                 return self._envoyer(200, "image/png", FICHIERS_STATIQUES[chemin].read_bytes())
-            if chemin not in ("/", "/calendrier.csv"):
+            if chemin not in ("/", "/calendrier", "/calendrier.csv"):
                 return self._envoyer(404, "text/plain", "Page introuvable")
             try:
                 publications, activites, annee, mois = calendrier()
@@ -377,10 +340,12 @@ def fabrique_gestionnaire(
                 if acces is not None:
                     acces.deconnecter(jeton_du_cookie(self.headers.get("Cookie")))
                 return self._envoyer(303, "text/plain", "", {"Location": "/connexion", "Set-Cookie": self._cookie("", 0)})
-            if chemin == "/api/idees":
-                return self._idees()
-            if chemin.startswith("/api/generations"):
-                return self._generations("POST", chemin)
+            if chemin == "/api/videos":
+                return self._videos("POST", chemin)
+            if self.concerne_pubs(chemin):
+                return self.repondre_pubs("POST", chemin)
+            if self.concerne_planning(chemin):
+                return self.repondre_planning("POST", chemin)
             if registre is not None and (chemin == "/api/publier" or chemin.startswith("/api/publications/")):
                 return self._decision(chemin)
             return self.repondre_montage("POST")
@@ -399,6 +364,8 @@ def fabrique_gestionnaire(
                 return self._erreur(400, "Demande invalide.")
             except Exception as e:  # ErreurMontage : demande trop longue ou mal formée
                 return self._erreur(400, str(e))
+            if chemin == "/api/publier" and planning is not None:
+                planning.actualiser()  # un cours annulé entre-temps ne doit pas être annoncé
             publications = calendrier()[0]
             if chemin == "/api/publier":
                 r = publier_le_jour(publications, registre, diffuseur)
@@ -410,8 +377,13 @@ def fabrique_gestionnaire(
             if cible is None:
                 return self._erreur(404, "Publication introuvable.")
             try:
+                if trouve.group(2) == "video":  # seule une vidéo déposée ici peut être choisie
+                    choix = corps.get("video")
+                    if choix and videos is None:
+                        raise ActionImpossible("Le dépôt de vidéos est indisponible.")
+                    corps = {"video": videos.lire(str(choix)) if choix else None}
                 registre.decider(cible, trouve.group(2), corps)
-            except ActionImpossible as e:
+            except (ActionImpossible, Introuvable) as e:
                 return self._erreur(400, str(e))
             self._json(200, {"publication": publication_json(cible)})
 
@@ -419,13 +391,17 @@ def fabrique_gestionnaire(
             pass  # pas de journal à chaque requête : la carte SD du Pi s'use moins
 
     Gestionnaire.atelier = atelier
+    Gestionnaire.planning = planning
+    Gestionnaire.pubs = pubs
+    Gestionnaire.protege = acces is not None
     return Gestionnaire
 
 
 def servir(calculer, hote: str = "0.0.0.0", port: int = 8000, atelier: Atelier | None = None,
            registre: Registre | None = None, acces: Acces | None = None, diffuseur=None,
-           generateur: Generateur | None = None, ia: IALocale | None = None) -> None:
-    gestionnaire = fabrique_gestionnaire(calculer, atelier, registre, acces, diffuseur, generateur, ia)
+           videos: Videotheque | None = None,
+           planning: Planning | None = None, pubs: Pubs | None = None) -> None:
+    gestionnaire = fabrique_gestionnaire(calculer, atelier, registre, acces, diffuseur, videos, planning, pubs)
     serveur = ThreadingHTTPServer((hote, port), gestionnaire)
     print("Assistant Danse Santé disponible :")
     for url in adresses_locales(port):
@@ -433,6 +409,8 @@ def servir(calculer, hote: str = "0.0.0.0", port: int = 8000, atelier: Atelier |
     if acces is None:
         print("Sans mot de passe : accessible depuis cet ordinateur seulement.")
     print("Ctrl+C pour arrêter.")
+    if pubs is not None:
+        Facteur(pubs, lambda: calculer()[1]).start()
     try:
         serveur.serve_forever()
     except KeyboardInterrupt:

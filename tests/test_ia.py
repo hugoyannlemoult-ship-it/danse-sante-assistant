@@ -4,21 +4,17 @@ import json
 import random
 import shutil
 import threading
-import urllib.error
-import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
 
-from assistant import idees, variantes
+from fabrique import idees, variantes
 from assistant.config import charger_activites
-from assistant.generation import Generateur
-from assistant.ia import (IAIndisponible, IALocale, Reglages, controler_texte, couper, lire_reglages, nettoyer,
+from fabrique.generation import Generateur
+from fabrique.ia import (IAIndisponible, IALocale, Reglages, controler_texte, couper, lire_reglages, nettoyer,
                           ressemble)
 from assistant.textes import ecarts
-from assistant.web import fabrique_gestionnaire
-from test_web import _calculer
 
 RACINE = Path(__file__).resolve().parent.parent
 ACTIVITES = charger_activites(RACINE / "config" / "activites.toml")
@@ -241,26 +237,3 @@ def test_catalogue_de_variantes(tmp_path):
         v = variantes.tirer(catalogue, passees)
         assert v not in passees
         passees.insert(0, v)
-
-
-def test_par_le_web(generateur):
-    srv = ThreadingHTTPServer(("127.0.0.1", 0), fabrique_gestionnaire(_calculer, generateur=generateur))
-    threading.Thread(target=srv.serve_forever, daemon=True).start()
-
-    def poster(corps, entetes):
-        req = urllib.request.Request(f"http://127.0.0.1:{srv.server_address[1]}/api/idees", json.dumps(corps).encode(),
-                                     {"Content-Type": "application/json", **entetes}, method="POST")
-        with urllib.request.urlopen(req) as r:
-            return json.load(r)
-
-    try:
-        ok = {"X-Assistant": "1"}
-        assert len(poster({"activite": "bien_etre", "style": "neon"}, ok)["idees"]) == 3
-        for corps, entetes, code in (({}, {}, 403), ({"activite": "x"}, ok, 400),
-                                     ({"activite": "loisir", "style": "popup"}, ok, 400)):
-            with pytest.raises(urllib.error.HTTPError) as e:
-                poster(corps, entetes)
-            assert e.value.code == code
-    finally:
-        srv.shutdown()
-        srv.server_close()

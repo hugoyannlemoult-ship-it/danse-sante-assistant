@@ -1,4 +1,4 @@
-"""Musiques originales du projet (dossier `musiques/`), au choix dans « Créer une pub ».
+"""Musiques originales du projet (dossier `musiques/`), au choix pour une publication ou un montage.
 
 `musiques.json` décrit les morceaux ; chaque `CODE.mp3` sert à l'écoute. Pour une vidéo, le
 morceau est recomposé à sa durée exacte par `composer.py` (il faut numpy) ; à défaut, le MP3
@@ -30,6 +30,15 @@ def ecoute(code: str) -> Path:
     if code not in catalogue():
         raise KeyError("Musique introuvable.")
     return DOSSIER / f"{code}.mp3"
+
+
+def numpy_disponible() -> bool:
+    """Faux si numpy manque, ou si Windows refuse de charger ses fichiers (ils ne sont pas signés)."""
+    try:
+        import numpy  # noqa: F401
+    except ImportError:
+        return False
+    return True
 
 
 def preparer(code: str, duree: float, dossier: Path) -> Path:

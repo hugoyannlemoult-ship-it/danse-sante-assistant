@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assistant Danse Santé — Pubs de l'année</title>
+{{APPLI}}
+<style>
+{{COMMUN}}
+.intro{max-width:62ch}
+.outils{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;align-items:center}
+.outils .discret{background:transparent;color:#fff;border-color:#8b9ac0;font-size:16px}
+.outils .discret:hover{background:#22345c}
+#info:empty{display:none}
+main{padding:20px 16px 48px;display:grid;gap:40px}
+section>h2{margin-bottom:14px}
+.simu{background:var(--carte);border:1px solid var(--ligne);border-radius:12px;padding:10px 14px;font-size:16px;margin:0}
+
+/* La bande des douze mois */
+.bande{display:none}
+@media(min-width:760px){
+.bande{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin:0 0 26px;padding:0;list-style:none}
+.bande a{display:grid;align-content:start;gap:2px;height:100%;padding:10px 12px;border-radius:10px;color:#fff;text-decoration:none;font-size:15px;line-height:1.25}
+.bande a:hover{filter:brightness(1.12)}
+.bande b{font-size:16px}
+.bande span{display:none}
+.bande [aria-current]{box-shadow:0 0 0 2px var(--bg),0 0 0 5px var(--vif)}}
+
+@media(min-width:1100px){.bande span{display:block}}
+
+/* Une période : son titre, puis ses pubs */
+.periode{display:grid;gap:12px;padding:18px 0;border-top:1px solid var(--ligne);scroll-margin-top:10px}
+.periode:first-of-type{border-top:0;padding-top:0}
+@media(min-width:900px){.periode{grid-template-columns:300px 1fr;gap:28px}}
+.periode h3{margin:0;font-size:20px;line-height:1.25;display:flex;gap:10px;align-items:baseline}
+.periode h3 i{flex:none;width:14px;height:14px;border-radius:4px}
+.quand{margin:4px 0 0;color:var(--doux);font-size:16px}
+.quand b{color:var(--ink)}
+.pubs{display:grid;gap:10px}
+.pub{display:grid;grid-template-columns:1fr auto;gap:4px 16px;align-items:center;background:var(--carte);border:1px solid var(--ligne);border-radius:14px;padding:12px 14px 4px}
+.pub p{margin:0}
+.pub strong{font-size:18px}
+.pub .etat{font-size:15px;color:var(--doux);overflow-wrap:anywhere}
+.pub .etat.prete{color:var(--ok);font-weight:600}
+.pub details{grid-column:1/-1}
+.pub ul,.consignes ul{margin:0 0 10px;padding-left:1.2em;font-size:16px}
+@media(max-width:520px){.pub{grid-template-columns:1fr}.pub>button{margin-top:6px}}
+
+/* Les passages */
+.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;align-items:start}
+article{background:var(--carte);border:1px solid var(--ligne);border-radius:14px;padding:16px;display:grid;gap:12px}
+.haut{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:start}
+.vignette,.vignette:hover{position:relative;padding:0;border:0;border-radius:8px;overflow:hidden;background:#000;display:block;width:96px}
+.vignette video{width:96px;aspect-ratio:9/16;object-fit:cover;display:block;pointer-events:none}
+.vignette span{position:absolute;inset:auto 0 0;background:#14213dd9;color:#fff;font-size:15px;padding:4px 0}
+dialog{border:0;border-radius:14px;padding:14px;background:var(--bg);color:var(--ink);max-width:min(94vw,420px)}
+dialog::backdrop{background:#0b1222cc}
+dialog video{display:block;width:100%;max-height:72vh;background:#000;border-radius:10px;margin-bottom:12px}
+.haut h3{margin:8px 0 0;font-size:18px;line-height:1.3}
+.haut p{margin:4px 0 0;font-size:16px;overflow-wrap:anywhere}
+.res{display:inline-block;font-size:14px;font-weight:700;padding:2px 10px;border-radius:12px;color:#fff}
+.facebook{background:#1b5fd1}.instagram{background:#b52f79}
+.statut{font-weight:700;color:light-dark(#8a5200,var(--vif))}
+.statut.validee,.statut.publiee{color:var(--ok)}.statut.en_echec{color:var(--non)}
+.texte{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;margin:0;background:var(--bg);border:1px solid var(--ligne);border-radius:10px;padding:10px 12px}
+article details[open]{padding-bottom:4px}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.actions button,.actions .bouton{font-size:16px;padding:4px 14px}
+form.panneau{display:grid;gap:10px;background:var(--bg);border:1px solid var(--bord);border-radius:10px;padding:14px}
+form.panneau textarea{min-height:12em}
+ol.etapes{margin:0;padding-left:1.3em;display:grid;gap:6px;font-size:16px}
+
+/* Le parcours « publier une vidéo » */
+#parcours{max-width:760px}
+#parcours,.etages{display:grid;gap:30px}
+#parcours>fieldset{display:grid;gap:12px}
+#parcours legend{font-size:20px;margin-bottom:12px}
+.apercu{display:grid;gap:14px}
+.apercu video{width:100%;max-width:240px;aspect-ratio:9/16;object-fit:contain;background:#000;border-radius:12px;display:block}
+@media(min-width:600px){.apercu{grid-template-columns:240px 1fr;gap:22px}}
+.consignes p:first-child{margin:0 0 6px;font-weight:700}
+progress{width:100%;height:12px;accent-color:var(--choisi)}
+.sons{display:grid;gap:8px}
+.sons label{display:flex;align-items:center;gap:12px;min-height:58px;border:1px solid var(--bord);border-radius:12px;padding:6px 14px;cursor:pointer;line-height:1.3}
+.sons label:has(:checked){border-color:var(--choisi);box-shadow:inset 0 0 0 1px var(--choisi)}
+.sons label:has(:disabled){opacity:.6;cursor:default}
+.sons input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--choisi)}
+.sons small{display:block;color:var(--doux);font-size:15px}
+.reseaux{display:grid;gap:10px}
+.reseau{border:1px solid var(--bord);border-radius:12px;padding:8px 14px 12px;display:grid;gap:10px}
+.reseau .case{font-weight:700}
+.reseau [data-si]{display:grid;gap:10px}
+.reseau .aide{margin:0}
+.moment{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.moment label{font-size:16px}
+.reseau textarea{min-height:11em}
+.fin{display:grid;gap:10px}
+.attente{margin:0;font-weight:600}
+.attente:empty{display:none}
+#hors-periode{margin-top:10px}
+#hors-periode:empty{display:none}
+.note{margin:0 0 10px}.essai{margin-top:12px}.occasions{margin-bottom:14px}.sous{margin-top:8px}
+</style>
+</head>
+<body>
+<header><div class="large">
+{{MENU}}
+<h1 id="titre">Les pubs de l'année</h1>
+<p class="intro" id="intro"></p>
+<div class="outils" id="outils"></div>
+<p id="info" role="status"></p>
+</div></header>
+<main class="large" id="page"></main>
+<dialog id="visionneuse" aria-label="Vidéo"><video controls playsinline></video><button data-fermer>Fermer</button></dialog>
+<script id="donnees" type="application/json">{{DONNEES}}</script>
+<script>
+{
+{{OUTILS}}
+let D = JSON.parse(document.getElementById("donnees").textContent);
+const CONNEXION = D.connexion;
+const RES = {facebook: "Facebook", instagram: "Instagram"};
+const STATUTS = {proposee: "À valider", modifiee: "Modifiée, à revalider", en_echec: "N'est pas partie", validee: "Validée",
+  en_cours: "Envoi en cours", publiee: "Publiée"};
+const A_VALIDER = ["proposee", "modifiee", "en_echec"];
+const $ = s => document.querySelector(s);
+const page = $("#page");
+let ouvert = null;    // {id, action} : le panneau ouvert sur un passage
+let parcours = null;  // {pub, video, proposition} : l'ajout d'une vidéo en cours
+
+const info = t => $("#info").textContent = t;
+const jourLong = iso => jourDe(iso).toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long"});
+const jourCourt = iso => jourDe(iso).toLocaleDateString("fr-FR", {day: "numeric", month: "long"}).replace(/^1 /, "1er ");
+const mois = iso => jourDe(iso).toLocaleDateString("fr-FR", {month: "long"});
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const maj = s => s.charAt(0).toUpperCase() + s.slice(1);
+const adresse = v => "/api/videos/" + encodeURIComponent(v.id);
+
+function periode(p) {
+  const a = mois(p.debut), b = mois(p.fin), annee = p.debut.slice(0, 4);
+  return (a === b ? maj(a) : `${maj(a)} ${jourDe(p.fin).getMonth() - jourDe(p.debut).getMonth() === 1 ? "et" : "à"} ${b}`) + (annee === String(new Date().getFullYear()) ? "" : " " + annee);
+}
+
+// --- Page principale : ce qui attend, puis le planning -----------------------------------------
+function carte(p) {
+  const panneauIci = ouvert && ouvert.id === p.id;
+  const main = p.a_la_main && p.statut === "validee";
+  const detail = p.statut === "en_echec" ? `<p class="alerte">${esc(p.detail)}</p>`
+    : p.statut === "publiee" ? `<p class="aide">${p.essai ? "Essai réussi. Rien n'a été envoyé sur le réseau." : esc(p.detail)}</p>` : "";
+  const etapes = main ? `<ol class="etapes"><li><a href="${adresse(p.video)}?telecharger">Téléchargez la vidéo</a>, puis ouvrez l'appli ${RES[p.reseau]}.</li>
+    <li>Ajoutez le morceau « ${esc(p.musique.titre)} » à la vidéo.</li><li>Collez le texte, publiez, puis revenez l'indiquer ici.</li></ol>` : "";
+  const boutons = A_VALIDER.includes(p.statut) ? [["valider", "Valider", "principal"], ["modifier", "Modifier"], ["refuser", "Retirer"]]
+    : p.statut === "validee" ? [...(main ? [["fait", "C'est publié", "principal"]] : []), ["modifier", "Modifier"], ["refuser", "Retirer"]] : [];
+  return `<article data-id="${esc(p.id)}">
+    <div class="haut"><button class="vignette" data-voir aria-label="Voir la vidéo ${esc(p.pub)}"><video src="${adresse(p.video)}#t=0.5" preload="metadata" muted playsinline tabindex="-1"></video><span aria-hidden="true">Voir</span></button>
+      <div><span class="res ${esc(p.reseau)}">${RES[p.reseau]}</span><h3>${esc(p.pub)}</h3>
+        <p>${maj(jourLong(p.jour))} à ${heure(p.heure)}</p><p>Son : ${esc(p.musique.titre)}</p>
+        <p class="statut ${esc(p.statut)}">${main ? "Validée, à publier à la main" : STATUTS[p.statut]}</p></div></div>
+    ${detail}${p.alertes.map(a => `<p class="alerte">${esc(a)}</p>`).join("")}${etapes}
+    <details><summary>Lire le texte</summary><p class="texte">${esc(p.texte)}</p><div class="actions sous"><button data-copier>Copier le texte</button></div></details>
+    ${panneauIci ? panneau(p) : boutons.length ? `<div class="actions">${boutons.map(([a, l, c]) => `<button class="${c || ""}" data-act="${a}">${l}</button>`).join("")}</div>` : ""}
+  </article>`;
+}
+
+function panneau(p) {
+  const id = esc(p.id);
+  if (ouvert.action === "refuser") return `<form class="panneau" data-action="refuser"><p class="attente">Retirer cette publication ? La vidéo reste dans l'appli.</p>
+    <p class="erreur" role="alert"></p><div class="ligne"><button type="submit">Retirer</button><button type="button" data-annuler>Annuler</button></div></form>`;
+  if (ouvert.action === "modifier") return `<form class="panneau" data-action="modifier">
+    <div class="moment"><div><label for="j-${id}">Jour</label><input type="date" id="j-${id}" name="jour" required min="${iso(new Date())}" value="${esc(p.jour)}"></div>
+    <div><label for="h-${id}">Heure</label><input type="time" id="h-${id}" name="heure" required value="${esc(p.heure)}"></div></div>
+    <label for="t-${id}">Texte</label><textarea id="t-${id}" name="texte" required>${esc(p.texte)}</textarea>
+    <p class="aide">Après modification, Christelle valide à nouveau.</p>
+    <p class="erreur" role="alert"></p><div class="ligne"><button type="submit" class="principal">Enregistrer</button><button type="button" data-annuler>Annuler</button></div></form>`;
+  const pub = D.pubs.find(x => x.nom === p.pub);
+  const autres = D.passages.filter(x => x.id !== p.id && x.pub === p.pub && x.video.id === p.video.id && A_VALIDER.includes(x.statut));
+  const passe = new Date(`${p.jour}T${p.heure}`) < new Date();
+  return `<form class="panneau" data-action="valider">
+    ${pub ? `<details><summary>Relire les consignes de Christelle</summary><ul>${pub.consignes.map(c => `<li>${esc(c)}</li>`).join("")}</ul></details>` : ""}
+    <p class="attente">Avant de valider, j'ai vérifié :</p>
+    ${Object.entries(D.verifications).map(([k, l]) => `<label class="case"><input type="checkbox" name="verif" value="${esc(k)}">${esc(l)}</label>`).join("")}
+    ${autres.map(x => `<label class="case"><input type="checkbox" name="aussi" value="${esc(x.id)}">Valider aussi pour ${RES[x.reseau]}, ${jourLong(x.jour)} à ${heure(x.heure)}</label>`).join("")}
+    <p class="erreur" role="alert"></p>
+    <div class="ligne">${passe ? "" : `<button type="submit" class="principal">Valider pour ${jourLong(p.jour)} à ${heure(p.heure)}</button>`}
+      ${p.a_la_main && !passe ? "" : `<button type="submit" value="maintenant" class="${passe ? "principal" : ""}">${p.a_la_main ? "Valider pour maintenant" : "Valider et publier maintenant"}</button>`}
+      <button type="button" data-annuler>Annuler</button></div></form>`;
+}
+
+function passages() {
+  const blocs = [["À valider par Christelle", p => A_VALIDER.includes(p.statut)], ["Validées, à venir", p => ["validee", "en_cours"].includes(p.statut)]]
+    .map(([titre, garder]) => [titre, D.passages.filter(garder)]).filter(([, l]) => l.length)
+    .map(([titre, l]) => `<section><h2>${titre}</h2><div class="grille">${l.map(carte).join("")}</div></section>`).join("");
+  const faites = D.passages.filter(p => p.statut === "publiee").reverse();
+  return blocs + (faites.length ? `<section><details><summary>Déjà publiées (${faites.length})</summary><div class="grille">${faites.map(carte).join("")}</div></details></section>` : "");
+}
+
+function planning() {
+  const groupes = [];
+  D.pubs.forEach(p => {
+    const g = groupes.find(g => g.p.ambiance === p.ambiance && g.p.debut === p.debut);
+    g ? g.pubs.push(p) : groupes.push({p, pubs: [p]});
+  });
+  const duree = p => jourDe(p.fin).getMonth() - jourDe(p.debut).getMonth() + 1;
+  const ligne = p => {
+    const n = D.passages.filter(x => x.pub === p.nom && x.statut === "publiee" && !x.essai).length;
+    const etat = p.video ? `Prête${n ? `, déjà passée ${n} fois` : ""}` : p.en_ce_moment ? "Vidéo à faire" : `Vidéo à faire avant le ${jourCourt(p.debut)}`;
+    return `<div class="pub"><div><p><strong>${esc(p.posture)}</strong></p><p class="etat${p.video ? " prete" : ""}">${etat}</p></div>
+      <button data-pub="${esc(p.code)}" class="${p.en_ce_moment && !p.video ? "principal" : ""}">${p.video ? "Publier" : "Ajouter ma vidéo"}</button>
+      <details><summary>Consignes de Christelle</summary><ul>${p.consignes.map(c => `<li>${esc(c)}</li>`).join("")}</ul>
+      ${p.occasions.length ? `<p class="aide">Même vidéo, autre texte : ${p.occasions.map(o => `${esc(o.nom)} le ${jourCourt(o.jour)}`).join(", ")}.</p>` : ""}</details></div>`;
+  };
+  return `<section><h2>Le planning</h2>
+    <ol class="bande">${groupes.map(({p}) => `<li style="grid-column:span ${duree(p)}"><a href="#${esc(p.code)}" style="background:${esc(p.couleur)}"${p.en_ce_moment ? ' aria-current="true"' : ""}><b>${periode(p)}</b><span>${esc(p.ambiance)}</span></a></li>`).join("")}</ol>
+    ${groupes.map(({p, pubs}) => `<div class="periode" id="${esc(p.code)}"><div><h3><i style="background:${esc(p.couleur)}"></i>${esc(p.ambiance)}</h3>
+      <p class="quand">${periode(p)}${p.en_ce_moment ? ", <b>en ce moment</b>" : ""}</p></div>
+      <div class="pubs">${pubs.map(ligne).join("")}</div></div>`).join("")}</section>`;
+}
+
+function tout() {
+  const pretes = D.pubs.filter(p => p.video).length, attente = D.passages.filter(p => A_VALIDER.includes(p.statut)).length;
+  $("#titre").textContent = parcours ? "Publier une vidéo" : "Les pubs de l'année";
+  $("#intro").textContent = parcours ? "Tout est déjà proposé : changez seulement ce qui ne va pas."
+    : `${pretes || "Aucune"} vidéo${pretes > 1 ? "s" : ""} prête${pretes > 1 ? "s" : ""} sur ${D.pubs.length}` + (attente ? `, ${attente} publication${attente > 1 ? "s" : ""} à valider.` : ".");
+  $("#outils").innerHTML = parcours ? `<button class="discret" data-retour>Revenir au planning</button>`
+    : `<button class="principal" data-publier>Publier une vidéo</button>${CONNEXION ? `<button class="discret" data-sortir>Se déconnecter</button>` : ""}`;
+  if (parcours) return;
+  page.innerHTML = (D.simulation ? `<p class="simu"><b>Mode essai.</b> Les comptes Facebook et Instagram ne sont pas reliés : tout fonctionne, mais rien n'est envoyé.</p>` : "") + passages() + planning();
+}
+
+async function agir(chemin, corps) {
+  D = await appeler(chemin, corps);
+  ouvert = null;
+  tout();
+}
+
+// --- Le parcours : ma vidéo, le son, le texte et le moment --------------------------------------------
+function ouvrirParcours(code) {
+  const pub = D.pubs.find(p => p.code === code) || D.pubs[0];
+  parcours = {pub, video: null};
+  info("");
+  tout();
+  page.innerHTML = `<form id="parcours" novalidate>
+    <fieldset><legend>1. Ma vidéo</legend>
+      <div><label class="etiquette" for="pub">Quelle pub ?</label><select id="pub" name="pub">${D.pubs.map(p =>
+        `<option value="${esc(p.code)}"${p === pub ? " selected" : ""}>${esc(p.nom)} (${periode(p).toLowerCase()})</option>`).join("")}</select></div>
+      <div><label class="etiquette" for="fichier">La vidéo, déjà prête (MP4)</label><input type="file" id="fichier" accept="video/mp4,video/quicktime,.mp4,.mov"></div>
+      <div id="dejas" hidden><label class="etiquette" for="deja">Ou une vidéo déjà ajoutée</label><select id="deja"></select></div>
+      <progress max="1" value="0" hidden aria-label="Envoi de la vidéo"></progress>
+      <p class="erreur" role="alert" id="erreur-video"></p>
+      <div class="apercu"><div id="film" hidden></div><div class="consignes" id="consignes"></div></div>
+    </fieldset>
+    <div id="suite"></div></form>`;
+  consignes();
+  scrollTo(0, 0);
+  chargerDejas();
+  if (pub.video) choisirVideo(pub.video);
+}
+
+function consignes() {
+  $("#consignes").innerHTML = `<p>Consignes de Christelle</p><ul>${parcours.pub.consignes.map(c => `<li>${esc(c)}</li>`).join("")}</ul>
+    <p class="aide" id="infos-film"></p>`;
+}
+
+async function chargerDejas() {
+  const r = await fetch("/api/videos").catch(() => null);
+  const videos = (r && r.ok ? await r.json() : []).filter(v => !v.origine); // pas les copies faites par l'appli
+  if (!videos.length || !$("#deja")) return;
+  $("#deja").innerHTML = `<option value="">Choisir…</option>` + videos.map(v => `<option value="${esc(v.id)}">${esc(v.nom)}</option>`).join("");
+  $("#deja").value = parcours.video?.id || "";
+  $("#dejas").hidden = false;
+}
+
+async function choisirVideo(video) {
+  parcours.video = video;
+  $("#erreur-video").textContent = "";
+  $("#film").hidden = false;
+  $("#film").innerHTML = `<video controls playsinline preload="metadata" src="${adresse(video)}" aria-label="Aperçu de la vidéo"></video><p class="aide">${esc(video.nom)}</p>`;
+  $("#film video").addEventListener("loadedmetadata", e => {
+    const v = e.target, s = Math.round(v.duration), soucis = [
+      v.videoWidth > v.videoHeight && "Elle est horizontale : un reel est vertical.",
+      s > 90 && "Elle dure plus de 90 s : Facebook la refusera.", s < 3 && "Elle dure moins de 3 s : trop court."].filter(Boolean);
+    if ($("#infos-film")) $("#infos-film").textContent = [`Durée : ${s} s.`, ...soucis].join(" ");
+  });
+  brancherSon($("#film video"));
+  await proposer();
+}
+
+async function proposer(occasion = "") {
+  const ici = parcours, suite = $("#suite");
+  suite.innerHTML = `<p class="attente" role="status">Je prépare des propositions…</p>`;
+  try {
+    const r = await fetch(`/api/pubs/${encodeURIComponent(ici.pub.code)}?video=${ici.video.id}&occasion=${encodeURIComponent(occasion)}`);
+    if (r.status === 401) return location.href = "/connexion";
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.erreur || "Les propositions n'ont pas pu être préparées.");
+    if (parcours !== ici) return;
+    ici.proposition = j;
+    afficherSuite(occasion);
+  } catch (e) { suite.innerHTML = `<p class="erreur" role="alert">${esc(e.message)}</p>`; }
+}
+
+function afficherSuite(occasion) {
+  const {pub, proposition: P} = parcours, choisi = parcours.son;
+  const defaut = choisi || (P.son || !D.ffmpeg || !P.maison.length ? "video" : "maison:" + P.maison[0]);
+  const son = (v, titre, aide, inactif) => `<label><input type="radio" name="son" value="${esc(v)}"${v === defaut ? " checked" : ""}${inactif ? " disabled" : ""}><span><b>${esc(titre)}</b><small>${esc(aide)}</small></span></label>`;
+  const maison = (c, i) => son("maison:" + c, D.musiques[c].nom + (i === 0 ? " (conseillée)" : ""), D.musiques[c].ambiance, !D.ffmpeg);
+  const autres = Object.keys(D.musiques).filter(c => !P.maison.includes(c));
+  const garder = P.son === false ? son("aucune", "Sans son", "La vidéo part muette.")
+    : son("video", "Garder le son de la vidéo", P.son ? "Elle en a déjà un." : "La vidéo part telle quelle.");
+  $("#suite").innerHTML = `<div class="etages">
+    <fieldset><legend>2. Le son</legend>
+      ${P.son === false ? `<p class="aide note">Cette vidéo est muette. L'appli peut y mettre une de ces musiques, faites pour le projet et sans question de droits.</p>` : ""}
+      ${D.ffmpeg ? "" : `<p class="alerte note">Il manque FFmpeg sur l'ordinateur : l'appli ne peut pas mettre de musique dans la vidéo. Relancez installer-windows.bat.</p>`}
+      <div class="sons">${P.son ? garder : ""}${P.maison.map(maison).join("")}${P.son ? "" : garder}
+        ${son("reseau", "Un morceau de Facebook ou d'Instagram", "À ajouter à la main dans leur appli : la pub ne partira pas toute seule.")}
+        <div id="titre-reseau" hidden><label class="etiquette" for="morceau">Titre et artiste</label><input type="text" id="morceau" maxlength="120" value="${esc(parcours.morceau || "")}">
+          <p class="aide">Cherchez par exemple ${P.recherches.map(r => `« ${esc(r)} »`).join(" ou ")}. Prenez un morceau autorisé pour un usage commercial.</p></div>
+        ${autres.length ? `<details${autres.some(c => "maison:" + c === defaut) ? " open" : ""}><summary>Autres musiques du projet</summary><div class="sons">${autres.map(c => maison(c)).join("")}</div></details>` : ""}</div>
+      <div class="ligne essai"><button type="button" data-essai>Écouter avec la vidéo</button></div>
+    </fieldset>
+    <fieldset><legend>3. Où et quand</legend>
+      ${pub.occasions.length ? `<div class="occasions"><span class="etiquette" id="l-occ">Une occasion ? Seul le texte change.</span><div class="choix" role="radiogroup" aria-labelledby="l-occ">
+        ${[{code: "", nom: "Aucune"}, ...pub.occasions].map(o => `<label><input type="radio" name="occasion" value="${esc(o.code)}"${o.code === occasion ? " checked" : ""}><span>${esc(o.nom)}${o.jour ? `, ${jourCourt(o.jour)}` : ""}</span></label>`).join("")}</div></div>` : ""}
+      <div class="reseaux">${Object.entries(P.reseaux).map(([r, x]) => `<div class="reseau" data-reseau="${r}">
+        <label class="case"><input type="checkbox" name="reseau" value="${r}"${x.choisi ? " checked" : ""}>${RES[r]}</label>
+        <div data-si${x.choisi ? "" : " hidden"}>
+          <div class="moment"><div><label for="jour-${r}">Jour</label><input type="date" id="jour-${r}" required min="${iso(new Date())}" value="${x.jour}"></div>
+            <div><label for="heure-${r}">Heure</label><input type="time" id="heure-${r}" required value="${x.heure}"></div></div>
+          <p class="aide" data-jour>${maj(jourLong(x.jour))}. ${esc(x.pourquoi)}</p>
+          <details><summary>Voir ou changer le texte</summary><textarea id="texte-${r}" aria-label="Texte pour ${RES[r]}">${esc(x.texte)}</textarea></details>
+        </div></div>`).join("")}</div>
+      <p class="alerte" id="hors-periode"></p>
+    </fieldset>
+    <div class="fin"><p class="erreur" role="alert" id="erreur-fin"></p><p class="attente" role="status" id="attente"></p>
+      <div class="ligne"><button type="submit" class="principal">Préparer la publication</button></div>
+      <p class="aide">Rien ne part maintenant : Christelle vérifie et valide à l'étape suivante.</p></div></div>`;
+  majSon();
+  majPeriode();
+}
+
+// Le son choisi est joué en même temps que la vidéo, sans rien fabriquer.
+const lecteur = new Audio();
+lecteur.loop = true;
+const sonChoisi = () => $("#parcours input[name=son]:checked")?.value || "";
+function brancherSon(v) {
+  const caler = () => { if (lecteur.src && lecteur.duration) lecteur.currentTime = v.currentTime % lecteur.duration; };
+  v.addEventListener("play", () => { if (sonChoisi().startsWith("maison:")) { caler(); lecteur.play().catch(() => {}); } });
+  v.addEventListener("pause", () => lecteur.pause());
+  v.addEventListener("seeked", caler);
+}
+function majSon() {
+  const v = $("#film video"), s = sonChoisi();
+  parcours.son = s;
+  v.pause();
+  lecteur.pause();
+  v.muted = s !== "video";
+  if (s.startsWith("maison:")) lecteur.src = `/musiques/${s.slice(7)}.mp3`;
+  $("#titre-reseau").hidden = s !== "reseau";
+  $("[data-essai]").hidden = s === "reseau" || s === "aucune";
+}
+function majPeriode() {
+  const {pub} = parcours;
+  const dehors = [...document.querySelectorAll("#parcours input[name=reseau]:checked")].some(c => { const j = $("#jour-" + c.value).value; return j && (j < pub.debut || j > pub.fin); });
+  $("#hors-periode").textContent = dehors ? `Cette pub est prévue pour ${periode(pub).toLowerCase()} : la date choisie est en dehors.` : "";
+}
+function fermerParcours() {
+  lecteur.pause();
+  parcours = null;
+  tout();
+  scrollTo(0, 0);
+}
+
+page.addEventListener("change", async e => {
+  const t = e.target;
+  if (!parcours) return;
+  if (t.id === "pub") {
+    parcours.pub = D.pubs.find(p => p.code === t.value);
+    parcours.son = null;
+    consignes();
+    if (parcours.video) proposer(); else if (parcours.pub.video) choisirVideo(parcours.pub.video);
+  } else if (t.id === "fichier" && t.files[0]) {
+    const barre = $("#parcours progress"), ici = parcours;
+    barre.hidden = false;
+    t.disabled = true;
+    try {
+      const v = await deposer(t.files[0], x => barre.value = x);
+      if (parcours === ici) { parcours.son = null; await choisirVideo(v); chargerDejas(); }
+    } catch (err) { if ($("#erreur-video")) $("#erreur-video").textContent = err.message; }
+    barre.hidden = true;
+    t.disabled = false;
+  } else if (t.id === "deja" && t.value) {
+    parcours.son = null;
+    choisirVideo({id: t.value, nom: t.selectedOptions[0].textContent});
+  } else if (t.name === "son") majSon();
+  else if (t.id === "morceau") parcours.morceau = t.value;
+  else if (t.name === "occasion") proposer(t.value);
+  else if (t.name === "reseau") { t.closest(".reseau").querySelector("[data-si]").hidden = !t.checked; majPeriode(); }
+  else if (t.id.startsWith("jour-") && t.value) {
+    t.closest(".reseau").querySelector("[data-jour]").textContent = maj(jourLong(t.value)) + ".";
+    majPeriode();
+  }
+});
+
+async function envoyerParcours() {
+  const [type, code] = sonChoisi().split(":");
+  const envois = [...document.querySelectorAll("#parcours input[name=reseau]:checked")].map(c => ({
+    reseau: c.value, jour: $("#jour-" + c.value).value, heure: $("#heure-" + c.value).value, texte: $("#texte-" + c.value).value}));
+  if (type === "maison") $("#attente").textContent = "Je mets la musique dans la vidéo. Cela prend quelques secondes…";
+  D = await appeler(`/api/pubs/${encodeURIComponent(parcours.pub.code)}/preparer`, {video: parcours.video.id, envois,
+    musique: {type, code, titre: $("#morceau").value}});
+  fermerParcours();
+  info("La publication est prête : il reste à la vérifier et à la valider.");
+}
+
+document.addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = e.target, boutons = f.querySelectorAll("[type=submit]");
+  const erreur = f.id === "parcours" ? $("#erreur-fin") : f.querySelector(".erreur");
+  if (!erreur) return;
+  erreur.textContent = "";
+  boutons.forEach(b => b.disabled = true);
+  try {
+    if (f.id === "parcours") await envoyerParcours();
+    else {
+      const donnees = new FormData(f), id = f.closest("article").dataset.id, action = f.dataset.action;
+      const corps = action === "valider" ? {verifications: donnees.getAll("verif"), maintenant: e.submitter?.value === "maintenant"} : Object.fromEntries(donnees);
+      for (const autre of [id, ...donnees.getAll("aussi")]) await agir(`/api/passages/${encodeURIComponent(autre)}/${action}`, corps);
+      info({valider: corps.maintenant ? "Validée : l'envoi commence." : "Validée : elle partira à l'heure prévue, si l'appli est ouverte.", modifier: "Modifiée, à revalider.", refuser: "Publication retirée."}[action]);
+      suivre();
+    }
+  } catch (err) {
+    erreur.textContent = err.message;
+    if ($("#attente")) $("#attente").textContent = "";
+    boutons.forEach(b => b.disabled = false);
+  }
+});
+
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.hasAttribute("data-publier")) ouvrirParcours((D.pubs.find(p => p.en_ce_moment) || D.pubs[0]).code);
+  else if (b.dataset.pub) ouvrirParcours(b.dataset.pub);
+  else if (b.hasAttribute("data-retour")) fermerParcours();
+  else if (b.hasAttribute("data-voir")) {
+    const v = $("#visionneuse video");
+    v.src = adresse(D.passages.find(p => p.id === b.closest("article").dataset.id).video);
+    $("#visionneuse").showModal();
+    v.play().catch(() => {});
+  } else if (b.hasAttribute("data-fermer")) $("#visionneuse").close();
+  else if (b.hasAttribute("data-essai")) { const v = $("#film video"); v.currentTime = 0; v.play(); v.scrollIntoView({block: "center", behavior: "smooth"}); }
+  else if (b.hasAttribute("data-annuler")) { ouvert = null; tout(); }
+  else if (b.dataset.act === "fait") { b.disabled = true; try { await agir(`/api/passages/${b.closest("article").dataset.id}/fait`); } catch (err) { info(err.message); b.disabled = false; } }
+  else if (b.dataset.act) { ouvert = {id: b.closest("article").dataset.id, action: b.dataset.act}; tout(); $("form.panneau :is(input, textarea, button)")?.focus(); }
+  else if (b.hasAttribute("data-copier")) {
+    try { await navigator.clipboard.writeText(D.passages.find(p => p.id === b.closest("article").dataset.id).texte); b.textContent = "Copié ✓"; }
+    catch (err) { b.textContent = "Copie impossible : sélectionnez le texte"; }
+  } else if (b.hasAttribute("data-sortir")) {
+    try { for (const k of await caches.keys()) await caches.delete(k); } catch (err) {}
+    await fetch("/deconnexion", {method: "POST", headers: {"X-Assistant": "1"}}).catch(() => {});
+    location.href = "/connexion";
+  }
+});
+
+$("#visionneuse").addEventListener("close", () => $("#visionneuse video").pause());
+
+// Suit l'envoi : souvent pendant qu'une pub part, sinon une fois par minute.
+let minuterie;
+function suivre() {
+  clearTimeout(minuterie);
+  const bientot = D.passages.some(p => p.statut === "en_cours" || (p.statut === "validee" && !p.a_la_main && new Date(`${p.jour}T${p.heure}`) <= new Date()));
+  minuterie = setTimeout(async () => {
+    const occupe = parcours || ouvert || document.hidden || [...document.querySelectorAll("video")].some(v => !v.paused);
+    if (!occupe) {
+      const r = await fetch("/api/pubs").catch(() => null);
+      if (r && r.ok) {
+        const n = await r.json();
+        if (!parcours && !ouvert && JSON.stringify(n.passages) !== JSON.stringify(D.passages)) { D = n; tout(); }
+      }
+    }
+    suivre();
+  }, bientot ? 2000 : 60000);
+}
+tout();
+suivre();
+}
+</script>
+</body>
+</html>

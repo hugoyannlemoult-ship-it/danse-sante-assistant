@@ -25,9 +25,9 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from .export import MOIS
-from .modeles import Activite
-from .textes import ecarts
+from assistant.export import MOIS
+from assistant.modeles import Activite
+from assistant.textes import ecarts
 
 LIGNE_MAX = 25  # comme dans generation.py
 LIGNES = {"accroche": 2, "message": 3}
