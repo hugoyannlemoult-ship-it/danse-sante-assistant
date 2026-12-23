@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 POLICE = Path(__file__).resolve().parents[1] / "styles" / "polices" / "Quicksand.ttf"
 CYAN, ROSE, OR, VERT, VIOLET = (0.02, 0.75, 1), (1, 0.03, 0.42), (1, 0.52, 0.14), (0.1, 1, 0.35), (0.32, 0.1, 1)
-AMPOULES = [OR]  # une seule couleur : multicolores et floues, elles ressemblent à des confettis
+AMPOULES = [OR, OR, CYAN, ROSE, OR, VERT]
 
 
 # --- Matières ---------------------------------------------------------------------------------
@@ -329,10 +329,20 @@ def avenue():
             tas.tube([(x, y, 0), (x, y, 4.3)], 0.045, poteau, 6)
             tas.boule((x, y, 4.45), 0.15, chaud)
             tas.boule((x * 0.93, y, 3.9), 0.085, chaud)
-    for y, h in ((15, 6.2), (20, 7.4), (26, 6.6), (33, 8.2), (42, 7.6), (52, 9)):
+    for y, h in ((20, 7.4), (33, 8.2), (52, 9)):
         for x in np.arange(-9, 9.1, 0.75):
             tas.boule((x, y, h - 1.3 * (1 - (x / 9) ** 2)), 0.055 + 0.0012 * y, chaud)
     tas.objet("avenue", True)
+
+
+def fete(n=300):
+    """La fête de quartier, au loin : des néons et des lampions que l'objectif change en ronds de couleur."""
+    h, tas = np.random.default_rng(8), Tas()
+    mats = [matiere(f"fête {i}", lueur=c, force=f, eclaire=False) for i, (c, f) in enumerate(((OR, 34), (ROSE, 26), (CYAN, 22), (OR, 20), (VIOLET, 26)))]
+    for _ in range(n):
+        y = h.uniform(9, 48)
+        tas.boule((h.uniform(-1, 1) * (3.5 + 0.30 * y), y, 0.35 + h.random() ** 1.5 * 0.13 * y), 0.0035 * y * h.uniform(0.6, 1.3), mats[h.integers(5)])
+    tas.objet("fête", True)
 
 
 def stand(x, y, tourne, nom, couleur, graine):

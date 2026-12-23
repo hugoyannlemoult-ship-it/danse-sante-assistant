@@ -31,15 +31,16 @@ function pose(t) {
   const vif = ss((t - DANSE + 0.4) / 1.2), leve = ss((t - FINALE) / 0.55), temps = (t - DANSE) / TEMPO;
   const v = temps * Math.PI * 2 / 3 + 0.3 * Math.sin(temps * Math.PI) * vif; // valse : une vague par mesure de trois temps, avec un élan sur chaque temps
   const rebond = Math.abs(Math.sin(temps * Math.PI)) * vif;
-  // Buste droit et tête haute ; il s'incline, tourne et marque chaque temps autour du bassin.
+  // Il est assis au bord de la chaise, penché vers nous, dos droit et tête haute ; il s'incline, tourne et marque chaque temps autour du bassin.
   const calme = 1 - 0.75 * leve;
-  const R = mul(axe(0.17 * vif * calme * Math.sin(v - 0.4), 0, 0, 1), mul(axe(0.26 * vif * calme * Math.sin(v * 0.5), 0, 1, 0), axe(-0.10 - 0.05 * leve, 1, 0, 0))), bas = P[0];
+  const R = mul(axe(0.10 * vif * calme * Math.sin(v - 0.4), 0, 0, 1), mul(axe(0.26 * vif * calme * Math.sin(v * 0.5), 0, 1, 0), axe(0.36 - 0.04 * leve + 0.05 * vif * calme * Math.cos(v), 1, 0, 0))), bas = P[0];
   for (let j = 0; j < T.length; j++) if (!JAMBES.has(j)) { Q[j] = mul(R, Q[j]); P[j] = plus(bas, tourne(R, moins(P[j], bas))); P[j][1] += 0.014 * rebond * (P[j][1] - bas[1]) / 0.6; }
-  for (const j of [5, 6]) Q[j] = mul(axe(-0.10 - 0.12 * leve, 1, 0, 0), Q[j]);
+  for (const j of [5, 6]) Q[j] = mul(axe(-0.33 - 0.08 * leve, 1, 0, 0), Q[j]);
   // Les pieds battent la mesure, l'un après l'autre.
   [[12, 13, 14, 0], [20, 21, 22, 1]].forEach(([h, g, p, k]) => {
     const d = ((temps + k) % 2 + 2) % 2, haut = vif * (d > 1 ? Math.sin((d - 1) * Math.PI) ** 1.5 : 0) * (1 - 0.5 * leve);
-    Q[h] = mul(axe(-0.13 * haut, 1, 0, 0), Q[h]); P[g] = plus(P[h], tourne(Q[h], moins(T[g], T[h])));
+    Q[h] = mul(axe((k ? 1 : -1) * 0.17, 0, 1, 0), mul(axe(-0.13 * haut, 1, 0, 0), Q[h])); // genoux rapprochés
+    P[g] = plus(P[h], tourne(Q[h], moins(T[g], T[h])));
     P[p] = plus(P[g], tourne(Q[g], moins(T[p], T[g]))); Q[p] = mul(axe(0.25 * haut, 1, 0, 0), Q[p]);
   });
   for (const [s, e, c, p, d] of BRAS) {

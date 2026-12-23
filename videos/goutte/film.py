@@ -28,8 +28,8 @@ CRANE = slice(12272, 12914)  # les points de la tête où s'accrochent les cheve
 
 
 def ss(u):
-    u = min(1.0, max(0.0, u))
-    return u * u * (3 - 2 * u)
+    u = np.clip(u, 0, 1)
+    return float(u * u * (3 - 2 * u)) if np.ndim(u) == 0 else u * u * (3 - 2 * u)
 
 
 def cles(t, points):
@@ -60,11 +60,11 @@ def camera(t):
     if t < IMPACT:
         z = hauteur_goutte(t)
         c = cles(t, [(0, (0.9, -3.3, 1.15, 0.10, 40)), (CHUTE, (-0.35, -2.75, 0.75, -0.12, 38)), (IMPACT, (0, -2.7, 0.42, 0.10, 36))])
-        return (c[0], c[1], z + c[2]), (0, 0, z + c[3]), c[4], 1.4
+        return (c[0], c[1], z + c[2]), (0, 0, z + c[3]), c[4], 1.1
     a, r, z, vise, champ = cles(t, [(IMPACT, (0, 2.7, 0.42, 0.10, 36)), (7.3, (-3, 4.1, 0.95, 0.24, 36)), (NAISSANCE, (-8, 4.7, 0.95, 0.42, 35)), (11.0, (-30, 5.8, 0.75, 1.00, 31)), (15.4, (-26, 5.0, 0.95, 1.12, 32)),
                                     (20.2, (26, 5.7, 0.9, 1.12, 33)), (24.0, (0, 8.4, 1.15, 1.80, 33)), (DUREE, (0, 8.4, 1.15, 1.80, 33))])
     a = math.radians(a)
-    return (r * math.sin(a), -r * math.cos(a), z), (0, 0, vise), champ, 0.68
+    return (r * math.sin(a), -r * math.cos(a), z), (0, 0, vise), champ, 0.55
 
 
 # --- Eau ----------------------------------------------------------------------------------------
@@ -104,7 +104,7 @@ class Eau:
     """Tout ce qui est refait à chaque image."""
 
     def __init__(self):
-        self.mat, self.vive, self.argent, self.objets = matiere_eau(), matiere_eau(1.7), matiere_eau(2.6), []
+        self.mat, self.vive, self.argent, self.objets = matiere_eau(), matiere_eau(1.7, (0.72, 0.86, 1)), matiere_eau(1.9, (0.8, 0.9, 1)), []
         self.claire = matiere_eau(0.12)
         self.argent.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.12
         self.eclairee = bpy.data.collections.new("eau éclairée")  # les contre-jours n'éclairent que l'eau, pas le sol
@@ -153,19 +153,21 @@ class Eau:
 
     def simulee(self, dossier, nom, age, encres=(), debut=0.0, tour=0.0, taille=1.0):
         """L'eau calculée par physique.py : la nappe, ses gouttes isolées, et celles qui dessinent déjà le logo."""
-        f = dossier / f"{nom}-{round(age * IPS):04d}.npz"
+        k = round(age * IPS)
+        f = dossier / f"{nom}-{min(k, 81) if nom == 'logo' and k < 110 else k:04d}.npz"  # le logo d'eau tient jusqu'à ce que le vrai l'ait remplacé
         if age < debut or not f.exists():
             return
-        d, fin = np.load(f), 1 - ss((age - 3.0) / 0.75) if nom == "impact" else 1
+        d, fin = np.load(f), 1 - ss((age - 2.0) / 1.2) if nom == "impact" else 1
         if debut:
             fin = fin * ss((age - debut + 1 / IPS) / 0.25)
         place = np.array([[math.cos(tour), math.sin(tour), 0], [-math.sin(tour), math.cos(tour), 0], [0, 0, fin]]) * taille
         if len(d["v"]):
-            v = d["v"] @ place - (0, 0, 0.006 if nom == "impact" else 0)
+            v = d["v"] @ place - (0, 0, 0.006 + 0.020 * float(ss((age - 1.3) / 0.9)) if nom == "impact" else 0)
             x = self.maillage(nom, v, d["f"], self.claire).modifiers.new("lisse", "SMOOTH")
             x.factor, x.iterations = 0.5, 9
         hasard = (d["gid"] * 0.6180339887) % 1  # chaque goutte garde sa taille d'une image à l'autre
-        self.gouttes(d["g"] @ place, (0.0025 + 0.0095 * hasard**3) * fin, d["gu"] * 0.05, mat=self.claire)
+        libre = ss((d["g"][:, 2] - 0.012) / 0.02) if nom == "impact" else 1  # une goutte retombée se fond dans la flaque
+        self.gouttes(d["g"] @ place, (0.0025 + 0.0095 * hasard**3) * fin * libre, d["gu"] * 0.05, mat=self.claire)
         for i, m in enumerate(encres):
             if "logo" in d and len(d["logo"]):
                 k = d["encre"] == i
@@ -307,7 +309,9 @@ def chaise(assise, mat):
     for x in (-1, 1):
         t.tube([(x * 0.21, 0.22, h), (x * 0.23, 0.0, h), (x * 0.215, -0.17, h), (x * 0.245, -0.24, 0)], e, mat, 10)
     t.tube([(-0.245, 0.29, 0), (-0.21, 0.22, h), (-0.215, 0.27, h + 0.32), (-0.16, 0.30, h + 0.46), (0, 0.31, h + 0.49), (0.16, 0.30, h + 0.46), (0.215, 0.27, h + 0.32), (0.21, 0.22, h), (0.245, 0.29, 0)], e, mat, 10)
-    return t.objet("chaise", True)
+    o = t.objet("chaise", True)
+    o.location.y = 0.10  # il est assis au bord
+    return o
 
 
 def reglages(hauteur, echantillons):
@@ -341,6 +345,7 @@ def main():
     lieu.ville()
     lieu.guirlandes()
     lieu.avenue()
+    lieu.fete()
     lieu.stand(5.4, 9.6, -0.5, "Crêpes", lieu.CYAN, 1)
     lieu.stand(-5.4, 9.8, 0.5, "Limonade", lieu.OR, 2)
     reglages(o.hauteur, o.echantillons)
@@ -351,9 +356,9 @@ def main():
     encres = [matiere_eau(9, (0.10, 0.26, 1)), matiere_eau(8, (1, 0.05, 0.08))]  # l'eau du logo, aux couleurs de la marque
     neon = lieu.matiere("néon", (0.02, 0.02, 0.03), 0.3, lueur=(0.05, 0.55, 1), force=1)
     siege = chaise(danseur.f["assise"], neon)
-    # Contre-jours : deux hautes lames de lumière, bleue et rose, dessinent les bords de l'eau.
+    # Contre-jours : le bleu et le rose des néons de la rue.
     lames = []
-    for x, c, w in ((-2.3, (0.07, 0.42, 1), 420), (2.3, (1, 0.05, 0.32), 380)):
+    for x, c, w in ((-2.3, (0.06, 0.55, 1), 260), (2.3, (1, 0.06, 0.38), 230)):
         l = lieu.lampe("lame", (x, 2.4, 1.5), (0, 0, 1.0), c, w, 0.35)
         l.data.shape, l.data.size_y = "RECTANGLE", 3.0
         lames.append(l)
@@ -361,7 +366,7 @@ def main():
     haut = lieu.lampe("haut", (0, 1.6, 4.4), (0, 0, 0.9), (0.75, 0.87, 1), 230, 0.9)
     for l in (*lames, *hautes, haut):
         l.light_linking.receiver_collection = eau.eclairee
-    suite = [lieu.lampe("suite bleue", (0, 0, 0), (0, 0, 1), (0.25, 0.6, 1), 130, 0.8), lieu.lampe("suite rose", (0, 0, 0), (0, 0, 1), (1, 0.08, 0.4), 90, 0.6)]
+    suite = [lieu.lampe("suite bleue", (0, 0, 0), (0, 0, 1), (0.45, 0.72, 1), 110, 0.8), lieu.lampe("suite rose", (0, 0, 0), (0, 0, 1), (1, 0.08, 0.4), 90, 0.6)]
     cam = bpy.data.cameras.new("caméra")
     vue = lieu.poser("caméra", cam)
     bpy.context.scene.camera = vue
@@ -400,11 +405,11 @@ def main():
             l.hide_render = t > IMPACT
         s = ss((t - IMPACT + 0.05) / 0.5)
         fin = 1 + 0.35 * ss((t - LANCER) / 0.8)  # la fin est le moment le plus lumineux
-        for l, w in zip((*lames, haut), (420, 380, 230)):
+        for l, w in zip((*lames, haut), (260, 230, 130)):
             l.data.energy = w * s * fin
             l.hide_render = s <= 0
         for l in hautes:
-            l.data.energy = 520 * ss((t - LANCER) / 0.3)
+            l.data.energy = 360 * ss((t - LANCER) / 0.3)
             l.hide_render = t <= LANCER
         # Le néon s'allume en hésitant, puis respire avec la musique.
         a = t - 9.7
