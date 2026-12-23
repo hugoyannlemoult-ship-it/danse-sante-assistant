@@ -101,7 +101,8 @@ def test_nettoyer():
     ("Premier cours gratuit", "Gratuit"),
     ("Un cours offert pour vous", "prix"),
     ("Viens danser avec tes amis", "vouvoie"),
-    ("Laissez votre énergie vibrer", "creuse"),
+    ("Laissez votre énergie vibrer", "mot à éviter"),
+    ("Vous vous sentez un peu perdu ?", "mot à éviter"),
     ("Qui danse avec vous ce soir ?", "ressemble"),
     ("Venez danser avec nous toute l'année dans une ambiance joyeuse", "maximum"),
 ])

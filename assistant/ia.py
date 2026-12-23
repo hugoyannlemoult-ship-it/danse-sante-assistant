@@ -117,7 +117,7 @@ def controler_texte(accroche: str, deja_vues: list[str]) -> list[str]:
     problemes = ecarts(accroche)
     problemes += [aide for motif, aide in INVENTIONS if re.search(motif, accroche, re.IGNORECASE)]
     if creux := re.search(CREUX, accroche, re.IGNORECASE):
-        problemes.append(f"formule creuse (« {creux.group()} »), dis quelque chose de concret")
+        problemes.append(f"mot à éviter (« {creux.group()} »), dis quelque chose de concret et de gai")
     if len(accroche) < 8:
         problemes.append("accroche trop courte")
     elif couper(accroche, LIGNES["accroche"]) is None:
@@ -149,9 +149,11 @@ FORMES = [
     "une phrase que se dit le lecteur",
 ]
 
-# Les formules creuses qu'un petit modèle affectionne : elles sonnent bien et ne disent rien.
+# Les formules creuses qu'un petit modèle affectionne : elles sonnent bien et ne disent rien. Et des
+# mots qui supposent une fragilité du lecteur (« perdu », « inhibitions »), déplacés dans une pub.
 CREUX = (r"vibr|[ée]nergie|harmoni|reconnect|ressourc|s'exprimer|[ée]panoui|lib[ée]r|voyage|magie|souffle|[âa]me\b"
-         r"|int[ée]rieur|laissez-vous|votre corps|espace (de|pour|bienveillant)|sensation|instant pr[ée]sent|s'[ée]veill")
+         r"|int[ée]rieur|laissez-vous|votre corps|espace (de|pour|bienveillant)|sensation|instant pr[ée]sent|s'[ée]veill"
+         r"|\bperdue?\b|inhibition|rem[ée]mor")
 
 
 def _saison(jour: date) -> str:
