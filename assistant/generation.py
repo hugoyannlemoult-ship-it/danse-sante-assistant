@@ -28,7 +28,7 @@ import sys
 import threading
 import time
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Callable
 
@@ -41,6 +41,7 @@ STYLES = {  # secours si videos/styles/styles.json est absent ; durées mesurée
     "neon": "Néons (environ 24 s)",
     "lucioles": "Lucioles (environ 22 s)",
     "lanterne": "Papier et lumière (environ 26 s)",
+    "fete": "Fête de quartier (environ 40 s)",
 }
 LIGNE_MAX = 25  # au-delà, le moteur réduit fortement la taille du texte
 MUSIQUE_AUTO = "auto"  # l'appli choisit la musique la moins récemment utilisée
@@ -73,6 +74,7 @@ def charger_styles(dossier: Path) -> dict[str, dict]:
         styles[code] = {"nom": str(s.get("nom") or code) + _duree(s.get("duree_rendu_s")),
                         "description": str(s.get("description") or ""),
                         "duree_rendu_s": s.get("duree_rendu_s"),
+                        "decors_saison": s.get("decors_saison"),
                         "apercu": (Path(dossier) / "apercus" / f"{code}.jpg").is_file()}
     if not styles:
         styles = {code: {"nom": nom, "description": "", "duree_rendu_s": None, "apercu": False}
@@ -213,7 +215,7 @@ class Generateur:
         variante = None
         if catalogue:  # une idée choisie apporte sa variante ; sinon on en tire une nouvelle
             choisie = variantes.valider(catalogue, demande.get("variante"))
-            tiree = variantes.tirer(catalogue, self.variantes_passees(style))
+            tiree = variantes.tirer(variantes.de_saison(catalogue, styles[style], date.today().month), self.variantes_passees(style))
             variante = variantes.completer({**tiree, **choisie}, textes["activite"])
         g = {"id": secrets.token_hex(8), "cree": datetime.now().isoformat(timespec="seconds"),
              "style": style, "nom_style": styles[style]["nom"], "textes": textes, "musique": musique,

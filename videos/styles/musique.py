@@ -104,6 +104,7 @@ AMBIANCES = {
 # style : (ambiance, mélodie, transposition en demi-tons)
 PARTITIONS = {
     "lanterne": ("verre", BALADE, -2), "neon": ("synthe", BALADE, 0), "lucioles": ("verre", CINQ_NOTES, 0),
+    "fete": ("synthe", VALSE, 0),
 }
 MORCEAUX = {nom: (son, VALSE, 0) for nom, son in STYLES.items()}
 MORCEAUX |= {nom: (AMBIANCES[a], melodie, ton) for nom, (a, melodie, ton) in PARTITIONS.items()}

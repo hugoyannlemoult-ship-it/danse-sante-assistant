@@ -22,5 +22,17 @@
     "nom": "Papier et lumière",
     "description": "Un paysage en papier découpé, éclairé de l'intérieur.",
     "duree_rendu_s": 26
+  },
+  {
+    "code": "fete",
+    "nom": "Fête de quartier",
+    "description": "Une place de ville la nuit, avec guirlandes, néons et spots fluo ; marché de Noël en hiver.",
+    "duree_rendu_s": 40,
+    "decors_saison": {
+      "deux": [
+        11,
+        12
+      ]
+    }
   }
 ]

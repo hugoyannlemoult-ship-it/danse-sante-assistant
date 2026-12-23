@@ -148,6 +148,14 @@ def test_deux_pubs_du_meme_style_different(generateur):
     assert not list(generateur.styles.glob(".variante-*"))  # fichier temporaire effacé
 
 
+def test_marche_de_noel_seulement_en_hiver():
+    catalogue = generation.variantes.charger(DOSSIER_STYLES)
+    fete, neon = (generation.charger_styles(DOSSIER_STYLES)[s] for s in ("fete", "neon"))
+    decors = lambda style, mois: set(generation.variantes.de_saison(catalogue, style, mois)["decor"])
+    assert decors(fete, 7) == {"un", "trois"}
+    assert decors(fete, 12) == decors(neon, 7) == {"un", "deux", "trois"}
+
+
 def test_variante_choisie_et_danse_assise(generateur):
     shutil.copy(DOSSIER_STYLES / "variantes.json", generateur.styles)
     choix = {"teinte": "rouge", "scene": "ronde", "vedette": "paul", "pas": "../piege", "graine": "x"}

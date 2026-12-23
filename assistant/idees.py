@@ -8,6 +8,7 @@ toujours trois idées, même sans IA.
 from __future__ import annotations
 
 import random
+from datetime import date
 
 from . import variantes
 from .generation import ErreurGeneration, Generateur
@@ -29,9 +30,11 @@ def proposer(generateur: Generateur, ia: IALocale | None, activite: Activite, st
              vues: list[str] | None = None, alea: random.Random | None = None) -> dict:
     """{"ia": True si au moins un texte vient de l'IA, "idees": [accroche, message, musique, variante…]}"""
     alea = alea or random.SystemRandom()
-    if style not in generateur.liste_styles():
+    styles = generateur.liste_styles()
+    if style not in styles:
         raise ErreurGeneration("Choisissez un style.")
-    catalogue, morceaux = variantes.charger(generateur.styles), generateur.liste_musiques()
+    catalogue = variantes.de_saison(variantes.charger(generateur.styles), styles[style], date.today().month)
+    morceaux = generateur.liste_musiques()
     passees, musiques = generateur.variantes_passees(style), generateur.musiques_passees()
     idees = []
     for _ in range(NOMBRE):
