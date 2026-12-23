@@ -25,7 +25,6 @@ D = 0.0080 if "jets" in sys.argv[2:] else 0.0115  # écart entre deux particules
 H = 2.1 * D
 DT, G = 0.0025, 9.81
 RALENTI = {"impact": 0.27, "jets": 0.50}  # secondes de physique par seconde de film
-MAINS = (11, 19)  # les poignets
 DEPART = LANCER - 0.23  # l'eau quitte les mains pendant que les bras montent
 LOGO_Z, LOGO_LARGEUR = 3.18, 0.98  # où se forme le logo, en mètres
 RASSEMBLE = 1.25  # quand l'eau des jets commence à se rassembler, en secondes de film après le lancer
@@ -196,6 +195,8 @@ def surface(p, nb, pas=0.0065 if D < 0.01 else 0.0075):
     bas = q.min(0) - 0.05
     dims = tuple(int(x) for x in np.ceil((q.max(0) + 0.05 - bas) / pas).astype(int) + 1)
     s = gaussian_filter(champ(q, np.full(len(q), 0.87 * D), bas, dims, pas, 2.6 * D), 1.25)
+    if not s.min() < 0 < s.max():  # trop peu d'eau pour une surface : il ne reste que des gouttes
+        return np.zeros((0, 3), np.float32), np.zeros((0, 3), np.int32), np.ones(len(p), bool)
     v, f, _, _ = marching_cubes(s, 0.0)
     return (v * pas + bas).astype(np.float32), f[:, ::-1].astype(np.int32), seul
 
@@ -280,18 +281,20 @@ def impact(dossier, images=92):
     filmer("impact", b, dossier, images, pas)
 
 
-def doigts(os_, infos, j, film):
-    """Le poignet et le bout des doigts à un instant du film."""
+def doigts(corps, mains, infos, m, film):
+    """La paume et le bout des doigts à un instant du film, pris sur la peau (le squelette, lui, passe à côté du bras)."""
     k = min(max((film - infos["debut"]) * IPS, 0), infos["images"] - 1.001)
-    o = (os_[int(k)] * (1 - k % 1) + os_[int(k) + 1] * (k % 1)) / 1e4
-    d = o[j] - o[j - 2]
-    d /= np.linalg.norm(d)
-    return o[j] + 0.05 * d, o[j] + 0.18 * d
+    return [(corps[int(k), i].mean(0) * (1 - k % 1) + corps[int(k) + 1, i].mean(0) * (k % 1)) / 1e4 for i in mains[m]]
 
 
 def jets(dossier, corps, images=84):
     infos = json.loads((corps / "corps.json").read_text())
-    os_ = np.memmap(corps / "images.bin", np.int32, "r").reshape(infos["images"], -1, 3)[:, infos["sommets"]:]
+    sommets = np.memmap(corps / "images.bin", np.int32, "r").reshape(infos["images"], -1, 3)
+    peau, mains = sommets[int((LANCER - infos["debut"]) * IPS), :infos["sommets"]] / 1e4, []
+    for c in (1, -1):  # bras levés, les doigts sont ce qu'il y a de plus loin sur le côté
+        bout = np.argsort(-c * peau[:, 0])[:12]
+        loin = np.linalg.norm(peau - peau[bout].mean(0), axis=1)
+        mains.append((np.flatnonzero((loin > 0.10) & (loin < 0.12)), bout))
     r, b, reste = np.random.default_rng(5), Bassin(), [0.0, 0.0]
     ph = r.uniform(0, 6.28, (6, 2))
     duree = 0.56
@@ -301,18 +304,18 @@ def jets(dossier, corps, images=84):
         # elle se déchire d'elle-même en filets, puis en perles. À la fin, elle se resserre en un dernier fil.
         if s < duree:
             film = DEPART + s / RALENTI["jets"]
-            for m, j in enumerate(MAINS):
-                p0, p1 = doigts(os_, infos, j, film)
-                q0, q1 = doigts(os_, infos, j, film - 0.04)
+            for m in range(2):
+                p0, p1 = doigts(sommets, mains, infos, m, film)
+                q0, q1 = doigts(sommets, mains, infos, m, film - 0.04)
                 elan = ((p0 + p1) - (q0 + q1)) / 2 / 0.04
                 c = 1 if p0[0] > 0 else -1
                 e = ss(s / 0.05) * (1 - ss((s - 0.30) / (duree - 0.30)))
                 d = np.array([c * (0.02 + 0.07 * math.sin(14 * s + ph[3, m])), 0.08 * math.sin(11 * s + ph[4, m]), 1.0]) + 0.05 * elan * (1, 1, 0)
                 d /= np.linalg.norm(d)
                 main = float(elan @ d) / RALENTI["jets"]  # vitesse de la main dans le sens du jet : seule la différence fait sortir de l'eau
-                large = np.linalg.norm((p1 - p0) - d * ((p1 - p0) @ d)) * 1.7 * (0.25 + 0.75 * e)  # la nappe déborde un peu de la main
+                large = np.linalg.norm((p1 - p0) - d * ((p1 - p0) @ d)) * 1.3 * (0.25 + 0.75 * e)  # la nappe déborde un peu de la main
                 n = max(2, round(large / (1.03 * D)))
-                epais = 1 + round(8 * e)
+                epais = 1 + round(11 * e)
                 w = np.linspace(0, 1, n)
                 centre = 0.62 + 0.25 * (1 - e) + 0.10 * math.sin(16 * s + ph[0, m])
                 u = centre * (0.75 - 0.75 * e) + w * (0.25 + 0.75 * e)
@@ -323,9 +326,9 @@ def jets(dossier, corps, images=84):
                 while reste[m] >= D:
                     reste[m] -= D
                     for k in range(epais):
-                        q = p0 + (p1 - p0) * (0.5 + 1.7 * (u - 0.5))[:, None] + cote * (k - (epais - 1) / 2) * 1.03 * D + d * reste[m]
+                        q = p0 + (p1 - p0) * (0.5 + 1.3 * (u - 0.5))[:, None] + cote * (k - (epais - 1) / 2) * 1.03 * D + d * (reste[m] - 0.025)  # l'eau sort de la main elle-même
                         eventail = u - centre + 0.045 * np.sin(math.tau * 5 * u + 6 * s)  # un filet par doigt
-                        travers = eventail[:, None] * (p1 - p0 - d * ((p1 - p0) @ d)) * 15 + cote * (9 * (k - (epais - 1) / 2) * D + 0.30 * np.sin(13 * u + 19 * s + ph[5, m]))[:, None]
+                        travers = eventail[:, None] * (p1 - p0 - d * ((p1 - p0) @ d)) * 27 + cote * (13 * (k - (epais - 1) / 2) * D + 0.30 * np.sin(13 * u + 19 * s + ph[5, m]))[:, None]
                         embrun = (r.random(len(q)) < 0.05)[:, None] * r.normal(0, 0.45, q.shape)  # quelques gouttes s'échappent de la nappe
                         b.verser(q + r.normal(0, 0.0004, q.shape), d * v[:, None] + travers + embrun + r.normal(0, 0.03, q.shape))
         if len(b.p):
