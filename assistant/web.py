@@ -16,7 +16,6 @@ import json
 import re
 import socket
 from urllib.parse import parse_qs
-from pathlib import Path
 from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -24,6 +23,7 @@ from .export import MOIS, en_csv
 from .atelier import Atelier
 from .acces import COOKIE, DUREE_SESSION, PAGE_CONNEXION, Acces, jeton_du_cookie
 from .generation import ErreurGeneration, Generateur
+from .habillage import STATIQUE, en_json, page
 from .modeles import Activite, Publication, Statut
 from .publication import publier_le_jour
 from .validation import ACTIONS, VERIFICATIONS, ActionImpossible, Registre, identifiant
@@ -59,7 +59,6 @@ MANIFESTE = {
     ],
 }
 
-STATIQUE = Path(__file__).parent / "statique"
 FICHIERS_STATIQUES = {f"/{f.name}": f for f in STATIQUE.glob("*.png")}
 
 # Service worker : rend l'appli installable et garde la dernière version du calendrier
@@ -136,8 +135,6 @@ def page_calendrier(
     """
     mode = "serveur" if application and decisions else ("lecture" if application else "demo")
     donnees = _donnees(publications, activites, mode, connexion)
-    # « </ » est échappé pour qu'aucun texte ne puisse fermer la balise <script>.
-    donnees_json = json.dumps(donnees, ensure_ascii=False).replace("</", "<\\/")
     titre = f"{MOIS[mois - 1].capitalize()} {annee}"
     tete_appli = (
         '<link rel="manifest" href="/manifest.webmanifest">\n'
@@ -148,10 +145,8 @@ def page_calendrier(
         if application
         else ""
     )
-    lien_montage = '<a class="lien" href="/creer">Créer une pub</a>' if application else ""
-    gabarit = (STATIQUE / "calendrier.html").read_text(encoding="utf-8")
-    return (gabarit.replace("{{TITRE}}", titre).replace("{{MONTAGE}}", lien_montage)
-            .replace("{{APPLI}}", tete_appli).replace("{{DONNEES}}", donnees_json))
+    return page("calendrier.html", "/" if application else None,
+                TITRE=titre, APPLI=tete_appli, DONNEES=en_json(donnees))
 
 
 def adresses_locales(port: int) -> list[str]:
@@ -258,9 +253,14 @@ def fabrique_gestionnaire(
                                "accroche": list(a.pub_accroche), "message": list(a.pub_message)}
                               for a in activites.values()],
             }
-            page = (STATIQUE / "creer.html").read_text(encoding="utf-8")
-            texte = json.dumps(donnees, ensure_ascii=False).replace("</", "<\\/")
-            self._envoyer(200, "text/html", page.replace("{{DONNEES}}", texte))
+            self._envoyer(200, "text/html", page("creer.html", "/creer", DONNEES=en_json(donnees)))
+
+        def _apercu_style(self, code: str) -> None:
+            """Image d'exemple d'un style, pour la galerie de « Créer une pub »."""
+            image = generateur.styles / "apercus" / f"{code}.jpg" if generateur else None
+            if image is None or not image.is_file():
+                return self._envoyer(404, "text/plain", "Pas d'aperçu pour ce style")
+            self._envoyer(200, "image/jpeg", image.read_bytes())
 
         def _generations(self, methode: str, chemin: str) -> None:
             if generateur is None:
@@ -303,6 +303,8 @@ def fabrique_gestionnaire(
                 return self._envoyer(200, "text/html", PAGE_CONNEXION.replace("{{ERREUR}}", ""))
             if chemin == "/creer":
                 return self._page_creer()
+            if apercu := re.fullmatch(r"/apercus/([a-z0-9_-]+)\.jpg", chemin):
+                return self._apercu_style(apercu[1])
             if chemin.startswith("/api/generations"):
                 return self._generations("GET", chemin)
             if chemin == "/api/publications":
