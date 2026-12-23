@@ -1,4 +1,5 @@
 // Fabrique les vidéos : node rendre.mjs [style…] [--textes fichier.json] [--images 0,2.5,6] [--sortie dossier]
+//   [--logo image.png] [--musique fichier.mp3]
 // Avec --images, écrit seulement ces instants en JPEG, pour contrôler avant le rendu complet.
 import { chromium } from 'playwright';
 import http from 'node:http';
@@ -9,11 +10,13 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const ICI = path.dirname(fileURLToPath(import.meta.url)), IPS = 24;
-const TOUS = ['silhouettes', 'serigraphie', 'trait', 'popup'];
+const TOUS = JSON.parse(fs.readFileSync(path.join(ICI, 'styles.json'), 'utf8')).map(s => s.code);
 const { values: o, positionals } = parseArgs({ allowPositionals: true, options: {
-  textes: { type: 'string', default: 'textes.json' }, images: { type: 'string' }, sortie: { type: 'string', default: path.join(ICI, 'sortie') }, ouvriers: { type: 'string', default: '3' } } });
+  textes: { type: 'string', default: 'textes.json' }, images: { type: 'string' }, sortie: { type: 'string', default: path.join(ICI, 'sortie') }, ouvriers: { type: 'string', default: '3' },
+  logo: { type: 'string' }, musique: { type: 'string' } } });
 const styles = positionals.length ? positionals : TOUS;
 for (const s of styles) if (!TOUS.includes(s)) { console.error(`style inconnu : ${s} (choix : ${TOUS.join(', ')})`); process.exit(2); }
+for (const nom of ['logo', 'musique']) if (o[nom] && !fs.existsSync(o[nom])) { console.error(`fichier introuvable (--${nom}) : ${o[nom]}`); process.exit(2); }
 fs.mkdirSync(o.sortie, { recursive: true });
 
 // Python s'appelle « python » sous Windows ; la variable PYTHON permet d'en choisir un autre.
@@ -28,6 +31,8 @@ if (!o.images) { // mieux vaut le savoir avant plusieurs minutes de rendu
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.ttf': 'font/ttf' };
 const serveur = http.createServer((req, res) => {
+  // Le logo peut se trouver n'importe où : il a sa propre adresse.
+  if (o.logo && req.url === '/logo') { fs.createReadStream(o.logo).pipe(res); return; }
   const f = path.join(ICI, decodeURIComponent(new URL(req.url, 'http://x').pathname));
   if (!f.startsWith(ICI + path.sep) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404).end(); return; }
   res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
@@ -39,7 +44,7 @@ async function ouvrir(style) {
   const page = await navigateur.newPage();
   page.on('pageerror', e => { console.error(`[${style}]`, e.message); process.exit(1); });
   page.on('console', m => m.type() === 'error' && !/favicon/.test(m.location().url) && console.error(`[${style}]`, m.text()));
-  await page.goto(`http://127.0.0.1:${serveur.address().port}/index.html?fige&style=${style}&textes=${encodeURIComponent(o.textes)}`);
+  await page.goto(`http://127.0.0.1:${serveur.address().port}/index.html?fige&style=${style}&textes=${encodeURIComponent(o.textes)}${o.logo ? '&logo=/logo' : ''}`);
   await page.waitForFunction(() => window.PRET, null, { timeout: 120000 });
   return page;
 }
@@ -72,10 +77,14 @@ for (const style of styles) {
       if (!ff.stdin.write(b)) await new Promise(r => ff.stdin.once('drain', r));
     }
     ff.stdin.end(); await Promise.all([...travail, fini]); await Promise.all(pages.map(p => p.close()));
-    execFileSync(PYTHON, [path.join(ICI, 'musique.py'), style, son], { stdio: 'inherit' });
-    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', muet, '-i', son, '-map', '0:v', '-map', '1:a', '-c:v', 'copy',
-      '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', film], { stdio: 'inherit' });
-    fs.rmSync(muet); fs.rmSync(son);
+    // La musique choisie est répétée si besoin, puis s'éteint avec l'image ; sinon, la valse du style.
+    const duree = total / IPS;
+    if (!o.musique) execFileSync(PYTHON, [path.join(ICI, 'musique.py'), style, son], { stdio: 'inherit' });
+    const entree = o.musique ? ['-stream_loop', '-1', '-i', o.musique] : ['-i', son];
+    const fondu = o.musique ? `atrim=0:${duree},afade=t=out:st=${duree - 1.2}:d=1.2,` : '';
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', muet, ...entree, '-map', '0:v', '-map', '1:a:0', '-c:v', 'copy',
+      '-af', `${fondu}loudnorm=I=-14:TP=-1.5:LRA=11`, '-ar', '48000', '-ac', '2', '-c:a', 'aac', '-b:a', '192k', '-t', String(duree), '-movflags', '+faststart', film], { stdio: 'inherit' });
+    fs.rmSync(muet); fs.rmSync(son, { force: true });
   }
   console.log(`${style} : ${((Date.now() - debut) / 1000).toFixed(0)} s`);
 }

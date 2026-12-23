@@ -220,9 +220,23 @@ export function contourDanseur(perso, p) {
   return pts;
 }
 
+// Courbe lisse (Catmull-Rom) échantillonnée tous les ~6 mm.
+export function lisser(pts) {
+  const sortie = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[i + 1], d = pts[Math.min(pts.length - 1, i + 2)];
+    const n = 12;
+    for (let j = 0; j < n; j++) {
+      const u = j / n, u2 = u * u, u3 = u2 * u;
+      sortie.push([0, 1].map(k => 0.5 * (2 * b[k] + (c[k] - a[k]) * u + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * u2 + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * u3)));
+    }
+  }
+  return sortie;
+}
 export const TROUPE = {
   claire: { tenue: 'robe', coiffure: 'chignon', bras: 'couronne', mesure: 4.5, decalage: 0.06 },
   marc: { tenue: 'pantalon', manches: true, coiffure: 'court', bras: 'alterne', mesure: 3, decalage: 0.3 },
   odile: { tenue: 'robe', coiffure: 'carre', bras: 'ouvert', mesure: 2.25, decalage: 0.1, assis: true },
   nadia: { tenue: 'robe', coiffure: 'carre', bras: 'alterne', mesure: 4.5, decalage: 0.55 },
+  paul: { tenue: 'pantalon', manches: true, coiffure: 'court', bras: 'ouvert', mesure: 4.5, decalage: 0.8 },
 };

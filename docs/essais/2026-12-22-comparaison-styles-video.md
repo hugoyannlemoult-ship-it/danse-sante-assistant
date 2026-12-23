@@ -29,8 +29,21 @@ Défauts du premier essai corrigés : quelqu'un danse dès la première image, e
 | Voix | Aucune (droits de la voix Denise toujours à vérifier) |
 | Avis de Christelle | À recueillir |
 
+## Suite du 23/12/2026 : vingt styles de plus
+À la demande de Hugo, vingt autres styles ont été écrits pour le projet (liste dans
+[`videos/styles/README.md`](../../videos/styles/README.md)), avec le même message et les mêmes
+personnages. La page de comparaison en montre maintenant vingt-quatre.
+
+| Critère | Valeur |
+|---|---|
+| Rendu d'une vidéo (4 cœurs, sans carte graphique) | 8 à 26 s selon le style |
+| Contrôles | 12 images par vidéo, aucune image noire, 13,5 s, volume entre −13,9 et −15,5 LUFS |
+| Autres textes | Essai « Danse Assise » lisible dans les vingt styles |
+| Logo | Ajouté à la fin (`--logo marque/logo.png`), vérifié dans les vingt-quatre styles |
+| Rendu sous Windows | Pas encore essayé |
+
 ## Limites
-- Le logo n'apparaît pas : il faut le fichier d'origine (PNG transparent ou SVG).
+- `marque/logo.png` est une capture agrandie : le fichier d'origine serait plus net.
 - Les vidéos n'ont pas été essayées sur le Raspberry Pi.
 
 ## Conclusion

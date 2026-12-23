@@ -18,3 +18,17 @@ export function tailleQuiTient(ctx, lignes, police, largeur, max) {
   const plusLongue = Math.max(...lignes.map(l => ctx.measureText(l).width));
   return Math.min(max, 100 * largeur / plusLongue);
 }
+
+// Place du logo quand le centre de l'image est déjà pris par le décor du style.
+const PLACES = { trait: [765, 560], popup: [540, 872], aquarelle: [540, 770] };
+// Pastille blanche adaptée aux proportions du logo, entre les textes et les danseurs.
+export function poserLogo(ctx, logo, t, style) {
+  const u = Math.min(1, (t - COUPES.fin - 2 * TEMPS) / 0.4);
+  if (u <= 0) return;
+  const e = Math.min(250 / logo.height, 480 / logo.width), l = logo.width * e, h = logo.height * e, marge = 22;
+  const v = u - 1, zoom = 1 + v * v * (2.8 * v + 1.8); // léger rebond
+  ctx.save(); ctx.translate(...(PLACES[style] ?? [540, 800])); ctx.scale(zoom, zoom);
+  ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(-l / 2 - marge, -h / 2 - marge, l + 2 * marge, h + 2 * marge, 40); ctx.fill();
+  ctx.shadowColor = 'transparent'; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(logo, -l / 2, -h / 2, l, h); ctx.restore();
+}
